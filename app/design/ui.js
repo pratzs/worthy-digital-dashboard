@@ -197,8 +197,62 @@ export function Paged({ rows, resetKey = "", step = PAGE, children }) {
 /** Ranked horizontal bars with value and share. The top row is the accent. */
 /* oneLine (27 Nov 2026): each label on one line (full name on hover) with an optional small `sub` line under it, in a wider
    column, so long category and product names never wrap into rows of different heights. Off by default. */
-export function BarList({ rows, k = "value", fmt = n0, limit = 6, caps = false, share = true, labelKey = "name", oneLine = false }) {
+/* switchable (30 Nov 2026, from Pratham's Dribbble reference): a List / Chart toggle in the corner. The list shows each
+   item as a row pill (initials, name, value, share); the chart shows the same items as rounded pill columns with the
+   initials riding the top of each bar. Switching makes the items pop into their new places one after another. Any ranked
+   list can use it: <BarList switchable ... />. Its look is in app/design/look.css (sw* classes). */
+const initialsOf = (s) => String(s || "?").replace(/[@#]/g, "").split(/[\s._-]+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("") || "?";
+function SwitchBars({ rows, k, fmt, limit, labelKey, share }) {
+  const [view, setView] = useState("list");
+  const [gen, setGen] = useState(0);
+  const list = rows.slice(0, limit);
+  const total = rows.reduce((t, r) => t + Math.max(0, r[k] || 0), 0) || 1;
+  const max = Math.max(1, ...list.map((r) => Math.max(0, r[k] || 0)));
+  const flip = (v) => { if (v !== view) { setView(v); setGen((g) => g + 1); } };
+  const pct = (r) => Math.round((Math.max(0, r[k] || 0) / total) * 100);
+  return (
+    <div>
+      <div className={u.swTools}>
+        <div className={u.swSeg} role="group" aria-label="Show as">
+          <button type="button" aria-pressed={view === "list"} aria-label="Show as a list" title="List" onClick={() => flip("list")}><Icon n="menu" size={15} /></button>
+          <button type="button" aria-pressed={view === "chart"} aria-label="Show as a chart" title="Chart" onClick={() => flip("chart")}><Icon n="bars" size={15} /></button>
+        </div>
+      </div>
+      <div key={gen}>
+        {view === "list" ? (
+          <div className={u.swList}>
+            {list.map((r, i) => (
+              <div key={`${r[labelKey]}-${i}`} className={u.swRow} style={{ animationDelay: `${i * 45}ms` }}>
+                <span className={`${u.swBadge} ${i === 0 ? u.swBadgeTop : ""}`} aria-hidden="true">{initialsOf(r[labelKey])}</span>
+                <span className={u.swName} title={r[labelKey]}>{r[labelKey]}</span>
+                <span className={u.swVal}>{fmt(r[k])}</span>
+                {share && <span className={u.swPct}>{pct(r)}%</span>}
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className={u.swChart} role="img" aria-label={list.map((r) => `${r[labelKey]} ${fmt(r[k])}`).join(", ")}>
+            {list.map((r, i) => (
+              <div key={`${r[labelKey]}-${i}`} className={u.swCol} style={{ animationDelay: `${i * 55}ms` }} title={`${r[labelKey]}: ${fmt(r[k])}`}>
+                <div className={u.swTube}>
+                  <div className={`${u.swFill} ${i === 0 ? u.swFillTop : ""}`} style={{ height: `${Math.max(16, (Math.max(0, r[k] || 0) / max) * 100)}%` }}>
+                    <span className={`${u.swBadge} ${i === 0 ? u.swBadgeTop : ""}`} aria-hidden="true">{initialsOf(r[labelKey])}</span>
+                  </div>
+                </div>
+                <div className={u.swVal}>{fmt(r[k])}</div>
+                <div className={u.swName}>{r[labelKey]}</div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export function BarList({ rows, k = "value", fmt = n0, limit = 6, caps = false, share = true, labelKey = "name", oneLine = false, switchable = false }) {
   if (!rows?.length) return <Empty />;
+  if (switchable) return <SwitchBars rows={rows} k={k} fmt={fmt} limit={limit} labelKey={labelKey} share={share} />;
   const list = rows.slice(0, limit);
   const total = rows.reduce((t, r) => t + Math.max(0, r[k] || 0), 0) || 1;
   const max = Math.max(1, ...list.map((r) => Math.max(0, r[k] || 0)));

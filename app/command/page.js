@@ -10,7 +10,7 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "rea
 import Link from "next/link";
 import s from "./command.module.css";
 import { Icon } from "../design/icons";
-import { Win, SERIES } from "@/app/design/ui";
+import { Win, SERIES, BarList, Ring, MonthBars, moneyShort as uMoneyShort } from "@/app/design/ui";
 
 // ── constants ───────────────────────────────────────────────────────────────────────────────────────
 const SITES = [
@@ -1929,70 +1929,9 @@ const partOfMonth = (rows, endIso) => {
   return Number(m[3]) < new Date(Date.UTC(Number(m[1]), Number(m[2]), 0)).getUTCDate() ? endIso : null;
 };
 
-function MonthBars({ rows, k, fmt = n0, partialTo }) {
-  if (!rows?.length) return null;
-  const max = Math.max(1, ...rows.map((r) => r[k] || 0));
-  const day = partialTo ? Number(String(partialTo).slice(8, 10)) : null;
-  return (
-    <div className={s.monthBars}>
-      {rows.map((r, i) => {
-        const last = i === rows.length - 1, part = last && day;
-        return (
-          <div key={r.month} title={`${monthLabel(r.month)}${part ? `, 1 to ${day}` : ""}: ${fmt(r[k])}`}>
-            <b>{fmt === money ? moneyShort(r[k]) : short(r[k])}</b>
-            <div className={s.mbTrack}><i className={`${last ? s.hot : ""} ${part ? s.part : ""}`} style={{ height: `${Math.max(3, ((r[k] || 0) / max) * 100)}%` }} /></div>
-            <span>{monthLabel(r.month).slice(0, 3)}{part && <em>to {day}</em>}</span>
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
-function BarList({ rows, k, fmt = n0, limit = 6, caps = false }) {
-  if (!rows?.length) return <div className={s.empty}>None in this period</div>;
-  const list = rows.slice(0, limit);
-  const total = rows.reduce((t, r) => t + (r[k] || 0), 0) || 1;
-  const max = Math.max(1, ...list.map((r) => r[k] || 0));
-  return (
-    <div className={s.bars}>
-      {list.map((r, i) => (
-        <div key={r.name} className={s.barRow}>
-          <span style={{ overflowWrap: "anywhere", textTransform: caps ? "capitalize" : "none" }}>{r.name}</span>
-          <div className={s.barTrack}><div className={`${s.barInk} ${i === 0 ? s.barAccent : ""}`} style={{ width: `${((r[k] || 0) / max) * 100}%` }} /></div>
-          <span className={s.num}>{fmt(r[k])} <span className={s.was}>{Math.round(((r[k] || 0) / total) * 100)}%</span></span>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-// Ring split (devices): ink in steps of strength, the biggest part in the accent.
-function Ring({ rows, k }) {
-  const list = (rows || []).filter((r) => (r[k] || 0) > 0);
-  const total = list.reduce((t, r) => t + r[k], 0);
-  if (!total) return <div className={s.empty}>None in this period</div>;
-  const R = 34, C = 2 * Math.PI * R;
-  const lens = list.map((r) => (r[k] / total) * C);
-  const offs = lens.map((_, i) => lens.slice(0, i).reduce((t, v) => t + v, 0));
-  return (
-    <div className={s.ringWrap}>
-      <svg viewBox="0 0 90 90" className={s.ring} role="img" aria-label="Split by device">
-        <circle cx="45" cy="45" r={R} fill="none" stroke="rgba(0,0,0,.05)" strokeWidth="11" />
-        {list.map((r, i) => (
-          <circle key={r.name} cx="45" cy="45" r={R} fill="none" stroke={SERIES[i] ?? SERIES[SERIES.length - 1]} strokeOpacity={1}
-            strokeWidth="11" strokeDasharray={`${lens[i]} ${C - lens[i]}`} strokeDashoffset={-offs[i]} transform="rotate(-90 45 45)" />
-        ))}
-        <text x="45" y="49" textAnchor="middle" fontSize="13" fontWeight="300" fill="var(--ink)">{Math.round((list[0][k] / total) * 100)}%</text>
-      </svg>
-      <div className={s.ringLegend}>
-        {list.map((r, i) => (
-          <div key={r.name}><i style={{ background: SERIES[i] ?? SERIES[SERIES.length - 1] }} /><span style={{ textTransform: "capitalize" }}>{r.name}</span><b>{n0(r[k])}</b></div>
-        ))}
-      </div>
-    </div>
-  );
-}
+/* MonthBars: the shared one from app/design/ui.js (30 Nov 2026), so the Command Center and the dashboard draw it the same way */
+/* BarList: the shared one from app/design/ui.js (30 Nov 2026), so the Command Center and the dashboard draw it the same way */
+/* Ring: the shared one from app/design/ui.js */
 
 // A chain of figures that follow from each other, with what links each step to the next.
 function Chain({ steps, compact = false }) {
@@ -2046,16 +1985,16 @@ function WebSiteCard({ x, range, end }) {
               <MonthBars rows={x.months} k={shop ? "sessions" : "visitors"} partialTo={partOfMonth(x.months, end)} />
             </div>
             {shop
-              ? <div><Mini icon="bag">Online sales by month</Mini><MonthBars rows={x.months} k="revenue" fmt={money} partialTo={partOfMonth(x.months, end)} /></div>
-              : <div><Mini icon="devices">Device</Mini><Ring rows={x.devices} k="sessions" /></div>}
+              ? <div><Mini icon="bag">Online sales by month</Mini><MonthBars rows={x.months} k="revenue" fmt={uMoneyShort} partialTo={partOfMonth(x.months, end)} /></div>
+              : <div><Mini icon="devices">Device</Mini><Ring rows={(x.devices || []).map((d) => ({ ...d, name: cap(d.name) }))} k="sessions" /></div>}
           </div>
           <div className={s.grid2} style={{ marginTop: 24 }}>
             <div>
               <Mini icon="compass">Where visits came from</Mini>
-              <BarList rows={x.sources} k="sessions" caps />
+              <BarList switchable rows={x.sources} k="sessions" caps />
             </div>
             {shop
-              ? <div><Mini icon="devices">Device</Mini><Ring rows={x.devices} k="sessions" /></div>
+              ? <div><Mini icon="devices">Device</Mini><Ring rows={(x.devices || []).map((d) => ({ ...d, name: cap(d.name) }))} k="sessions" /></div>
               : <div><Mini icon="eye">Most viewed pages</Mini><BarList rows={(x.pages || []).map((r) => ({ ...r, name: r.name }))} k="views" /></div>}
           </div>
 
@@ -2433,7 +2372,7 @@ function SocialTab({ site, start, end, nonce = 0 }) {
               {shops.filter((x) => (x.months || []).length > 0).map((x) => (
                 <div key={x.id} style={{ marginTop: 20 }}>
                   <Mini icon="bars">Online sales by month, {x.name}{x.liveFrom ? `, since ${monthLabel(x.liveFrom)}` : ""}</Mini>
-                  <MonthBars rows={x.months} k="revenue" fmt={money} partialTo={partOfMonth(x.months, p?.end || end)} />
+                  <MonthBars rows={x.months} k="revenue" fmt={uMoneyShort} partialTo={partOfMonth(x.months, p?.end || end)} />
                 </div>
               ))}
               {shops.length > 1 && sales?.[0] > 0 && (
@@ -2458,7 +2397,7 @@ function SocialTab({ site, start, end, nonce = 0 }) {
               ]} />
               <div style={{ marginTop: 18 }}>
                 <Mini icon="eye">Views by account</Mini>
-                <BarList rows={accounts.map((a) => ({ name: a.name, views: a.totals?.views?.[0] || 0 }))} k="views" />
+                <BarList switchable rows={accounts.map((a) => ({ name: a.name, views: a.totals?.views?.[0] || 0 }))} k="views" />
               </div>
               {/* Every account side by side (30 Nov 2026): followers, views, how many engaged and the change, so the card answers
                   "which account is working" without scrolling to each account's own card below */}

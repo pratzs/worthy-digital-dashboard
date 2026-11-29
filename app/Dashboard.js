@@ -589,7 +589,7 @@ const DebtorsOdoo = ({ d, currency = "NZD" }) => {
         </Card>
         <Card>
           {title("users", "Overdue by Sales Rep", null, <RangeTag text={`As at ${fmtDay(d.asOf)}`} />)}
-          <BarList rows={d.reps.filter(r => r.overdue > 0).map(r => ({ name: r.rep, value: r.overdue }))} fmt={money} limit={8} />
+          <BarList switchable rows={d.reps.filter(r => r.overdue > 0).map(r => ({ name: r.rep, value: r.overdue }))} fmt={money} limit={8} />
         </Card>
       </div>
 
@@ -924,7 +924,7 @@ const CreditsOdoo = ({ d, currency = "NZD", rangeLabel = null }) => {
       </div>
       <div style={{ margin: "14px 0" }}>
         {summary(["users", "By Sales Rep", "Sales rep"], d.reps, r => r.rep, r => r.rep,
-          <BarList rows={d.reps.map(r => ({ name: r.rep, value: r.value }))} fmt={money} limit={6} />)}
+          <BarList switchable rows={d.reps.map(r => ({ name: r.rep, value: r.value }))} fmt={money} limit={8} />)}
       </div>
       <Card style={{ ...card, overflowX: "auto", marginBottom: 14 }}>
         {title("trophy", "Customers With The Most Credits", <RangeTag text={rangeLabel} />)}
