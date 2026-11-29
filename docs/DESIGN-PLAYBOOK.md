@@ -55,7 +55,8 @@ What the look is (from Pratham's concept):
 - Measure empty space on every changed page (the empty-space check in the dashboard-design-system skill); anything over ~120px needs a better placement.
 - Header: page title, "Last synced HH:MM" and a sync icon that opens into a "Sync now" pill on hover. No source lines ("Live Odoo · Performance Overview", "Odoo ERP invoices · ex-tax revenue" removed). The sync is safe: one at a time for everyone, a copy under 2 minutes old is reused (lib/odooFyCache.js `sync`).
 - Ranked lists can switch List / Chart (`<BarList switchable>`): row pills or rounded pill columns, items popping into place (credit notes and overdue by sales rep, visits by source, social views by account).
-- Monthly figures by company (`app/design/GroupCompare.js`, Overview): pick a company and the card takes its colour; averages panel; each month's three bars, the chosen one highlighted and labelled; hover any bar; Sales, Margin, Orders.
+- The year by month (`app/design/GroupCompare.js`, Overview): the PICKED company only, this year against last year; the card takes the company's colour; averages panel with change on last year; this year's bar highlighted with its value, last year's grey, hover any bar; Sales, Margin (management), Orders. It replaced the duplicate Sales by month + Margin by month pair.
+- A reference design (Dribbble, a concept image) is INSPIRATION, not a spec: keep its look and interaction, but apply every rule here first. Above all, each company shows only its own data: never put another company's figures on a company's page (sister company sales is the one labelled exception) (Pratham, 30 Nov 2026).
 - The Command Center uses the shared BarList, Ring and MonthBars from app/design/ui.js, never its own copies.
 
 Reusable for any dashboard: `~/.claude/skills/dashboard-design-system/SKILL.md`.
