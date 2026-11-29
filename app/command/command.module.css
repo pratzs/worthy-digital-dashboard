@@ -407,7 +407,7 @@ button.check:hover { border-color: var(--ink); }
 .cardTitle { font-weight: 500; font-size: 16.5px; }
 
 .kpiNum, .statNum, .chainNum, .mbReadout strong {
-  font-family: var(--font-display), var(--font-outfit), sans-serif; font-weight: 400; letter-spacing: .005em;
+  font-family: var(--font-display), var(--font-outfit), sans-serif; font-weight: 500; letter-spacing: 0;
   transition: transform .25s ease; transform-origin: left bottom;
 }
 .statNum { font-size: 30px; }
@@ -424,9 +424,9 @@ button.check:hover { border-color: var(--ink); }
 .kpi + .kpi::before { display: none; }
 
 /* Changes as small pills: ink tint when good, iris tint when not */
-.delta, .trend { padding: 2px 8px; border-radius: 999px; background: rgba(20,22,20,.06); }
-.deltaBad, .trendDown { background: var(--accent-tint, #eef0fd); }
-.deltaFlat { background: rgba(20,22,20,.04); }
+.delta, .trend { padding: 2px 8px; border-radius: 999px; background: #e2f5e9; color: #1d7a44; }
+.deltaBad, .trendDown { background: var(--accent-tint, #eef0fd); color: var(--orange-ink); }
+.deltaFlat { background: rgba(20,22,20,.05); color: var(--mute); }
 
 /* Pill buttons and toggles; the chosen toggle is a white pill, like the sidebar */
 .btn { border-radius: 999px; transition: transform .15s ease, background .15s ease, box-shadow .15s ease; }
@@ -435,13 +435,17 @@ button.check:hover { border-color: var(--ink); }
 .seg .segOn, .seg .segOn:hover { background: #fff; border-color: rgba(20,22,20,.06); color: var(--ink); font-weight: 500; box-shadow: 0 0 0 1px rgba(20,22,20,.05), 0 6px 16px -8px rgba(40,32,20,.28); }
 
 /* Month bars: each month a soft rounded column that lifts on hover */
-.monthBars > button, .monthBars > div { background: rgba(255,255,255,.45); border-radius: 16px; padding: 6px 3px; transition: transform .2s ease, background .2s ease, box-shadow .2s ease; }
+.monthBars > button, .monthBars > div { background: rgba(255,255,255,.55); border: 1px solid rgba(20,22,20,.07); border-radius: 18px; padding: 6px 3px; transition: transform .2s ease, background .2s ease, box-shadow .2s ease; }
 .monthBars > button:hover, .monthBars > div:hover { background: #fff; transform: translateY(-3px); box-shadow: 0 12px 22px -16px rgba(40,32,20,.4); }
-.monthBars i { max-width: 30px; border-radius: 10px; }
-.monthBars b { font-family: var(--font-display), var(--font-outfit), sans-serif; font-size: 12.5px; letter-spacing: .01em; }
+.monthBars i { max-width: 32px; border-radius: 10px; background: var(--orange); opacity: .55; }
+.monthBars i.hot { opacity: 1; }
+.monthBars > button:hover i, .monthBars > div:hover i { opacity: .9; }
+.monthBars b { font-family: var(--font-display), var(--font-outfit), sans-serif; font-weight: 500; font-size: 12.5px; }
 
 /* Ranked bars and rows grow and light up on hover */
 .barTrack { height: 10px; transition: height .2s ease; }
+.barInk { background: var(--orange); opacity: .45; }
+.barInk.barAccent { opacity: 1; }
 .barRow:hover .barTrack { height: 15px; }
 .barRow:hover > :last-child { font-weight: 600; }
 .row { border-radius: 12px; transition: background .15s ease; }
@@ -458,4 +462,4 @@ button.check:hover { border-color: var(--ink); }
 }
 
 /* Page title in the bold condensed display face (30 Nov 2026) */
-.title { font-family: var(--font-display), var(--font-outfit), sans-serif; font-weight: 400; text-transform: uppercase; letter-spacing: .01em; font-size: 38px; }
+.title { font-family: var(--font-display), var(--font-outfit), sans-serif; font-weight: 600; text-transform: uppercase; letter-spacing: .01em; font-size: 38px; }

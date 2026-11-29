@@ -3353,26 +3353,6 @@ export default function EcommerceDashboard({ section = "overview" }) {
         {/* 3. WHAT NEEDS ATTENTION: weekly summary for management, all three businesses (Overview) */}
         {isOv && isMgmt && <WeeklySummary style={{ marginBottom: 14 }} business={activeStore.id === "luxe" ? "Dutch Rusk" : activeStore.id === "nova" ? "Worthy Oceania" : "Worthy Products"} />}
 
-        {/* Sister company sales (Sales) */}
-        {isSales && isMgmt && ((activeStore.id === "worthy" && channelTab === "odoo") || activeStore.id === "nova") && onFYView() && (() => {
-          const cur = fyPayload(selectedYear);
-          if (!cur?.sisterSales) return null;
-          const done = (cur.weeks || []).filter((w) => w.sisters);
-          const picked = view === "weekly"
-            ? done.find((w) => MONTH_IDX[w.monthLabel] === weeklyMonth && w.week === selectedWeek)
-            : [...done].reverse().find((w) => w.complete);
-          // The week's Worthy Products cost comes from the weekly route; load that month's weeks if they are not here yet.
-          const wkData = picked ? cacheRef.current[odooWeekKey(activeStore.id, picked.monthKey)] : null;
-          if (picked && !wkData) setTimeout(() => fetchOdooWeeks(activeStore.id, picked.monthKey), 0);
-          const wk = wkData && !wkData.failed ? (wkData.rows || []).filter((r) => r.week === picked.week) : [];
-          const wkCost = wk.reduce((t, r) => t + (r.cost || 0), 0);
-          const wkGp = wk.reduce((t, r) => t + (r.grossProfit || 0), 0);
-          const weekWp = wk.length && wkGp + wkCost > 0
-            ? { margin: Math.round((wkGp / (wkGp + wkCost)) * 10000) / 100, cost: wkCost, costed: wkGp + wkCost } : null;
-          return <div style={{ marginTop: 14 }}><SisterSalesCard cur={cur} week={picked} weekWp={weekWp} currency={activeStore.currency}
-            companyName={activeStore.id === "nova" ? "Worthy Oceania" : "Worthy Products"} /></div>;
-        })()}
-
         {/* 4. WHERE WE ARE HEADING (Overview) */}
         {isOv && onFYView() && view !== "weekly" && (
           <ForecastCard cur={fyPayload(selectedYear)} prior={fyPayload(selectedYear - 1)} currency={activeStore.currency}
@@ -3762,6 +3742,25 @@ export default function EcommerceDashboard({ section = "overview" }) {
             />
           </div>
         )}
+        {/* Sister company sales: last on the Sales page, after Sales vs Target and Sales by Rep (Pratham, 30 Nov 2026) */}
+        {isSales && isMgmt && ((activeStore.id === "worthy" && channelTab === "odoo") || activeStore.id === "nova") && onFYView() && (() => {
+          const cur = fyPayload(selectedYear);
+          if (!cur?.sisterSales) return null;
+          const done = (cur.weeks || []).filter((w) => w.sisters);
+          const picked = view === "weekly"
+            ? done.find((w) => MONTH_IDX[w.monthLabel] === weeklyMonth && w.week === selectedWeek)
+            : [...done].reverse().find((w) => w.complete);
+          // The week's Worthy Products cost comes from the weekly route; load that month's weeks if they are not here yet.
+          const wkData = picked ? cacheRef.current[odooWeekKey(activeStore.id, picked.monthKey)] : null;
+          if (picked && !wkData) setTimeout(() => fetchOdooWeeks(activeStore.id, picked.monthKey), 0);
+          const wk = wkData && !wkData.failed ? (wkData.rows || []).filter((r) => r.week === picked.week) : [];
+          const wkCost = wk.reduce((t, r) => t + (r.cost || 0), 0);
+          const wkGp = wk.reduce((t, r) => t + (r.grossProfit || 0), 0);
+          const weekWp = wk.length && wkGp + wkCost > 0
+            ? { margin: Math.round((wkGp / (wkGp + wkCost)) * 10000) / 100, cost: wkCost, costed: wkGp + wkCost } : null;
+          return <div style={{ marginTop: 14 }}><SisterSalesCard cur={cur} week={picked} weekWp={weekWp} currency={activeStore.currency}
+            companyName={activeStore.id === "nova" ? "Worthy Oceania" : "Worthy Products"} /></div>;
+        })()}
         {/* MARGIN PAGE: what sets the margin and customer margin, management only */}
         {isMarginPage && isMgmt && (
           activeStore.id === "luxe"
