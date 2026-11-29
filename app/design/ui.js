@@ -22,7 +22,7 @@ export { Icon };
 export const ui = u;
 
 // Colours for charts (recharts takes plain values, not CSS variables)
-export const COLORS = { page: "#f5f4ef", card: "#fbfaf7", ink: "#141614", ink2: "#4a4f4b", mute: "#676d68", line: "rgba(30,25,15,0.08)", accent: "#4B5BD6", inkSoft: "rgba(20,22,20,0.28)", inkFaint: "rgba(20,22,20,0.12)" };
+export const COLORS = { page: "#f5f4ef", card: "#fbfaf7", ink: "#141614", ink2: "#4a4f4b", mute: "#676d68", line: "rgba(30,25,15,0.08)", accent: "#FF5A36", inkSoft: "rgba(20,22,20,0.28)", inkFaint: "rgba(20,22,20,0.12)" };
 
 // ── formatting ──
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -153,7 +153,8 @@ export function MonthBars({ rows, k = "value", fmt = n0, labelOf, partialTo }) {
             <button type="button" key={`${r.month ?? r.label}-${i}`} aria-pressed={shown === i} className={shown === i ? u.mbOn : ""}
               aria-label={`${lab}${part ? `, 1 to ${Number(pm[3])} ${MONTHS[Number(pm[2]) - 1]}` : ""}: ${fmt(r[k])}`} onClick={() => setSel(i)}>
               <b>{fmt === money || fmt === moneyShort ? moneyShort(r[k]) : short(r[k])}</b>
-              <i className={`${last ? u.hot : ""} ${part ? u.part : ""}`} style={{ height: `${Math.max(3, (Math.max(0, r[k] || 0) / max) * 100)}%` }} />
+              {/* The bar sits in its own area, so its height follows the value; label room is the same in every column (30 Nov 2026) */}
+              <div className={u.mbTrack}><i className={`${last ? u.hot : ""} ${part ? u.part : ""}`} style={{ height: `${Math.max(3, (Math.max(0, r[k] || 0) / max) * 100)}%` }} /></div>
               <span>{lab}{part && <em>to {Number(pm[3])}</em>}</span>
             </button>
           );
@@ -224,20 +225,19 @@ export function Ring({ rows, k = "value", labelKey = "name", fmt = n0, size = 12
   const R = 34, C = 2 * Math.PI * R;
   const lens = list.map((r) => (r[k] / total) * C);
   const offs = lens.map((_, i) => lens.slice(0, i).reduce((t, v) => t + v, 0));
-  const shades = [1, 0.75, 0.4, 0.2, 0.1];
   return (
     <div className={u.ringWrap}>
       <svg viewBox="0 0 90 90" className={u.ring} style={{ width: size, height: size }} role="img" aria-label="Split">
         <circle cx="45" cy="45" r={R} fill="none" stroke="rgba(0,0,0,.05)" strokeWidth="11" />
         {list.map((r, i) => (
-          <circle key={r[labelKey]} cx="45" cy="45" r={R} fill="none" stroke={i === 0 ? "var(--orange-ink)" : "var(--ink)"} strokeOpacity={i === 0 ? 1 : shades[i] ?? 0.1}
+          <circle key={r[labelKey]} cx="45" cy="45" r={R} fill="none" stroke={SERIES[i] ?? SERIES[SERIES.length - 1]} strokeOpacity={1}
             strokeWidth="11" strokeDasharray={`${lens[i]} ${C - lens[i]}`} strokeDashoffset={-offs[i]} transform="rotate(-90 45 45)" />
         ))}
         <text x="45" y="49" textAnchor="middle" fontSize="13" fontWeight="300" fill="var(--ink)">{Math.round((list[0][k] / total) * 100)}%</text>
       </svg>
       <div className={u.ringLegend}>
         {list.map((r, i) => (
-          <div key={r[labelKey]}><i style={{ background: i === 0 ? "var(--orange-ink)" : "var(--ink)", opacity: i === 0 ? 1 : shades[i] ?? 0.1 }} /><span>{r[labelKey]}</span><b>{fmt(r[k])}</b></div>
+          <div key={r[labelKey]}><i style={{ background: SERIES[i] ?? SERIES[SERIES.length - 1] }} /><span>{r[labelKey]}</span><b>{fmt(r[k])}</b></div>
         ))}
       </div>
     </div>
@@ -263,10 +263,12 @@ export function Chain({ steps, compact = false }) {
 }
 
 /** One bar split into parts (share of a total). parts = [{ name, value }] */
+/* The reference's colours, one per part of a split (30 Nov 2026): orange-red, yellow, green, purple, then grey */
+export const SERIES = ["var(--orange)", "var(--c-yellow)", "var(--c-green)", "var(--c-purple)", "rgba(20,22,20,.3)"];
 export function ShareBar({ parts, fmt = moneyShort }) {
   const total = parts.reduce((t, p) => t + Math.max(0, p.value || 0), 0);
   if (!total) return null;
-  const tone = (i) => (i === 0 ? "var(--orange-ink)" : `rgba(20,22,20,${[0.85, 0.5, 0.25, 0.12][i - 1] ?? 0.1})`);
+  const tone = (i) => SERIES[i] ?? SERIES[SERIES.length - 1];
   return (
     <div>
       <div className={u.shareBar}>{parts.map((p, i) => <i key={p.name} style={{ width: `${(Math.max(0, p.value || 0) / total) * 100}%`, background: tone(i) }} title={`${p.name}: ${fmt(p.value)}`} />)}</div>

@@ -38,7 +38,7 @@
 .busyTrack { flex: 1; height: 4px; border-radius: 999px; background: rgba(0,0,0,.06); overflow: hidden; min-width: 60px; }
 .busyTrack i { display: block; height: 100%; width: 35%; border-radius: 999px; background: var(--orange); animation: slide 1.4s ease-in-out infinite; }
 @keyframes slide { 0% { transform: translateX(-100%); } 100% { transform: translateX(300%); } }
-.error { display: flex; align-items: flex-start; gap: 8px; font-size: 14.5px; color: var(--orange-ink); padding: 11px 14px; background: #eef0fd; border: 1px solid rgba(75,91,214,.3); border-radius: 16px; }
+.error { display: flex; align-items: flex-start; gap: 8px; font-size: 14.5px; color: var(--orange-ink); padding: 11px 14px; background: #FFEDE7; border: 1px solid rgba(255,90,54,.3); border-radius: 16px; }
 .error svg { margin-top: 1px; }
 
 .foot { border-top: 1px solid var(--line); padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: rgba(255,255,255,.55); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); position: sticky; bottom: 0; }

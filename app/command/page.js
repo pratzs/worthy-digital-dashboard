@@ -10,7 +10,7 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "rea
 import Link from "next/link";
 import s from "./command.module.css";
 import { Icon } from "../design/icons";
-import { Win } from "@/app/design/ui";
+import { Win, SERIES } from "@/app/design/ui";
 
 // ── constants ───────────────────────────────────────────────────────────────────────────────────────
 const SITES = [
@@ -279,7 +279,7 @@ function TrafficChart({ rows, mode, lead }) {
           <g key={f}>
             <line x1={padL} x2={padL + iw} y1={padT + ih - f * ih} y2={padT + ih - f * ih} stroke="rgba(20,22,20,.16)" strokeDasharray="5 5" />
             <text x={padL - 8} y={padT + ih - f * ih + 4} textAnchor="end" fontSize="11" fill="#676d68">{axisNum(maxA * f)}</text>
-            <text x={padL + iw + 8} y={padT + ih - f * ih + 4} textAnchor="start" fontSize="11" fill="#4B5BD6" opacity=".85">{f ? `${lead ? "" : "$"}${axisNum(maxB * f)}` : ""}</text>
+            <text x={padL + iw + 8} y={padT + ih - f * ih + 4} textAnchor="start" fontSize="11" fill="#FF5A36" opacity=".85">{f ? `${lead ? "" : "$"}${axisNum(maxB * f)}` : ""}</text>
           </g>
         ))}
         {rows.map((r, i) => (i % every === 0 || i === rows.length - 1) && (i === rows.length - 1 || rows.length - 1 - i >= every / 2) ? <text key={`l${i}`} x={x(i)} y={H - 8} textAnchor="middle" fontSize="11" fill="#676d68">{r.label}</text> : null)}
@@ -287,12 +287,12 @@ function TrafficChart({ rows, mode, lead }) {
         <path d={`${smoothPath(rows.map((r, i) => [x(i), yA(r.a)]))} L${x(rows.length - 1)},${padT + ih} L${x(0)},${padT + ih} Z`} fill="url(#cc-fadeA)" />
         <path d={smoothPath(rows.map((r, i) => (r.c === null ? null : [x(i), yA(r.c)])))} stroke="#141614" strokeOpacity=".22" strokeWidth="1.6" strokeDasharray="4 4" fill="none" />
         <path d={smoothPath(rows.map((r, i) => [x(i), yA(r.a)]))} stroke="#141614" strokeWidth="2.4" fill="none" />
-        <path d={smoothPath(rows.map((r, i) => [x(i), yB(r.b)]))} stroke="#4B5BD6" strokeWidth="2.6" fill="none" />
+        <path d={smoothPath(rows.map((r, i) => [x(i), yB(r.b)]))} stroke="#FF5A36" strokeWidth="2.6" fill="none" />
         {h && (
           <g>
             <line x1={x(hover)} x2={x(hover)} y1={padT + 4} y2={padT + ih} stroke="#141614" strokeOpacity=".5" strokeWidth="1.5" />
             <circle cx={x(hover)} cy={padT + 4} r="4" fill="#141614" />
-            <circle cx={x(hover)} cy={yB(h.b)} r="5.5" fill="#4B5BD6" stroke="#fff" strokeWidth="2" />
+            <circle cx={x(hover)} cy={yB(h.b)} r="5.5" fill="#FF5A36" stroke="#fff" strokeWidth="2" />
             <circle cx={x(hover)} cy={yA(h.a)} r="4.5" fill="#fff" stroke="#141614" strokeWidth="2" />
           </g>
         )}
@@ -300,11 +300,11 @@ function TrafficChart({ rows, mode, lead }) {
       {h && (
         <div className={s.tip} style={{ left: Math.min(Math.max(x(hover), 90), w - 90), top: Math.max(yA(h.a), 70) }}>
           <div><b>{h.long}</b></div>
-          {change !== null && <div className={s.tipRow}><span>Change</span><b style={{ color: change >= 0 ? "#141614" : "#4B5BD6", display: "inline-flex", alignItems: "center", gap: 3 }}><Icon n={change >= 0 ? "tri-up" : "tri-down"} size={8} />{change >= 0 ? "+" : ""}{(change * 100).toFixed(2)}%</b></div>}
+          {change !== null && <div className={s.tipRow}><span>Change</span><b style={{ color: change >= 0 ? "#141614" : "#FF5A36", display: "inline-flex", alignItems: "center", gap: 3 }}><Icon n={change >= 0 ? "tri-up" : "tri-down"} size={8} />{change >= 0 ? "+" : ""}{(change * 100).toFixed(2)}%</b></div>}
           <div className={s.tipRow}><span>Visits</span><b>{n0(h.a)}</b></div>
           {lead
-            ? <div className={s.tipRow}><span style={{ color: "#4B5BD6" }}>Enquiries</span><b>{n0(h.conv)}</b></div>
-            : <><div className={s.tipRow}><span style={{ color: "#4B5BD6" }}>Online sales</span><b>{money(h.b)}</b></div>
+            ? <div className={s.tipRow}><span style={{ color: "#FF5A36" }}>Enquiries</span><b>{n0(h.conv)}</b></div>
+            : <><div className={s.tipRow}><span style={{ color: "#FF5A36" }}>Online sales</span><b>{money(h.b)}</b></div>
               <div className={s.tipRow}><span>Orders</span><b>{n0(h.conv)}</b></div></>}
           {h.c !== null && <div className={s.tipRow}><span>Previous</span><b>{n0(h.c)}</b></div>}
         </div>
@@ -1940,7 +1940,7 @@ function MonthBars({ rows, k, fmt = n0, partialTo }) {
         return (
           <div key={r.month} title={`${monthLabel(r.month)}${part ? `, 1 to ${day}` : ""}: ${fmt(r[k])}`}>
             <b>{fmt === money ? moneyShort(r[k]) : short(r[k])}</b>
-            <i className={`${last ? s.hot : ""} ${part ? s.part : ""}`} style={{ height: `${Math.max(3, ((r[k] || 0) / max) * 100)}%` }} />
+            <div className={s.mbTrack}><i className={`${last ? s.hot : ""} ${part ? s.part : ""}`} style={{ height: `${Math.max(3, ((r[k] || 0) / max) * 100)}%` }} /></div>
             <span>{monthLabel(r.month).slice(0, 3)}{part && <em>to {day}</em>}</span>
           </div>
         );
@@ -1975,20 +1975,19 @@ function Ring({ rows, k }) {
   const R = 34, C = 2 * Math.PI * R;
   const lens = list.map((r) => (r[k] / total) * C);
   const offs = lens.map((_, i) => lens.slice(0, i).reduce((t, v) => t + v, 0));
-  const shades = [null, 0.75, 0.4, 0.2, 0.1];
   return (
     <div className={s.ringWrap}>
       <svg viewBox="0 0 90 90" className={s.ring} role="img" aria-label="Split by device">
         <circle cx="45" cy="45" r={R} fill="none" stroke="rgba(0,0,0,.05)" strokeWidth="11" />
         {list.map((r, i) => (
-          <circle key={r.name} cx="45" cy="45" r={R} fill="none" stroke={i === 0 ? "var(--orange-ink)" : "var(--ink)"} strokeOpacity={i === 0 ? 1 : shades[i] ?? 0.1}
+          <circle key={r.name} cx="45" cy="45" r={R} fill="none" stroke={SERIES[i] ?? SERIES[SERIES.length - 1]} strokeOpacity={1}
             strokeWidth="11" strokeDasharray={`${lens[i]} ${C - lens[i]}`} strokeDashoffset={-offs[i]} transform="rotate(-90 45 45)" />
         ))}
         <text x="45" y="49" textAnchor="middle" fontSize="13" fontWeight="300" fill="var(--ink)">{Math.round((list[0][k] / total) * 100)}%</text>
       </svg>
       <div className={s.ringLegend}>
         {list.map((r, i) => (
-          <div key={r.name}><i style={{ background: i === 0 ? "var(--orange-ink)" : "var(--ink)", opacity: i === 0 ? 1 : shades[i] ?? 0.1 }} /><span style={{ textTransform: "capitalize" }}>{r.name}</span><b>{n0(r[k])}</b></div>
+          <div key={r.name}><i style={{ background: SERIES[i] ?? SERIES[SERIES.length - 1] }} /><span style={{ textTransform: "capitalize" }}>{r.name}</span><b>{n0(r[k])}</b></div>
         ))}
       </div>
     </div>

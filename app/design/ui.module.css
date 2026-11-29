@@ -5,7 +5,7 @@
 @keyframes shimmer { to { background-position: -200% 0; } }
 @keyframes fadeIn { from { transform: translateY(4px); } to { transform: none; } }
 .pillDark { background: var(--ink); color: #fff; }
-.pillAccent { background: #eef0fd; color: var(--orange-ink); }
+.pillAccent { background: #FFEDE7; color: var(--orange-ink); }
 .section { margin-top: 14px; }
 .h1 { font-size: 34px; font-weight: 300; letter-spacing: -0.03em; margin: 0; }
 .sub { display: flex; align-items: center; gap: 8px; margin-top: 8px; color: var(--mute); font-size: 14.5px; flex-wrap: wrap; }
@@ -149,7 +149,7 @@
 /* Fold: secondary detail, closed but plain to see (27 Nov 2026) */
 .fold { margin-top: 14px; border-top: 1px solid var(--line); }
 .foldHead { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 10px 2px; background: none; border: 0; font: inherit; color: var(--ink); cursor: pointer; text-align: left; }
-.foldHead:hover .foldPill { background: var(--accent-tint, #eef0fd); color: var(--orange-ink); }
+.foldHead:hover .foldPill { background: var(--accent-tint, #FFEDE7); color: var(--orange-ink); }
 .foldIcon { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 10px; background: rgba(255,255,255,.75); color: var(--ink2); flex: none; }
 .foldTitle { font-size: 13.5px; letter-spacing: .04em; text-transform: uppercase; color: var(--ink2); }
 .foldSum { font-size: 14px; color: var(--mute); margin-left: 4px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
@@ -183,8 +183,8 @@
 .kpi + .kpi::before { display: none; }
 
 /* Changes as small pills: ink tint when good, iris tint when not */
-.delta, .trend { padding: 2px 8px; border-radius: 999px; background: #e2f5e9; color: #1d7a44; }
-.deltaBad, .trendDown { background: var(--accent-tint, #eef0fd); color: var(--orange-ink); }
+.delta, .trend { padding: 2px 8px; border-radius: 999px; background: var(--up-bg, #E2F5E9); color: var(--up, #1D7A44); }
+.deltaBad, .trendDown { background: var(--down-bg, #FDE3E0); color: var(--down, #C42B1C); }
 .deltaFlat { background: rgba(20,22,20,.05); color: var(--mute); }
 
 /* Pill buttons and toggles; the chosen toggle is a white pill, like the sidebar */
@@ -196,7 +196,7 @@
 /* Month bars: each month a soft rounded column that lifts on hover */
 .monthBars > button, .monthBars > div { background: rgba(255,255,255,.55); border: 1px solid rgba(20,22,20,.07); border-radius: 18px; padding: 6px 3px; transition: transform .2s ease, background .2s ease, box-shadow .2s ease; }
 .monthBars > button:hover, .monthBars > div:hover { background: #fff; transform: translateY(-3px); box-shadow: 0 12px 22px -16px rgba(40,32,20,.4); }
-.monthBars i { max-width: none; width: calc(100% - 10px); border-radius: 12px; background: var(--orange); opacity: .55; }
+.monthBars i { max-width: none; width: calc(100% - 10px); border-radius: 12px; background: var(--orange); opacity: .85; }
 .monthBars i.hot { opacity: 1; }
 .monthBars > button:hover i, .monthBars > div:hover i { opacity: .9; }
 .monthBars b { font-family: var(--font-display), var(--font-outfit), sans-serif; font-weight: 500; font-size: 12.5px; }
@@ -219,3 +219,8 @@
   .kpi:hover, .btn:hover, .monthBars > button:hover, .monthBars > div:hover, .gauge:hover,
   .kpi:hover .kpiNum, .stat:hover .statNum, .chainBox:hover .chainNum { transform: none; }
 }
+
+/* Month bars (30 Nov 2026): each bar has its own area so heights follow the values; every column keeps the same room
+   for its month name, so a second line ("to 27") never squeezes one column's bar */
+.mbTrack { flex: 1; min-height: 0; width: 100%; display: flex; align-items: flex-end; justify-content: center; }
+.monthBars span { min-height: 30px; line-height: 1.25; }

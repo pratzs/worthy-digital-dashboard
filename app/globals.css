@@ -9,9 +9,16 @@
   --ink: #141614;
   --ink2: #4a4f4b;
   --mute: #676d68;
-  --orange: #4B5BD6;   /* the accent (27 Nov 2026: iris, replacing orange) */
-  --orange-ink: #3D4CC4;   /* the accent as TEXT, 6.6:1 on the page */
-  --accent-tint: #eef0fd;
+  --orange: #FF5A36;   /* the accent: the reference's orange-red (30 Nov 2026, Pratham's reference; it was iris from 27 Nov) */
+  --orange-ink: #C23A1B;   /* the accent as TEXT, 5:1 on the page */
+  --accent-tint: #FFEDE7;
+  /* The reference's other colours, one per kind of thing (series, companies, splits): yellow, green, purple */
+  --c-yellow: #F5C443;
+  --c-green: #3DBE7A;
+  --c-purple: #9466F0;
+  /* Changes: up green, down red */
+  --up: #1D7A44; --up-bg: #E2F5E9;
+  --down: #C42B1C; --down-bg: #FDE3E0;
   --glass: rgba(255, 255, 255, 0.58);
   --glass-line: rgba(255, 255, 255, 0.75);
   --radius: 26px;
@@ -32,9 +39,9 @@ body {
 body::before {
   content: ''; position: fixed; inset: -12%; z-index: -1; pointer-events: none;
   background:
-    radial-gradient(38% 34% at 10% 14%, rgba(75,91,214, .16), transparent 70%),
+    radial-gradient(38% 34% at 10% 14%, rgba(255,90,54, .16), transparent 70%),
     radial-gradient(34% 30% at 90% 10%, rgba(110, 160, 205, .14), transparent 70%),
-    radial-gradient(44% 40% at 72% 88%, rgba(75,91,214, .10), transparent 70%),
+    radial-gradient(44% 40% at 72% 88%, rgba(255,90,54, .10), transparent 70%),
     radial-gradient(40% 38% at 18% 92%, rgba(214, 196, 160, .22), transparent 70%);
   filter: blur(40px);
 }

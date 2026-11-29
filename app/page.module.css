@@ -40,7 +40,7 @@
 /* ── notices: neutral, or the accent for figures that did not load ── */
 .notice { display: flex; gap: 10px; align-items: flex-start; padding: 12px 16px; border-radius: 18px; background: rgba(255,255,255,.7); border: 1px solid rgba(40,32,20,.06); font-size: 14px; line-height: 1.65; color: var(--ink2); }
 .noticeIcon { flex: none; display: inline-flex; margin-top: 2px; color: var(--ink); }
-.noticeWarn { background: #eef0fd; border-color: rgba(75,91,214,.25); color: var(--ink); }
+.noticeWarn { background: #FFEDE7; border-color: rgba(255,90,54,.25); color: var(--ink); }
 .noticeWarn .noticeIcon { color: var(--orange-ink); }
 
 /* ── section headings on Credits and Debtors ── */
