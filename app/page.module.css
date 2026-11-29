@@ -132,3 +132,16 @@ section.tileStrip { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
 .syncBtn:disabled { cursor: default; opacity: .7; }
 .spin { animation: syncSpin 1s linear infinite; }
 @keyframes syncSpin { to { transform: rotate(360deg); } }
+
+/* Sales vs Target rows in the row-pill look of every ranked list (30 Nov 2026): badge, name, progress with the budget-to-date
+   mark, and the % as a pill, green on pace and red behind */
+.targets { gap: 8px; }
+.targetRow { grid-template-columns: 30px minmax(90px, 180px) minmax(0, 1fr) 72px; padding: 8px 10px; border-radius: 16px; background: var(--tube-bg); border: 1px solid var(--tube-line); transition: background .2s ease, transform .2s ease; animation: none; }
+.targetRow:hover { background: #fff; transform: translateX(3px); }
+.targetBadge { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 999px; background: #fff; box-shadow: 0 0 0 1px rgba(20,22,20,.06); font-size: 11.5px; font-weight: 600; color: var(--ink); }
+.targetTrack { height: 12px; }
+.targetRow:hover .targetTrack { height: 16px; }
+.targetPct { justify-self: end; padding: 2px 9px; border-radius: 999px; font-family: var(--font-figure); font-weight: var(--figure-weight); font-size: 14px; }
+.targetAhead { background: var(--up-bg); color: var(--up); }
+.targetBehind { background: var(--down-bg); color: var(--down); }
+@media (max-width: 640px) { .targetRow { grid-template-columns: 30px minmax(0, 1fr) 64px; } .targetTrack { grid-column: 1 / -1; } }

@@ -224,7 +224,9 @@ function SwitchBars({ rows, k, fmt, limit, labelKey, share }) {
             {list.map((r, i) => (
               <div key={`${r[labelKey]}-${i}`} className={u.swRow} style={{ animationDelay: `${i * 45}ms` }}>
                 <span className={`${u.swBadge} ${i === 0 ? u.swBadgeTop : ""}`} aria-hidden="true">{initialsOf(r[labelKey])}</span>
-                <span className={u.swName} title={r[labelKey]}>{r[labelKey]}</span>
+                <span className={u.swName} title={r[labelKey]}>{r[labelKey]}{r.sub && <small>{r.sub}</small>}</span>
+                {/* A bar across the middle of the row, so a full-width card reads at a glance (30 Nov 2026) */}
+                <span className={u.swBar}><i className={i === 0 ? u.swBarTop : ""} style={{ width: `${Math.max(2, (Math.max(0, r[k] || 0) / max) * 100)}%` }} /></span>
                 <span className={u.swVal}>{fmt(r[k])}</span>
                 {share && <span className={u.swPct}>{pct(r)}%</span>}
               </div>
@@ -250,7 +252,9 @@ function SwitchBars({ rows, k, fmt, limit, labelKey, share }) {
   );
 }
 
-export function BarList({ rows, k = "value", fmt = n0, limit = 6, caps = false, share = true, labelKey = "name", oneLine = false, switchable = false }) {
+/* Every ranked list gets the List / Chart switch and the row-pill look by default (30 Nov 2026): the same kind of list
+   must look the same on every page. Pass switchable={false} only where a plain bar list is truly needed. */
+export function BarList({ rows, k = "value", fmt = n0, limit = 6, caps = false, share = true, labelKey = "name", oneLine = false, switchable = true }) {
   if (!rows?.length) return <Empty />;
   if (switchable) return <SwitchBars rows={rows} k={k} fmt={fmt} limit={limit} labelKey={labelKey} share={share} />;
   const list = rows.slice(0, limit);

@@ -1356,12 +1356,14 @@ const SalesVsTargetTable = ({ payload, company = "north" }) => {
         const mark = r.fyTarget ? ((r.ytd - r.vsPace) / r.fyTarget) * 100 : null;
         return (
           <div key={r.rep} className={st.targetRow}>
+            <span className={st.targetBadge} aria-hidden="true">{String(r.rep).split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase()}</span>
             <span className={st.targetName}>{r.rep}</span>
+            {/* On pace green, behind pace red (30 Nov 2026), in the row-pill look of every ranked list */}
             <div className={st.targetTrack}>
-              <div style={{ width: `${Math.min(100, Math.max(0, r.pct))}%`, background: behind ? ORANGE : INK, opacity: behind ? 1 : 0.82 }} />
+              <div style={{ width: `${Math.min(100, Math.max(0, r.pct))}%`, background: behind ? "var(--down)" : "var(--c-green)" }} />
               {mark !== null && mark > 0 && mark <= 100 && <b style={{ left: `${mark}%` }} title="Budget to date" />}
             </div>
-            <span className={st.targetPct} style={{ color: behind ? ORANGE : INK }}>{r.pct.toFixed(1)}%</span>
+            <span className={`${st.targetPct} ${behind ? st.targetBehind : st.targetAhead}`}>{r.pct.toFixed(1)}%</span>
           </div>
         );
       })}
