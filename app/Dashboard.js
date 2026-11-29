@@ -910,14 +910,21 @@ const CreditsOdoo = ({ d, currency = "NZD", rangeLabel = null }) => {
         </Card>
       )}
 
-      <div className={ui.grid2} style={{ margin: "14px 0" }}>
+      {/* Placed by relationship (30 Nov 2026): the month trend on the left; what the credits were for and who raised them
+          (both about the credit notes themselves) stacked on the right, so the two columns end together; the long sales rep
+          list gets the full width below. */}
+      <div className={ui.grid2} style={{ marginTop: 14 }}>
         {summary(["calendar", "By Month", "Month"], d.months, r => r.month, r => monthLabel(r.month),
           <MonthBars rows={d.months.map(m => ({ month: m.month, value: m.value }))} fmt={moneyShort} partialTo={partOfMonth(d.months[d.months.length - 1]?.month, d.range?.end)} />)}
-        {summary(["receipt", "What The Credits Were For", "Type", "Product credits are returns and corrections to product sales. The rest carry no product. Each credit note is counted once, under its main type."], d.kinds, r => r.kind, r => r.kind,
+        <div style={{ display: "grid", gap: 14, alignContent: "start", minWidth: 0 }}>
+          {summary(["receipt", "What The Credits Were For", "Type", "Product credits are returns and corrections to product sales. The rest carry no product. Each credit note is counted once, under its main type."], d.kinds, r => r.kind, r => r.kind,
           <Ring rows={d.kinds.map(k => ({ name: k.kind, value: k.value }))} fmt={money} />)}
+          {summary(["user", "Raised By", "Person", `The person who created the credit note in ${sys}`], d.raisers, r => r.person, r => r.person)}
+        </div>
+      </div>
+      <div style={{ margin: "14px 0" }}>
         {summary(["users", "By Sales Rep", "Sales rep"], d.reps, r => r.rep, r => r.rep,
           <BarList rows={d.reps.map(r => ({ name: r.rep, value: r.value }))} fmt={money} limit={6} />)}
-        {summary(["user", "Raised By", "Person", `The person who created the credit note in ${sys}`], d.raisers, r => r.person, r => r.person)}
       </div>
       <Card style={{ ...card, overflowX: "auto", marginBottom: 14 }}>
         {title("trophy", "Customers With The Most Credits", <RangeTag text={rangeLabel} />)}
@@ -3173,7 +3180,7 @@ export default function EcommerceDashboard({ section = "overview" }) {
                     if (cacheRef.current[key]?.failed && keep) cacheRef.current[key] = keep;   // a failed sync keeps the figures on screen
                     setSyncing(false); forceUpdate();
                   }}>
-                  <Icon n="refresh" size={14} className={syncing ? st.spin : ""} />
+                  <Icon n="refresh" size={14} className={syncing ? st.spin : ""} /><span className={st.syncLabel}>{syncing ? "Syncing" : "Sync now"}</span>
                 </button>
                 {at && ageMin > 15 && !syncing && <span style={{ color: "var(--orange-ink)", fontWeight: 500, display: "inline-flex", alignItems: "center", gap: 5 }}><Icon n="hourglass" size={12} />{fp.stale ? "Odoo is slow, updating" : "Over 15 minutes old"}</span>}
               </>);

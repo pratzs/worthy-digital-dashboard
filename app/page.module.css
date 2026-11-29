@@ -124,8 +124,11 @@ section.tileStrip { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
 .marginRow:hover .marginTrack { height: 20px; }
 
 /* Header sync button (30 Nov 2026): a small round icon button next to "Last synced" */
-.syncBtn { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 999px; border: 1px solid var(--tube-line); background: rgba(255,255,255,.75); color: var(--ink2); cursor: pointer; transition: background .15s ease, transform .15s ease; }
-.syncBtn:hover { background: #fff; color: var(--ink); transform: rotate(-30deg); }
+/* A round icon that opens into a "Sync now" pill on hover or keyboard focus (30 Nov 2026) */
+.syncBtn { display: inline-flex; align-items: center; gap: 0; height: 30px; padding: 0 7px; border-radius: 999px; border: 1px solid var(--tube-line); background: rgba(255,255,255,.75); color: var(--ink2); font: inherit; font-size: 13px; cursor: pointer; transition: background .2s ease, gap .25s ease, padding .25s ease, box-shadow .2s ease; }
+.syncLabel { display: inline-block; max-width: 0; overflow: hidden; white-space: nowrap; opacity: 0; transition: max-width .3s ease, opacity .2s ease; }
+.syncBtn:hover, .syncBtn:focus-visible, .syncBtn:disabled { background: #fff; color: var(--ink); gap: 6px; padding: 0 12px 0 10px; box-shadow: var(--pill-on-shadow); }
+.syncBtn:hover .syncLabel, .syncBtn:focus-visible .syncLabel, .syncBtn:disabled .syncLabel { max-width: 90px; opacity: 1; }
 .syncBtn:disabled { cursor: default; opacity: .7; }
 .spin { animation: syncSpin 1s linear infinite; }
 @keyframes syncSpin { to { transform: rotate(360deg); } }
