@@ -2115,13 +2115,13 @@ const rate = (a, b) => (b ? a / b : null);
 // ── Email action items (lib/brevo.js emailActions): worked out live from Brevo, checked again every 5 minutes while the tab
 //    is open. An item drops off by itself once the problem is fixed. ──
 function EmailActions({ nonce = 0, site = "all" }) {
-  const [d, setD] = useState(() => cache.get("cc-email-actions-v1", 5 * 60 * 1000));
+  const [d, setD] = useState(() => cache.get("cc-email-actions-v2", 5 * 60 * 1000));
   const [err, setErr] = useState("");
   useEffect(() => {
     let stop = false;
     const load = (fresh) => fetch(`/api/email?actions=1${fresh ? "&fresh=1" : ""}`, { cache: "no-store" })
       .then((r) => r.json().then((j) => (r.ok ? j : Promise.reject(new Error(j.error || r.status)))))
-      .then((j) => { if (!stop) { setD(j); cache.set("cc-email-actions-v1", j); setErr(""); } })
+      .then((j) => { if (!stop) { setD(j); cache.set("cc-email-actions-v2", j); setErr(""); } })
       .catch((e) => { if (!stop) setErr(String(e.message || e)); });
     load(nonce > 0);
     const t = setInterval(() => load(false), 5 * 60 * 1000);
@@ -2142,7 +2142,7 @@ function EmailActions({ nonce = 0, site = "all" }) {
         <div key={x.id} className={s.row}>
           <div style={{ minWidth: 0, display: "flex", gap: 10, alignItems: "flex-start" }}>
             <span style={{ marginTop: 3, color: x.level === "high" ? "var(--orange-ink)" : "var(--ink2)", flexShrink: 0 }}><Icon n="alert" size={15} /></span>
-            <div style={{ minWidth: 0 }}><div className={s.rowTitle}>{x.title}</div><div className={s.rowMeta}>{x.shop} · {x.detail}</div></div>
+            <div style={{ minWidth: 0 }}><div className={s.rowTitle}>{x.title}</div><div className={s.rowMeta}>{x.shop} · {x.detail}{x.task && <> · <a href={x.task.url} target="_blank" rel="noreferrer" style={{ color: "var(--ink)" }}>Task for Isabel</a></>}</div></div>
           </div>
           <span className={`${s.pill} ${x.level === "high" ? s.pillDark : s.pillSoft}`}>{x.level === "high" ? "Fix now" : "Check"}</span>
         </div>
