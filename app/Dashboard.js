@@ -4,6 +4,7 @@ import SiteNav from "@/app/design/SiteNav";
 import MarginMix from "@/app/design/MarginMix";
 import ShortDated from "@/app/design/ShortDated";
 import StockStates from "@/app/design/StockStates";
+import GroupCompare from "@/app/design/GroupCompare";
 import CustomerMargin from "@/app/design/CustomerMargin";
 import WeeklySummary from "@/app/design/WeeklySummary";
 import { fyTargetOf } from "@/lib/repTargetMath";
@@ -3359,6 +3360,8 @@ export default function EcommerceDashboard({ section = "overview" }) {
         </div>}
 
         {/* 3. WHAT NEEDS ATTENTION: weekly summary for management, all three businesses (Overview) */}
+        {/* The three companies side by side, month by month (management, financial year view) */}
+        {isOv && isMgmt && onFYView() && !customOn && <GroupCompare fy={selectedYear} active={activeStore.id} style={{ marginBottom: 14 }} />}
         {isOv && isMgmt && <WeeklySummary style={{ marginBottom: 14 }} business={activeStore.id === "luxe" ? "Dutch Rusk" : activeStore.id === "nova" ? "Worthy Oceania" : "Worthy Products"} />}
 
         {/* 4. WHERE WE ARE HEADING (Overview) */}
