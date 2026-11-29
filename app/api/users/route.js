@@ -51,19 +51,36 @@ async function history() {
    already set up for My Sales. North and South can go on a team; Oceania is listed but has no My Sales figures. A salesperson
    picked onto a team who is not set up yet is saved when the team is saved. */
 const slug = (x) => String(x).toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 18) || 'rep';
+const NOT_A_PERSON = /^(administrator|odoobot|__system__|public user)$|webstore|website|online|office/i;   // system accounts and shared sales buckets
 let spInfo = { at: null, errors: [] };
+/** One row per person for the Salespeople table: every company they sell for, their codes, last sale, team, status. */
+function peopleRows(reps, leads) {
+  const teamOf = (key) => leads.filter((l) => l.self === key || (l.members || []).includes(key)).map((l) => (l.role === 'marketing' ? 'Marketing' : l.teamName));
+  const by = new Map();
+  for (const r of reps) {
+    const k = r.label.toLowerCase();
+    const x = by.get(k) || { name: r.label, entries: [], field: false, recent: false, last: null, teams: [] };
+    x.entries.push({ key: r.key, system: r.system, codes: r.codes || [], last: r.last, setUp: r.setUp, added: r.added, pickable: r.pickable, unnamed: /^Rep \d/.test(r.label) });
+    x.field = x.field || r.field; x.recent = x.recent || r.recent;
+    if (r.last && (!x.last || r.last > x.last)) x.last = r.last;
+    x.teams = [...new Set([...x.teams, ...teamOf(r.key)])];
+    by.set(k, x);
+  }
+  return [...by.values()].sort((a, b) => (b.last || '').localeCompare(a.last || '') || a.name.localeCompare(b.name));
+}
+
 async function everySalesperson({ fresh = false } = {}) {
   const sp = await salesPeople({ fresh }).catch(() => ({ at: null, odoo: [], ostendo: [], errors: ['Could not read the systems'] }));
   spInfo = { at: sp.at, errors: sp.errors || [] };
   const list = allReps().map((r) => ({ key: r.key, label: r.label, system: r.system, codes: r.codes || [], added: !REPS.some((x) => x.key === r.key), setUp: true, invoices: null, last: null }));
   const taken = new Set(list.map((r) => r.key));
   const freeKey = (name) => { const base = slug(name); let k = base, n = 2; while (taken.has(k)) k = `${base}${n++}`; taken.add(k); return k; };
-  for (const o of sp.odoo || []) {
+  for (const o of (sp.odoo || []).filter((x) => !NOT_A_PERSON.test(x.label))) {
     const hit = list.find((r) => r.system === o.system && r.label.toLowerCase() === o.label.toLowerCase());
     if (hit) { hit.invoices = (hit.invoices || 0) + o.invoices; hit.last = o.last > (hit.last || '') ? o.last : hit.last; continue; }
     list.push({ key: freeKey(o.label), label: o.label, system: o.system, codes: [], added: true, setUp: false, invoices: o.invoices, last: o.last });
   }
-  for (const o of sp.ostendo || []) {
+  for (const o of (sp.ostendo || []).filter((x) => !NOT_A_PERSON.test(x.label))) {
     const hit = list.find((r) => r.system === 'south' && (r.codes || []).some((c) => o.codes.includes(c)));
     if (hit) { hit.invoices = (hit.invoices || 0) + o.invoices; hit.last = o.last > (hit.last || '') ? o.last : hit.last; continue; }
     list.push({ key: freeKey(o.label), label: o.label, system: 'south', codes: o.codes, added: true, setUp: false, invoices: o.invoices, last: o.last });
@@ -80,6 +97,7 @@ async function everySalesperson({ fresh = false } = {}) {
 export async function GET(request) {
   if (!isMgmt(request)) return bad('Management only', 403);
   const [activity, people, hist, groups, limits] = await Promise.all([recentActivity(2000), directory(), history(), allGroups(), allLimits()]);
+  const spList = await everySalesperson({ fresh: new URL(request.url).searchParams.get('refresh') === 'salespeople' });
   const users = await Promise.all(people.map(async (u) => {
     const a = await accessFor(u.key, { fresh: true });
     const eff = await effective(u, a);
@@ -109,7 +127,7 @@ export async function GET(request) {
   const members = (id) => users.filter((x) => x.group === id).length;
   return NextResponse.json({ users, groups: groups.map((g) => ({ ...g, members: members(g.id) })), bases: Object.entries(ROLES).map(([id, r]) => ({ id, label: r.label })), aiAreas: AI_AREAS.map(({ id, label, raw }) => ({ id, label, raw: Boolean(raw) })), lockable: LOCKABLE, defaultLimit: dailyLimit(),
     teams: { leads: leadDefs().map((d) => ({ key: d.key, label: d.label, email: emailOnFile(d.key), role: d.role || 'lead', teamName: d.teamName, self: d.self || null, members: d.members || [], enabled: d.enabled !== false, app: d.app !== false })),
-      reps: await everySalesperson({ fresh: new URL(request.url).searchParams.get('refresh') === 'salespeople' }), readAt: spInfo.at, readErrors: spInfo.errors }, activity: named });
+      reps: spList, people: peopleRows(spList, leadDefs()), readAt: spInfo.at, readErrors: spInfo.errors }, activity: named });
 }
 
 /* The menus a person will see, by name, for the invite email */

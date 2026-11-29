@@ -75,6 +75,65 @@ function AddUser({ groups, onDone, onCancel }) {
   );
 }
 
+/* Salespeople in Odoo and Ostendo: one row per person, every company they sell for (logo pill), their rep codes, last sale and
+   team. Field sales / Others / No recent sales is a pill switch. Uses the shared table look (lib: look.css .table). */
+const CO = {
+  north: { label: "North", logo: "/logos/worthy-products-mark.png", colour: "var(--co-north)" },
+  south: { label: "South", logo: "/logos/dutch-rusk.png", colour: "var(--co-south)" },
+  oceania: { label: "Oceania", logo: "/logos/worthy-mark.png", colour: "var(--co-oceania)" },
+};
+const day = (iso) => { try { return new Date(`${iso}T12:00:00`).toLocaleDateString("en-NZ", { day: "numeric", month: "short", year: "numeric" }); } catch { return iso; } };
+function Salespeople({ d, busy, onRefresh, onName, onEdit }) {
+  const all = d.teams.people || [];
+  const sets = [
+    { id: "field", label: "Field sales", list: all.filter((p) => p.field) },
+    { id: "others", label: "Others", list: all.filter((p) => !p.field && p.recent) },
+    { id: "quiet", label: "No sales in 12 months", list: all.filter((p) => !p.field && !p.recent) },
+  ];
+  const [tab, setTab] = useState("field");
+  const cur = sets.find((x) => x.id === tab) || sets[0];
+  return (
+    <div style={{ marginTop: 14 }}>
+      <div className={ui.usLine} style={{ padding: "0 0 10px" }}>
+        <div className={ui.seg} role="group" aria-label="Which salespeople">
+          {sets.map((x) => <button key={x.id} type="button" className={tab === x.id ? ui.segOn : ""} aria-pressed={tab === x.id} onClick={() => setTab(x.id)}>{x.label} · {x.list.length}</button>)}
+        </div>
+        <span className={ui.usRead}>{d.teams.readAt ? `Read from Odoo and Ostendo ${ago(d.teams.readAt)}` : ""}
+          <button type="button" className={`${ui.btn} ${ui.btnSmall}`} disabled={busy} onClick={onRefresh} aria-label="Read the salespeople again"><Icon n="refresh" size={14} />Refresh</button></span>
+      </div>
+      {d.teams.readErrors?.length > 0 && <div className={css.warn} style={{ marginBottom: 10 }}><Icon n="alert" size={16} />{d.teams.readErrors.join("; ")}</div>}
+      <div className={ui.tableWrap}>
+        <table className={ui.table}>
+          <caption className="sr-only">{cur.label}</caption>
+          <thead><tr><th scope="col">Salesperson</th><th scope="col">Sells for</th><th scope="col">Rep code</th><th scope="col">Team</th><th scope="col" style={{ textAlign: "right" }}>Last sale</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
+          <tbody>
+            {cur.list.map((p) => {
+              const named = p.entries.find((e) => e.unnamed);
+              const editable = p.entries.find((e) => e.added && e.setUp);
+              return (
+                <tr key={p.name}>
+                  <td><span className={ui.usWho}><span className={ui.swBadge} aria-hidden="true">{named ? "?" : initials(p.name)}</span>{p.name}</span></td>
+                  <td><span className={ui.usCos}>{[...new Set(p.entries.map((e) => e.system))].map((sy) => (
+                    <span key={sy} className={ui.usCo} style={{ "--co": CO[sy]?.colour }}><img src={CO[sy]?.logo} alt="" width="18" height="18" />{CO[sy]?.label}</span>
+                  ))}</span></td>
+                  <td className={ui.usMute}>{p.entries.flatMap((e) => e.codes).join(", ") || "None"}</td>
+                  <td>{p.teams.length ? p.teams.map((t) => <span key={t} className={ui.usSt}>{t}</span>) : <span className={ui.usMute}>None</span>}</td>
+                  <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>{p.last ? day(p.last) : "None"}</td>
+                  <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+                    {named && <button type="button" className={`${ui.btn} ${ui.btnSmall}`} onClick={() => onName(named)}><Icon n="edit" size={13} />Name</button>}
+                    {!named && editable && <button type="button" className={`${ui.btn} ${ui.btnSmall}`} onClick={() => onEdit(editable, p.name)} aria-label={`Edit ${p.name}`}><Icon n="edit" size={13} />Edit</button>}
+                  </td>
+                </tr>
+              );
+            })}
+            {!cur.list.length && <tr><td colSpan={6} className={ui.usMute}>Nobody here</td></tr>}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
 /* Sales teams: team leads (My Sales app and their connector), marketing users, the salespeople on each team, and
    salespeople added here (North: their name exactly as in Odoo; South: their Ostendo rep code). */
 function Teams({ d, reload, onPick }) {
@@ -184,24 +243,9 @@ function Teams({ d, reload, onPick }) {
             </div>
           ))}
         </div>
-        <div className={ui.usLine} style={{ marginTop: 14, padding: 0 }}>
-          <div className={ui.usGroupHead} style={{ margin: 0 }}>Salespeople in Odoo and Ostendo · {T.reps.length}</div>
-          <span className={ui.rowMeta}>{d.teams.readAt ? `Read ${ago(d.teams.readAt)}` : ""}{d.teams.readErrors?.length ? ` · ${d.teams.readErrors.join("; ")}` : ""}
-            <button type="button" className={`${ui.btn} ${ui.btnSmall}`} style={{ marginLeft: 8 }} disabled={busy} onClick={async () => { setBusy(true); await reload("salespeople"); setBusy(false); }}><Icon n="refresh" size={13} />Refresh</button></span>
-        </div>
-        {[["Field sales", T.reps.filter((r) => r.field)], ["Others, last 12 months", T.reps.filter((r) => !r.field && r.recent)], ["No sales in the last 12 months", T.reps.filter((r) => !r.field && !r.recent)]].filter(([, l]) => l.length).map(([title, list]) => (
-          <div key={title}>
-            <div className={ui.usHint} style={{ margin: "10px 0 4px" }}>{title} · {list.length}</div>
-            <div className={ui.usPicks}>
-              {list.map((r) => (
-                <span key={r.key} className={ui.usLabel}>{r.label} <small className={ui.usHint} style={{ display: "inline" }}>{r.system === "oceania" ? "Oceania" : sys(r)}{r.codes?.length ? ` · ${r.codes.join(", ")}` : ""}{r.last ? ` · last ${r.last}` : ""}</small>
-                  {r.added && r.setUp && <button type="button" className={`${ui.btn} ${ui.btnSmall}`} style={{ padding: "2px 8px" }} title="Edit" onClick={() => { setErr(""); setRform({ key: r.key, label: r.label, system: r.system, codes: (r.codes || []).join(", ") }); }}><Icon n="edit" size={12} /></button>}
-                  {!r.setUp && r.system === "south" && /^Rep /.test(r.label) && <button type="button" className={`${ui.btn} ${ui.btnSmall}`} style={{ padding: "2px 8px" }} title="Name this rep code" onClick={() => { setErr(""); setRform({ label: "", system: "south", codes: (r.codes || []).join(", ") }); }}><Icon n="edit" size={12} />Name</button>}
-                </span>
-              ))}
-            </div>
-          </div>
-        ))}
+        <Salespeople d={d} busy={busy} onRefresh={async () => { setBusy(true); await reload("salespeople"); setBusy(false); }}
+          onName={(e) => { setErr(""); setRform({ label: "", system: "south", codes: e.codes.join(", ") }); window.scrollTo({ top: 0, behavior: "smooth" }); }}
+          onEdit={(e, name) => { setErr(""); setRform({ key: e.key, label: name, system: e.system, codes: e.codes.join(", ") }); }} />
       </>)}
     </Card>
   );
