@@ -356,10 +356,10 @@ export function Chain({ steps, compact = false }) {
 /** One bar split into parts (share of a total). parts = [{ name, value }] */
 /* The reference's colours, one per part of a split (30 Nov 2026): orange-red, yellow, green, purple, then grey */
 export const SERIES = ["var(--orange)", "var(--c-yellow)", "var(--c-green)", "var(--c-purple)", "rgba(20,22,20,.3)"];
-export function ShareBar({ parts, fmt = moneyShort }) {
+export function ShareBar({ parts, fmt = moneyShort, colors }) {
   const total = parts.reduce((t, p) => t + Math.max(0, p.value || 0), 0);
   if (!total) return null;
-  const tone = (i) => SERIES[i] ?? SERIES[SERIES.length - 1];
+  const tone = (i) => colors?.[i] ?? SERIES[i] ?? SERIES[SERIES.length - 1];   // colors: e.g. the companies' brand colours
   return (
     <div>
       <div className={u.shareBar}>{parts.map((p, i) => <i key={p.name} style={{ width: `${(Math.max(0, p.value || 0) / total) * 100}%`, background: tone(i) }} title={`${p.name}: ${fmt(p.value)}`} />)}</div>

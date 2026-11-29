@@ -105,7 +105,8 @@
    colour (--gc): a side panel with its monthly averages, this year's bar each month highlighted, last year's grey */
 .gcHead { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 16px; }
 .gcWho { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.gcBadge { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 999px; background: var(--gc); color: var(--gc-text); font-family: var(--font-figure); font-weight: var(--title-weight); font-size: 18px; transition: background .35s ease; flex: none; }
+.gcBadge { display: grid; place-items: center; height: 44px; padding: 0 10px; border-radius: 14px; background: #fff; box-shadow: 0 0 0 1px rgba(20,22,20,.06), 0 6px 14px -10px rgba(40,32,20,.3); flex: none; }
+.gcBadge img { display: block; height: 26px; width: auto; max-width: 120px; border-radius: 4px; }
 .gcKicker { font-size: 13.5px; color: var(--mute); margin-bottom: 6px; }
 .gcBody { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 14px; align-items: stretch; }
 .gcPanel { border-radius: 22px; padding: 18px; background: var(--gc); color: var(--gc-text); display: flex; flex-direction: column; gap: 14px; transition: background .35s ease, color .35s ease; }

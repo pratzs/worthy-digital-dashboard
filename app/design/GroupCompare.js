@@ -11,10 +11,11 @@
 import { useState } from "react";
 import { Card, ui as u, moneyShort, money } from "@/app/design/ui";
 
+// Each company in its own brand colour, with its own logo (30 Nov 2026: initials meant nothing)
 const COLOUR = {
-  worthy: { color: "var(--orange)", text: "#fff", initials: "N" },
-  luxe: { color: "var(--c-yellow)", text: "var(--ink)", initials: "S" },
-  nova: { color: "var(--c-green)", text: "#fff", initials: "O" },
+  worthy: { color: "var(--co-north)", text: "#fff", logo: "/logos/worthy-products-mark.png", alt: "Worthy Products" },
+  luxe: { color: "var(--co-south)", text: "#fff", logo: "/logos/dutch-rusk.png", alt: "Dutch Rusk" },
+  nova: { color: "var(--co-oceania)", text: "#fff", logo: "/logos/worthy-mark.png", alt: "Worthy" },
 };
 const pctFmt = (v) => (v == null ? "-" : `${Number(v).toFixed(1)}%`);
 const intFmt = (v) => (v == null ? "-" : Math.round(v).toLocaleString("en-NZ"));
@@ -54,7 +55,7 @@ export default function GroupCompare({ months = [], company = "worthy", name = "
     <Card style={{ ...style, "--gc": c.color, "--gc-text": c.text }} aria-label={`${name}: ${m.label.toLowerCase()} by month, this year and last`}>
       <div className={u.gcHead}>
         <div className={u.gcWho}>
-          <span className={u.gcBadge}>{c.initials}</span>
+          <span className={u.gcBadge}><img src={c.logo} alt={c.alt} /></span>
           <div style={{ minWidth: 0 }}>
             <div className={u.cardTitle}>{m.label} by month</div>
             <div className={u.gcKicker} style={{ margin: "4px 0 0" }}>{range}</div>

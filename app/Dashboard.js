@@ -27,6 +27,8 @@ const INK = COLORS.ink;
 const ORANGE = COLORS.accent;
 const ORANGE_TEXT = "var(--orange-ink)";   // the accent as text, readable contrast
 const inkA = (a) => `rgba(20,22,20,${a})`;
+/* A company's brand colour for company splits (sister company sales): Worthy Products blue, Dutch Rusk navy, Worthy orange */
+const companyColour = (name) => (/dutch rusk|south/i.test(name || "") ? "var(--co-south)" : /oceania|^worthy$/i.test(name || "") ? "var(--co-oceania)" : "var(--co-north)");
 /* One colour per kind of figure, as the concept (30 Nov 2026): sales orange-red, orders yellow, margin green, profit and
    order value purple. Last year is a dashed grey line. */
 const METRIC_COLOR = { revenue: ORANGE, orders: COLORS.yellow, marginPct: COLORS.green, grossProfit: COLORS.purple, aov: COLORS.purple };
@@ -1185,7 +1187,7 @@ const SisterSalesCard = ({ cur, week, weekWp, currency, companyName = "Worthy Pr
         <RangeTag text={fy.range} />
       </CardHead>
       <Mini icon="pie">Share of all product sales, {cur.custom ? "chosen dates" : "financial year to date"}</Mini>
-      <ShareBar parts={parts} fmt={moneyShort} />
+      <ShareBar parts={parts} fmt={moneyShort} colors={parts.map((p) => companyColour(p.name))} />
       <div style={{ overflowX: "auto", marginTop: 20 }}>
         <table style={{ borderCollapse: "collapse", width: "100%", minWidth: 640 }}>
           <thead>

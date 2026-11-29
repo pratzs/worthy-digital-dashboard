@@ -18,6 +18,8 @@ const SITES = [
   { id: "worthyproducts", name: "worthyproducts.nz", short: "Worthy Products", url: "https://worthyproducts.nz", gsc: "sc-domain:worthyproducts.nz", ga: "390549744" },
   { id: "dutchrusk", name: "dutchrusk.co.nz", short: "Dutch Rusk", url: "https://dutchrusk.co.nz", gsc: "https://dutchrusk.co.nz/", ga: "554865794" },
 ];
+// Each shop in its company's brand colour in a company split (30 Nov 2026): Worthy Products blue, Dutch Rusk navy, Worthy orange
+const SHOP_COLOUR = { worthyproducts: "var(--co-north)", dutchrusk: "var(--co-south)", worthy: "var(--co-oceania)" };
 const siteName = (id) => SITES.find((x) => x.id === id)?.name || (id === "all" ? "All sites" : id || "");
 
 const KINDS = {
@@ -2379,10 +2381,10 @@ function SocialTab({ site, start, end, nonce = 0 }) {
                 <div style={{ marginTop: 18 }}>
                   <Mini icon="pie">Share of online sales</Mini>
                   <div className={s.shareBar}>
-                    {shops.map((x, i) => <i key={x.id} style={{ width: `${((x.totals?.revenue?.[0] || 0) / sales[0]) * 100}%`, background: SERIES[i] ?? SERIES[SERIES.length - 1] }} title={`${x.name}: ${money(x.totals?.revenue?.[0])}`} />)}
+                    {shops.map((x, i) => <i key={x.id} style={{ width: `${((x.totals?.revenue?.[0] || 0) / sales[0]) * 100}%`, background: SHOP_COLOUR[x.id] || SERIES[i] }} title={`${x.name}: ${money(x.totals?.revenue?.[0])}`} />)}
                   </div>
                   <div className={s.shareLegend}>
-                    {shops.map((x, i) => <span key={x.id}><i style={{ background: SERIES[i] ?? SERIES[SERIES.length - 1] }} />{x.name} {Math.round(((x.totals?.revenue?.[0] || 0) / sales[0]) * 100)}% · {moneyShort(x.totals?.revenue?.[0])}</span>)}
+                    {shops.map((x, i) => <span key={x.id}><i style={{ background: SHOP_COLOUR[x.id] || SERIES[i] }} />{x.name} {Math.round(((x.totals?.revenue?.[0] || 0) / sales[0]) * 100)}% · {moneyShort(x.totals?.revenue?.[0])}</span>)}
                   </div>
                 </div>
               )}
