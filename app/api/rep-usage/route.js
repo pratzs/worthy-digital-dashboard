@@ -24,7 +24,7 @@ export async function GET() {
   const lastMonth = nzMonth(new Date(Date.now() - 31 * 86400000));
   const everyone = [
     ...activePrincipals().filter((r) => r.role !== 'marketing').map((r) => ({ key: r.key, name: r.label, system: r.system, email: emailOnFile(r.key), where: 'My Account page' })),
-    ...peopleWho('dashboard').filter((p) => ROLES[p.dept].sections.includes('chat')).map((p) => ({ key: chatWho(p.key), name: p.name, system: ROLES[p.dept].label, email: p.email, where: 'Dashboard chat' })),
+    ...peopleWho('dashboard').filter((p) => (ROLES[p.dept] || ROLES.mgmt).sections.includes('chat')).map((p) => ({ key: chatWho(p.key), name: p.name, system: p.dept === 'admin' ? 'Administrator' : ROLES[p.dept].label, email: p.email, where: 'Dashboard chat' })),
   ];
   const reps = await Promise.all(everyone.map(async (r) => {
     const [counts, stats, mt, lmt, quota] = await Promise.all([Promise.all(days.map((d) => dailyCount(r.key, d))), repStats(r.key), monthTokens(r.key, month), monthTokens(r.key, lastMonth), quotaNow(r.key, today).catch(() => null)]);
