@@ -116,8 +116,8 @@ function Salespeople({ d, busy, onRefresh, onName, onEdit }) {
                   <td><span className={ui.usCos}>{[...new Set(p.entries.map((e) => e.system))].map((sy) => (
                     <span key={sy} className={ui.usCo} style={{ "--co": CO[sy]?.colour }}><img src={CO[sy]?.logo} alt="" width="18" height="18" />{CO[sy]?.label}</span>
                   ))}</span></td>
-                  <td className={ui.usMute}>{p.entries.flatMap((e) => e.codes).join(", ") || "None"}</td>
-                  <td>{p.teams.length ? p.teams.map((t) => <span key={t} className={ui.usSt}>{t}</span>) : <span className={ui.usMute}>None</span>}</td>
+                  <td className={ui.usMute}>{p.entries.flatMap((e) => e.codes).join(", ")}</td>
+                  <td>{p.teams.length ? p.teams.map((t) => <span key={t} className={ui.usSt}>{t}</span>) : <span className={ui.usMute}>No team</span>}</td>
                   <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>{p.last ? day(p.last) : "None"}</td>
                   <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
                     {named && <button type="button" className={`${ui.btn} ${ui.btnSmall}`} onClick={() => onName(named)}><Icon n="edit" size={13} />Name</button>}
