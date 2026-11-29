@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
-import { ROLES, groupDef, allGroups } from '@/lib/auth';
+import { ROLES, groupDef, allGroups, USER_ADMIN_GROUPS } from '@/lib/auth';
 import { LOCKABLE, LOCK_IDS, GRANTABLE, accessFor, setAccess, clearAccess, logActivity, recentActivity, labelOf, customGroups, saveCustomGroups, seenAll } from '@/lib/access';
 import { recentUsage, recentSignins } from '@/lib/repStore';
+import { aiScopeFor, AI_AREAS, AI_AREA_IDS } from '@/lib/aiScope';
 import { directory, findByKey, findByEmail, effective, addedUsers, saveAddedUsers, newKey } from '@/lib/directory';
 import { credentialOf, clearPassword, issueLink, sendInviteEmail, adoptShared } from '@/lib/credentials';
 
@@ -51,12 +52,14 @@ export async function GET(request) {
     const cred = await credentialOf(u.key);
     const inGroup = new Set(eff.sections);
     const mine = activity.filter((x) => x.person === u.key);
+    const scope = await aiScopeFor(u.key).catch(() => null);
     const seen = hist[u.key] || {};
     const lastSeen = [seen.dash, seen.connector, seen.app].filter(Boolean).sort().pop() || null;
     const status = !(dashboard || connector) ? 'off' : cred || lastSeen ? 'active' : a.invitedAt ? 'invited' : u.source === 'rep' && connector ? 'active' : 'not-invited';
     return {
       ...u, group, groupLabel: eff.groupLabel || 'No group', base: eff.base, dashboard, connector, hidden: a.hide, added: a.show,
       passwordSet: cred?.set || null, passwordHow: cred?.how || null, invitedAt: a.invitedAt || null, invites: a.invites || 0, status,
+      ai: scope?.areas || [], chat: Boolean(scope?.chat),
       lastSeen, lastDash: seen.dash || null, lastConnector: seen.connector || null, lastApp: seen.app || null,
       menus: LOCKABLE.map((m) => ({ section: m.section, inGroup: inGroup.has(m.section), on: (inGroup.has(m.section) || a.show.includes(m.section)) && !a.hide.includes(m.section) })),
       signins: mine.filter((x) => x.kind === 'signin' || x.kind === 'connector-signin').length, views: mine.filter((x) => x.kind === 'view').length,
@@ -66,17 +69,24 @@ export async function GET(request) {
   const gl = new Map(groups.map((g) => [g.id, g.label]));
   const named = activity.slice(0, 500).map((x) => ({ ...x, who: x.person ? names.get(x.person) || x.person : x.email || 'Unknown', byName: x.by ? names.get(x.by) || x.by : undefined, what: x.id ? labelOf(x.id) : undefined, groupLabel: x.group ? gl.get(x.group) || x.label || x.group : undefined }));
   const members = (id) => users.filter((x) => x.group === id).length;
-  return NextResponse.json({ users, groups: groups.map((g) => ({ ...g, members: members(g.id) })), bases: Object.entries(ROLES).map(([id, r]) => ({ id, label: r.label })), lockable: LOCKABLE, activity: named });
+  return NextResponse.json({ users, groups: groups.map((g) => ({ ...g, members: members(g.id) })), bases: Object.entries(ROLES).map(([id, r]) => ({ id, label: r.label })), aiAreas: AI_AREAS.map(({ id, label, raw }) => ({ id, label, raw: Boolean(raw) })), lockable: LOCKABLE, activity: named });
+}
+
+/* The menus a person will see, by name, for the invite email */
+function menusOf(key, sc) {
+  void key;
+  return sc ? LOCKABLE.filter((m) => sc.menus?.has?.(m.section)).map((m) => m.label) : [];
 }
 
 async function invite(u, by, { dryRun = false } = {}) {
   if (!u.email) throw new Error('No email on file for them');
   const { group, groupLabel, dashboard, connector } = await effective(u);
+  const sc = await aiScopeFor(u.key).catch(() => null);
   if (!dashboard && !connector) throw new Error('Switch on dashboard or connector access first');
   if (dashboard && !group) throw new Error('Choose a group first');
   const inviter = (await findByKey(by))?.name || '';
   const setLink = dryRun ? 'https://worthy-digital-dashboard.vercel.app/welcome?t=preview-only-link' : await issueLink(u.key, 'invite');
-  const r = await sendInviteEmail({ to: u.email, name: u.name, inviter, kind: 'invite', setLink, dashboard: dashboard ? { group, label: groupLabel } : null, connector: connector ? { rep: u.rep } : null, dryRun });
+  const r = await sendInviteEmail({ to: u.email, name: u.name, inviter, kind: 'invite', setLink, dashboard: dashboard ? { group, label: groupLabel, menus: menusOf(u.key, sc), chat: Boolean(sc?.chat) } : null, areas: (sc?.areas || []).filter((x) => x.on).map((x) => x.label.replace(/ \(can read anything\)/, '')), connector: connector ? { rep: u.rep } : null, dryRun });
   if (!dryRun) {
     const a = await accessFor(u.key, { fresh: true });
     await setAccess(u.key, { ...a, invitedAt: new Date().toISOString(), invites: (a.invites || 0) + 1 });
@@ -98,6 +108,7 @@ export async function POST(request) {
     if (!name) return bad('Enter their name');
     if (!EMAIL.test(email)) return bad('Enter a valid email');
     if (!(await groupDef(group))) return bad('Choose a group');
+    if (group === 'admin' && (await effective(await findByKey(by))).group !== 'admin') return bad('Only an Administrator can make someone an Administrator');
     if (await findByEmail(email)) return bad('Someone with that email is already listed');
     if (!body.dashboard && !body.connector) return bad('Give them dashboard or connector access, or both');
     const key = await newKey(name, email);
@@ -116,17 +127,20 @@ export async function POST(request) {
     if (!label) return bad('Name the group');
     if (!ROLES[base]) return bad('Choose which figures the group may see');
     if (!sections.length) return bad('Give the group at least one menu');
+    // What the group's AI may use by default (only ever less than its menus show), and whether new people get the connector
+    const ai = Object.fromEntries(Object.entries(body.ai || {}).filter(([k, v]) => AI_AREA_IDS.has(k) && typeof v === 'boolean' && (k !== 'raw' || base === 'mgmt')));
+    const connector = body.connector === true;
     const list = await customGroups({ fresh: true });
     const all = await allGroups();
     if (all.some((g) => g.label.toLowerCase() === label.toLowerCase() && g.id !== body.id)) return bad('A group with that name already exists');
     if (body.id) {
       if (!list.some((g) => g.id === body.id)) return bad('Built-in groups cannot be changed here');
-      await saveCustomGroups(list.map((g) => (g.id === body.id ? { ...g, label, base, sections } : g)));
+      await saveCustomGroups(list.map((g) => (g.id === body.id ? { ...g, label, base, sections, ai, connector } : g)));
     } else {
       const slug = label.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 16) || 'group';
       let id = `g_${slug}`, n = 2;
       while (all.some((g) => g.id === id)) id = `g_${slug}${n++}`;
-      await saveCustomGroups([...list, { id, label, base, sections, created: new Date().toISOString(), by }]);
+      await saveCustomGroups([...list, { id, label, base, sections, ai, connector, created: new Date().toISOString(), by }]);
       body.id = id;
     }
     await logActivity({ kind: 'group-saved', by, group: body.id, label });
@@ -144,6 +158,11 @@ export async function POST(request) {
 
   const u = await findByKey(String(body.person || ''));
   if (!u) return bad('Unknown person');
+  // Only an Administrator can change an Administrator, or make someone one
+  const byU = await findByKey(by);
+  const byAdmin = Boolean(byU) && (await effective(byU)).group === 'admin';
+  const target = await effective(u);
+  if ((target.group === 'admin' || body.group === 'admin') && !byAdmin) return bad('Only an Administrator can change an Administrator');
 
   if (body.action === 'invite' || body.action === 'preview') {
     try {
@@ -181,7 +200,8 @@ export async function POST(request) {
     const g = String(body.group || '');
     const def = await groupDef(g);
     if (!def) return bad('Unknown group');
-    if (u.key === by && (def.base !== 'mgmt' || (def.custom && !def.sections.includes('users')))) return bad('You cannot move yourself out of Management');
+    if (u.key === by && byAdmin && g !== 'admin') return bad('You cannot move yourself out of Administrator');
+    if (u.key === by && !USER_ADMIN_GROUPS.has(g)) return bad('You cannot move yourself out of Management');
     next.group = g; what = { kind: 'group', group: g };
   } else if ('dashboard' in body) {
     const on = body.dashboard === true;
@@ -195,6 +215,17 @@ export async function POST(request) {
     if (on && !u.email) return bad('No email on file for them, so they could not sign in');
     if (on && u.rep && !u.codeConnector) return bad('Their connector access code is not set up yet; ask for it to be issued');
     next.connector = on; what = { kind: 'connector', on };
+  } else if (body.ai) {
+    const area = String(body.ai.area || '');
+    const on = body.ai.on === true;
+    if (!AI_AREA_IDS.has(area)) return bad('Unknown AI area');
+    if (on) {
+      const sc = await aiScopeFor(u.key);
+      const ar = sc?.areas.find((x) => x.id === area);
+      if (!ar?.visible) return bad(area === 'raw' ? 'Direct queries are only for groups that see figures like Management' : 'Switch on the menu for this first: the AI never reads more than their dashboard shows');
+    }
+    next.ai = { ...(a.ai || {}), [area]: on };
+    what = { kind: 'ai', area, on };
   } else {
     const id = String(body.id || '');
     if (!LOCK_IDS.has(id)) return bad('Unknown menu or card');

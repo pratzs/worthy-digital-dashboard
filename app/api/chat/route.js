@@ -28,6 +28,7 @@ import { NextResponse } from 'next/server';
 import { DATA_TOOLS, runDataTool } from '@/lib/mcpTools';
 import { toolListFor, runForRole, NAME_AND_BASIS_RULES, SAVED_COPY_RULE } from '@/lib/mcpRoles';
 import { personByKey } from '@/lib/people';
+import { aiScopeFor, toolsForScope, runInScope, scopeInstructions } from '@/lib/aiScope';
 import { takeQuestion, refundQuestion, logUsage } from '@/lib/repStore';
 import { addUsage, chatWho, costUsd } from '@/lib/aiCost';
 import { cachedRequest } from '@/lib/aiRequest';
@@ -38,7 +39,6 @@ export const maxDuration = 180;
 
 const MODEL = 'claude-sonnet-5-5';
 const API_URL = process.env.ANTHROPIC_API_URL || 'https://api.anthropic.com/v1/messages';   // only ever changed by the tests (scripts/stub-ai.mjs)
-const CHAT_ROLES = ['mgmt', 'purch'];
 
 // The Anthropic Messages API rejects the `annotations` field the MCP connectors need on each tool ("Extra inputs are not permitted"), so it is removed here.
 // eslint-disable-next-line no-unused-vars
@@ -69,8 +69,6 @@ const TOOLS = [...DATA_TOOLS.map(({ annotations, ...tool }) => tool), PRESENT_TA
 // Purchasing: only the tools its connector offers (company totals, products, categories, movers), in the shape the AI service wants.
 // eslint-disable-next-line no-unused-vars
 const TOOLS_PURCH = [...toolListFor('purch').map(({ annotations, inputSchema, ...tool }) => ({ ...tool, input_schema: inputSchema })), PRESENT_TABLE];
-const toolsFor = (role) => (role === 'mgmt' ? TOOLS : TOOLS_PURCH);
-const runTool = (role, name, input) => (role === 'mgmt' ? runDataTool(name, input) : runForRole(role, name, input));
 
 const SYSTEM = `You answer questions about Worthy's trading figures for a company director, who asks in `
   + `plain, layman language - not Odoo field names or jargon - and expects you to work out what they mean, `
@@ -209,13 +207,29 @@ const SYSTEM_PURCH = `You answer questions for Worthy's Purchasing and Stock tea
   + `and you do not know the conversion, ask rather than guess a multiplier.\n\n`
   + `When the answer is a list or a breakdown, call present_table once as your last step and add a one or two sentence `
   + `summary in your own words. Keep tables to the rows that matter for the question.`;
-const systemFor = (role) => (role === 'mgmt' ? `${NAME_AND_BASIS_RULES}\n\n${SYSTEM}` : `${SYSTEM_PURCH}\n\n${SAVED_COPY_RULE}`);
+/* Anyone whose AI may not query the systems directly gets the general instructions, with their own limits added
+   (lib/aiScope.js, 30 Nov 2026). Only someone with "Direct Odoo and Ostendo queries" on gets the full instructions. */
+const SYSTEM_SCOPED = `You answer questions about Worthy's figures for a member of the Worthy team, who asks in plain, everyday language. `
+  + `Use the tools provided, never memory or estimation. Worthy trades as three companies: north (Worthy Products North, Odoo), `
+  + `oceania (Worthy Oceania, Odoo) and south (Worthy Products South, also called Dutch Rusk, Ostendo). If a question does not `
+  + `say which company, ask, unless it obviously means all three.\n\n`
+  + `Be warm and direct. Write in New Zealand English (organise, colour, centre). Never use an em dash. State dollar figures in NZD. `
+  + `Under each figure add a short line saying where it came from: which company and system, and the financial year. Never guess a `
+  + `figure a tool could not get you: say what you tried and what came back empty. A quantity is only counted in the unit its record `
+  + `used; if units are mixed and you do not know the conversion, ask rather than guess.\n\n`
+  + `When the answer is a list or a breakdown, call present_table once as your last step and add a one or two sentence summary.`;
+const systemFor = (scope) => (scope.on.has('raw')
+  ? `${NAME_AND_BASIS_RULES}\n\n${SYSTEM}\n\n${scopeInstructions(scope)}`
+  : `${NAME_AND_BASIS_RULES}\n\n${SYSTEM_SCOPED}\n\n${scopeInstructions(scope)}`);
+const apiTools = (scope) => [...toolsForScope(scope).map(({ annotations, inputSchema, ...t }) => ({ ...t, input_schema: inputSchema })), PRESENT_TABLE];   // eslint-disable-line no-unused-vars
 
 export async function POST(request) {
   // Who is asking. Both values are set by the middleware from the signed cookie and nothing else.
   const role = request.headers.get('x-worthy-role') || '';
   const personKey = request.headers.get('x-worthy-person') || '';
-  if (!CHAT_ROLES.includes(role)) return NextResponse.json({ error: 'The chat is not available to your department.' }, { status: 403 });
+  // What this person's AI may use: only what they can see, less what management switched off (lib/aiScope.js)
+  const scope = personKey ? await aiScopeFor(personKey).catch(() => null) : null;
+  if (!scope?.chat) return NextResponse.json({ error: 'Ask a question is not switched on for you. Ask management if you should have it.' }, { status: 403 });
   // The middleware has already checked the person and their CURRENT group (lib/auth.js verifySession, Users page settings)
   const person = personKey ? (personByKey(personKey) || { key: personKey, name: personKey }) : null;
   if (!person) return NextResponse.json({ error: 'Please sign out and sign in again with your work email to use the chat.' }, { status: 401 });
@@ -273,7 +287,7 @@ export async function POST(request) {
         body: JSON.stringify({
           model: MODEL,
           max_tokens: 4096,
-          ...cachedRequest({ system: systemFor(role), tools: toolsFor(role), messages }),
+          ...cachedRequest({ system: systemFor(scope), tools: apiTools(scope), messages }),
         }),
         signal: AbortSignal.timeout(45000),
       });
@@ -300,8 +314,8 @@ export async function POST(request) {
         }
         if (!used.includes(use.name)) used.push(use.name);
         try {
-          // Purchasing's tools are run through the department wall; whatever the AI asks for, it only gets Purchasing's data.
-          const result = await runTool(role, use.name, use.input || {});
+          // Whatever the AI asks for, it only gets what this person may see (lib/aiScope.js)
+          const result = await runInScope(scope, use.name, use.input || {});
           toolResults.push({ type: 'tool_result', tool_use_id: use.id, content: JSON.stringify(result) });
         } catch (e) {
           toolResults.push({ type: 'tool_result', tool_use_id: use.id, content: `Error: ${e.message}`, is_error: true });

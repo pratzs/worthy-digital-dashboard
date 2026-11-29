@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { ROLES, SECTIONS, verifySession, groupDef } from '@/lib/auth';
+import { ROLES, SECTIONS, verifySession, groupDef, USER_ADMIN_GROUPS } from '@/lib/auth';
 import { personByKey } from '@/lib/people';
 import { quotaNow } from '@/lib/repStore';
 import { nzToday } from '@/lib/ostendo';
@@ -20,5 +20,5 @@ export async function GET(request) {
   const quota = open.has('chat') && !hidden.includes('chat') ? await quotaNow(chatWho(person), nzToday()).catch(() => null) : null;
   const g = await groupDef(session.group);
   return NextResponse.json({ ok: true, role, person, label: g?.label || ROLES[role].label, name: session.name || personByKey(person)?.name || null, quota, hidden,
-    sections: SECTIONS.filter((s) => open.has(s.id) && !hidden.includes(s.id)) });
+    sections: SECTIONS.filter((s) => open.has(s.id) && !hidden.includes(s.id) && (s.id !== 'users' || USER_ADMIN_GROUPS.has(session.group))) });   // Users: built-in Management only
 }

@@ -8,7 +8,8 @@
 import { setOidcToken } from '@/lib/ga4';
 import { NextResponse } from 'next/server';
 import { checkAccessToken } from '@/lib/oauth';
-import { toolListFor, runForRole, instructionsFor } from '@/lib/mcpRoles';
+import { NAME_AND_BASIS_RULES } from '@/lib/mcpRoles';
+import { aiScopeFor, toolsForScope, runInScope, scopeInstructions, legacyScope } from '@/lib/aiScope';
 import { ROLES } from '@/lib/auth';
 import { connectorAllowed } from '@/lib/directory';
 import { noteSeen } from '@/lib/access';
@@ -101,6 +102,11 @@ export async function POST(request) {
   // A token issued to a named person stops working the moment that person is taken off the list (or loses connector access).
   if (session.person && !(await connectorAllowed(session.person, role))) return unauthorized(request);   // Users page switch or group change: stops at once
   if (session.person) await noteSeen(session.person, 'connector');   // last connector use, for the Users page
+  // What this person's AI may use (lib/aiScope.js): only what they can see on the dashboard, less what management switched off.
+  // Re-worked out on every call. Tokens from before named people keep their department's old reach.
+  const scope = session.person ? await aiScopeFor(session.person).catch(() => null) : legacyScope(role);
+  if (!scope) return unauthorized(request);
+  const tools = toolsForScope(scope);
 
   const sse = wantsEventStream(request);
 
@@ -128,20 +134,20 @@ export async function POST(request) {
       protocolVersion: negotiateVersion(params.protocolVersion),
       capabilities: { tools: {} },
       serverInfo: { name: 'worthy-reports', version: '1.0.0' },
-      ...(instructionsFor(role) ? { instructions: instructionsFor(role) } : {}),
+      instructions: `${NAME_AND_BASIS_RULES} ${scopeInstructions(scope)}`,
     }, sse);
   }
   if (method === 'ping') {
     return rpcResult(id, {}, sse);
   }
   if (method === 'tools/list') {
-    return rpcResult(id, { tools: toolListFor(role) }, sse);
+    return rpcResult(id, { tools }, sse);
   }
   if (method === 'tools/call') {
     const { name, arguments: args = {} } = params;
   setOidcToken(request.headers.get('x-vercel-oidc-token'));   // keyless Google Analytics sign-in (lib/ga4.js)
     try {
-      const result = await runForRole(role, name, args);
+      const result = await runInScope(scope, name, args);
       // structuredContent must be a plain object per the MCP spec - most tools
       // here already return one (search/fetch/get_*/odoo_aggregate etc), but
       // ostendo_query can return a bare array, which isn't valid there.

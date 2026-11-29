@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { verifySession, apiAllowed, pageAllowed, homeFor, ROLES, sectionPath } from '@/lib/auth';
+import { verifySession, apiAllowed, pageAllowed, homeFor, ROLES, sectionPath, USER_ADMIN_GROUPS } from '@/lib/auth';
 import { hiddenFor, pageHidden, apiHidden, logActivity, noteSeen } from '@/lib/access';
 
 // Routes that don't require auth (the login screen itself, login API,
@@ -70,6 +70,14 @@ export async function middleware(request, event) {
     const hide = session?.hide || await hiddenFor(person);
     const log = (entry) => { try { event?.waitUntil?.(logActivity({ person, role, ...entry })); } catch { /* never block */ } };
     try { event?.waitUntil?.(noteSeen(person, 'dash')); } catch { /* last seen on the dashboard, at most every 5 minutes */ }
+    /* The Users page and its data: Administrator and the built-in Management group only (Pratham, 30 Nov 2026). A group made
+       on the Users page never opens it, even one that sees figures like Management. Settings (/settings) is for everyone. */
+    const usersArea = pathname === '/users' || pathname.startsWith('/users/') || pathname.startsWith('/api/users');
+    if (usersArea && !USER_ADMIN_GROUPS.has(session.group)) {
+      log({ kind: 'blocked', path: pathname });
+      if (pathname.startsWith('/api/')) return NextResponse.json({ error: 'Management only' }, { status: 403 });
+      return NextResponse.redirect(new URL('/settings', request.url));
+    }
     if (pathname.startsWith('/api/')) {
       if (!apiAllowed(role, pathname, show)) return NextResponse.json({ error: 'Not available to your department' }, { status: 403 });
       if (apiHidden(hide, pathname)) { log({ kind: 'blocked', path: pathname }); return NextResponse.json({ error: 'Locked by an admin', locked: true }, { status: 403 }); }

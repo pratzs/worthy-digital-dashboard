@@ -18,7 +18,7 @@ const ago = (iso) => {
 const initials = (n) => String(n || "?").split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
 const PAGE = { "/": "Overview", "/reps": "Sales", "/margin": "Margin", "/products": "Analytics", "/movers": "Analytics", "/customers": "Analytics", "/credits": "Credit notes", "/debtors": "Debtors", "/command": "Command Center", "/chat": "Ask a question", "/rep-usage": "AI usage", "/users": "Users" };
 const pageName = (p) => PAGE[p] || p;
-const SHORT = { mgmt: "Management", bdm: "Business Development", purch: "Purchasing" };
+const SHORT = { admin: "Administrator", mgmt: "Management", bdm: "Business Development", purch: "Purchasing" };
 const gName = (g) => (g ? SHORT[g.id] || g.label : "No group");
 const STATUS = {
   active: { label: "Active", cls: "usStActive" },
@@ -94,7 +94,7 @@ function Groups({ d, lockable, reload }) {
   return (
     <Card style={{ marginBottom: 14 }}>
       <CardHead icon="building" title="Groups">
-        {!form && <button type="button" className={`${ui.btn} ${ui.btnSmall}`} onClick={() => { setErr(""); setForm({ label: "", base: "purch", sections: [] }); }}><Icon n="plus" size={14} />New group</button>}
+        {!form && <button type="button" className={`${ui.btn} ${ui.btnSmall}`} onClick={() => { setErr(""); setForm({ label: "", base: "purch", sections: [], ai: {}, connector: false }); }}><Icon n="plus" size={14} />New group</button>}
       </CardHead>
       {form ? (
         <form className={ui.usForm} onSubmit={async (e) => { e.preventDefault(); if (await send({ action: "group-save", ...form })) setForm(null); }}>
@@ -109,6 +109,14 @@ function Groups({ d, lockable, reload }) {
               {lockable.map((m) => (
                 <span key={m.section} className={ui.usLabel}><Switch on={form.sections.includes(m.section)} onChange={() => toggle(m.section)} label={m.label} />{m.label}</span>
               ))}
+            </div>
+          </div>
+          <div className={ui.usField} style={{ gridColumn: "1 / -1" }}><span>Their AI may use (never more than the menus above show)</span>
+            <div className={ui.usPicks}>
+              {d.aiAreas.filter((x) => !x.raw || form.base === "mgmt").map((x) => (
+                <span key={x.id} className={ui.usLabel}><Switch on={(form.ai || {})[x.id] ?? !x.raw} onChange={(on) => setForm({ ...form, ai: { ...(form.ai || {}), [x.id]: on } })} label={x.label} />{x.label}</span>
+              ))}
+              <span className={ui.usLabel}><Switch on={form.connector === true} onChange={(on) => setForm({ ...form, connector: on })} label="Connector for new people" />Connector (MCP) for people added to this group</span>
             </div>
           </div>
           {err && <div className={css.warn} style={{ gridColumn: "1 / -1" }}><Icon n="alert" size={16} />{err}</div>}
@@ -130,7 +138,7 @@ function Groups({ d, lockable, reload }) {
               {g.custom && (
                 <div className={`${ui.usLine} ${ui.usSub}`}>
                   <span className={ui.rowMeta}>Figures like {SHORT[g.base]}</span>
-                  <button type="button" className={`${ui.btn} ${ui.btnSmall}`} onClick={() => { setErr(""); setForm({ id: g.id, label: g.label, base: g.base, sections: g.sections }); }}><Icon n="edit" size={14} />Edit</button>
+                  <button type="button" className={`${ui.btn} ${ui.btnSmall}`} onClick={() => { setErr(""); setForm({ id: g.id, label: g.label, base: g.base, sections: g.sections, ai: g.ai || {}, connector: g.connector === true }); }}><Icon n="edit" size={14} />Edit</button>
                 </div>
               )}
             </div>
@@ -195,6 +203,7 @@ export default function Users() {
       case "group-saved": return `Saved the group ${a.label || a.groupLabel}`;
       case "group-deleted": return `Deleted the group ${a.label}`;
       case "own-details": return `${a.who} updated their details`;
+      case "ai": return `${a.on ? "Let" : "Stopped"} ${a.who}'s AI ${a.on ? "use" : "using"} ${(d?.aiAreas || []).find((x) => x.id === a.area)?.label.toLowerCase() || a.area}`;
       case "dashboard": return `${a.on ? "Gave" : "Removed"} dashboard access ${a.on ? "to" : "from"} ${a.who}`;
       case "connector": return `${a.on ? "Gave" : "Removed"} connector access ${a.on ? "to" : "from"} ${a.who}`;
       case "invite-sent": return `Emailed an invite to ${a.who}`;
@@ -283,8 +292,6 @@ export default function Users() {
                   <div className={ui.usMenu}>
                     <div className={ui.usLine}><span className={ui.usLabel}><Icon n="grid" size={14} />Dashboard access</span>
                       <Switch on={u.dashboard} disabled={busy === "dashboard"} label={`Dashboard access for ${u.name}`} onChange={(on) => save("dashboard", { dashboard: on })} /></div>
-                    <div className={`${ui.usLine} ${ui.usSub}`}><span className={ui.usLabel}><Icon n="sparkle" size={14} />Connector (MCP) in Claude or ChatGPT</span>
-                      <Switch on={u.connector} disabled={busy === "connector"} label={`Connector access for ${u.name}`} onChange={(on) => save("connector", { connector: on })} /></div>
                     <div className={`${ui.usLine} ${ui.usSub}`}><span className={ui.usLabel}>Group</span>
                       <div className={ui.seg} role="group" aria-label={`Group for ${u.name}`} style={{ flexWrap: "wrap", justifyContent: "flex-end" }}>
                         {d.groups.map((g) => (
@@ -292,6 +299,19 @@ export default function Users() {
                             onClick={() => u.group !== g.id && save("group", { group: g.id })}>{gName(g)}</button>
                         ))}
                       </div></div>
+                  </div>
+                  <div className={ui.usMenu}>
+                    <div className={ui.usLine}><span className={ui.usLabel}><Icon n="sparkle" size={14} />Ask a question <small className={ui.usHint}>Worthy&apos;s AI, in the dashboard</small></span>
+                      <Switch on={u.chat} disabled={busy === "chat" || !u.dashboard} label={`Ask a question for ${u.name}`} onChange={(on) => save("chat", { id: "chat", on })} /></div>
+                    <div className={`${ui.usLine} ${ui.usSub}`}><span className={ui.usLabel}><Icon n="link" size={14} />Connector (MCP) <small className={ui.usHint}>their own Claude or ChatGPT</small></span>
+                      <Switch on={u.connector} disabled={busy === "connector"} label={`Connector for ${u.name}`} onChange={(on) => save("connector", { connector: on })} /></div>
+                    <div className={ui.usGroupHead} style={{ margin: "12px 0 2px" }}>Their AI may use</div>
+                    {u.ai.map((x) => (
+                      <div key={x.id} className={`${ui.usLine} ${ui.usSub}`}>
+                        <span className={ui.usLabel} style={{ opacity: x.visible ? 1 : 0.55 }}>{x.label}{!x.visible && <em className={ui.usOff}>{x.raw ? "Management figures only" : "Not on their dashboard"}</em>}{x.visible && !x.on && <em>Off</em>}</span>
+                        <Switch on={x.on} disabled={!x.visible || busy === `ai.${x.id}` || (!u.chat && !u.connector)} label={`${x.label} for ${u.name}`} onChange={(on) => save(`ai.${x.id}`, { ai: { area: x.id, on } })} />
+                      </div>
+                    ))}
                   </div>
                   <div className={ui.usMenu}>
                     <div className={ui.usLine}><span className={ui.usLabel}><Icon n="user" size={14} />Sign-in</span><Status s={u.status} /></div>
