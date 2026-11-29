@@ -582,12 +582,25 @@ button.check:hover { border-color: var(--ink); }
 .fcLabelDown { top: calc(100% + 4px); }
 .fcAxis { display: flex; justify-content: space-between; margin-top: 36px; font-size: 12.5px; color: var(--mute); }
 
+/* Segmented goal gauge (SegGauge): rounded segments, green on pace, red behind, the rest hatched */
+.sgWrap { position: relative; width: 100%; margin: 0 auto; }
+.sgWrap svg { display: block; width: 100%; height: auto; overflow: visible; }
+.sgWrap path { fill: none; stroke-width: 26; stroke-linecap: round; }
+.sgOnGood { stroke: var(--c-green); animation: sgIn .45s ease both; }
+.sgOnBad { stroke: var(--down); animation: sgIn .45s ease both; }
+.sgOff { opacity: 1; }
+.sgWrap:hover .sgOnGood, .sgWrap:hover .sgOnBad { filter: brightness(1.06); }
+@keyframes sgIn { from { opacity: 0; } to { opacity: 1; } }
+.sgCentre { position: absolute; left: 0; right: 0; bottom: 4px; display: grid; justify-items: center; gap: 2px; }
+.sgCentre b { font-family: var(--font-figure); font-weight: var(--figure-weight); font-size: 40px; line-height: 1; }
+.sgCentre span { font-size: 13px; color: var(--mute); }
+
 /* Page title in the display face */
 .title { font-family: var(--font-figure); font-weight: var(--title-weight); text-transform: uppercase; letter-spacing: .01em; font-size: var(--title-size); }
 
 @media (prefers-reduced-motion: reduce) {
   .card, .kpi, .btn, .monthBars > button, .monthBars > div, .barTrack, .gauge, .kpiNum, .statNum, .chainNum { transition: none; }
-  .swRow, .swCol, .pbRow, .pbDetail { animation: none; }
+  .swRow, .swCol, .pbRow, .pbDetail, .sgOnGood, .sgOnBad { animation: none; }
   .kpi:hover, .btn:hover, .monthBars > button:hover, .monthBars > div:hover, .gauge:hover,
   .kpi:hover .kpiNum, .stat:hover .statNum, .chainBox:hover .chainNum { transform: none; }
 }

@@ -309,6 +309,31 @@ export function PullBars({ rows, limit = 8, unit = "pts" }) {
   );
 }
 
+/* Progress to a goal as a segmented arc (30 Nov 2026, from Pratham's reference "Sales Performance"): rounded segments fill
+   left to right, green when on pace and red when behind; the rest hatched. The big % and a short label sit in the middle.
+   value is 0..1 (capped at 1 for the arc; the % shows the true figure). Look: app/design/look.css (sg* classes). */
+export function SegGauge({ value = 0, good = true, label = "", segments = 14, size = 260 }) {
+  const v = Math.max(0, value || 0), filled = Math.round(Math.min(1, v) * segments);
+  const R = 92, cx = 120, cy = 118, gap = 0.035;
+  const arc = (a0, a1) => { const p = (a) => [cx + R * Math.cos(a), cy - R * Math.sin(a)]; const [x0, y0] = p(a0), [x1, y1] = p(a1); return `M${x0.toFixed(2)} ${y0.toFixed(2)} A${R} ${R} 0 0 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`; };
+  const step = Math.PI / segments;
+  return (
+    <div className={u.sgWrap} style={{ maxWidth: size }}>
+      <svg viewBox="0 0 240 132" role="img" aria-label={`${Math.round(v * 100)}% ${label}`}>
+        <defs>
+          <pattern id="sgHatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="rgba(20,22,20,.05)" /><line x1="0" y1="0" x2="0" y2="6" stroke="rgba(20,22,20,.12)" strokeWidth="2.4" /></pattern>
+        </defs>
+        {Array.from({ length: segments }, (_, i) => {
+          const a0 = Math.PI - i * step - gap, a1 = Math.PI - (i + 1) * step + gap;
+          const on = i < filled;
+          return <path key={i} d={arc(a0, a1)} className={on ? (good ? u.sgOnGood : u.sgOnBad) : u.sgOff} stroke={on ? undefined : "url(#sgHatch)"} style={{ animationDelay: `${i * 35}ms` }} />;
+        })}
+      </svg>
+      <div className={u.sgCentre}><b>{Math.round(v * 100)}%</b><span>{label}</span></div>
+    </div>
+  );
+}
+
 /** Ring split: the biggest part in the accent, the rest in ink at falling strength. */
 export function Ring({ rows, k = "value", labelKey = "name", fmt = n0, size = 120 }) {
   const list = (rows || []).filter((r) => (r[k] || 0) > 0);

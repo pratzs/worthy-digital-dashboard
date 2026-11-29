@@ -17,7 +17,7 @@ import {
 } from "recharts";
 import { bankTargetFor } from "@/lib/bankTargets";
 import { weekOfMonth } from "@/lib/weekOfMonth";
-import { Win, Card, CardHead, Mini, Pill, StatLine, MonthBars, BarList, Ring, Chain, ShareBar, COLORS, ui, moneyShort, usePaged, Paged } from "@/app/design/ui";
+import { Win, Card, CardHead, Mini, Pill, StatLine, MonthBars, BarList, Ring, Chain, ShareBar, SegGauge, COLORS, ui, moneyShort, usePaged, Paged } from "@/app/design/ui";
 import { Icon } from "@/app/design/icons";
 import st from "./page.module.css";
 
@@ -1361,7 +1361,21 @@ const SalesVsTargetTable = ({ payload, company = "north" }) => {
   const range = payload?.range ? `${fmtDay(payload.range.start)} to ${fmtDay(payload.range.end)}` : null;
   // Progress to each rep's FY target. The fill is ink, or the accent when the rep is behind budget to date; the thin
   // mark is where the budget says they should be by now (sales less "vs budget to date").
+  /* The company's progress to its target, from the reps' own targets: a segmented gauge (green on pace, red behind)
+     beside the rep rows, with sales and budget to date (30 Nov 2026). */
+  const tot = rows.reduce((t, r) => ({ target: t.target + (r.fyTarget || 0), ytd: t.ytd + (r.ytd || 0), pace: t.pace + ((r.ytd || 0) - (r.vsPace || 0)) }), { target: 0, ytd: 0, pace: 0 });
+  const totGood = tot.ytd >= tot.pace;
   const visual = (
+    <div className={st.targetWrap}>
+    {tot.target > 0 && (
+      <div className={st.targetGauge}>
+        <SegGauge value={tot.ytd / tot.target} good={totGood} label={custom ? "of the target for these dates" : "of this year's target"} />
+        <div className={ui.miniTiles} style={{ gridTemplateColumns: "1fr 1fr", marginTop: 14 }}>
+          <div className={`${ui.stat} ${ui.miniTile}`}><div className={ui.statNum} style={{ fontSize: 20 }}>{fmtK(tot.ytd, "NZD")}</div><div className={ui.statLabel}>Sales to date</div><span className={`${st.targetPct} ${totGood ? st.targetAhead : st.targetBehind}`} style={{ display: "inline-block", marginTop: 6, fontSize: 12.5 }}>{totGood ? "+" : "-"}{fmtK(Math.abs(tot.ytd - tot.pace), "NZD")}</span></div>
+          <div className={`${ui.stat} ${ui.miniTile}`}><div className={ui.statNum} style={{ fontSize: 20 }}>{fmtK(tot.pace, "NZD")}</div><div className={ui.statLabel}>Budget to date</div><span className={st.targetPct} style={{ display: "inline-block", marginTop: 6, fontSize: 12.5, background: "rgba(20,22,20,.06)" }}>of {fmtK(tot.target, "NZD")}</span></div>
+        </div>
+      </div>
+    )}
     <div className={st.targets}>
       {rows.map(r => {
         const behind = r.vsPace < 0;
@@ -1380,6 +1394,7 @@ const SalesVsTargetTable = ({ payload, company = "north" }) => {
         );
       })}
     </div>
+    </div>
   );
   return (
     <AdvancedTable icon="target" title="Sales vs Target"
@@ -1392,9 +1407,9 @@ const SalesVsTargetTable = ({ payload, company = "north" }) => {
         { key: "pct", label: custom ? "% of target" : "% of FY Target", align: "left", format: (v, _cur, row) => v == null ? "-" : (
           <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 130 }}>
             <div style={{ flex: 1, height: 6, borderRadius: 999, background: inkA(0.07), overflow: "hidden" }}>
-              <div style={{ width: `${Math.min(100, Math.max(0, v))}%`, height: "100%", borderRadius: 999, background: row.vsPace < 0 ? ORANGE : INK, opacity: row.vsPace < 0 ? 1 : 0.8 }} />
+              <div style={{ width: `${Math.min(100, Math.max(0, v))}%`, height: "100%", borderRadius: 999, background: row.vsPace < 0 ? "var(--down)" : "var(--c-green)" }} />
             </div>
-            <span style={{ color: row.vsPace < 0 ? ORANGE : INK, fontWeight: 500, minWidth: 44, textAlign: "right" }}>{v.toFixed(1)}%</span>
+            <span style={{ color: row.vsPace < 0 ? "var(--down)" : "var(--up)", fontWeight: 500, minWidth: 44, textAlign: "right" }}>{v.toFixed(1)}%</span>
           </div>) },
         { key: "remaining", label: "Remaining", align: "right", color: COLORS.ink2, format: v => (v == null ? "-" : v <= 0 ? "Target met" : KPI_CENTS(v)) },
         { key: "vsPace", label: "vs Budget to Date", align: "right", format: v => v == null ? "-" : (

@@ -145,3 +145,8 @@ section.tileStrip { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
 .targetAhead { background: var(--up-bg); color: var(--up); }
 .targetBehind { background: var(--down-bg); color: var(--down); }
 @media (max-width: 640px) { .targetRow { grid-template-columns: 30px minmax(0, 1fr) 64px; } .targetTrack { grid-column: 1 / -1; } }
+
+/* Sales vs Target: the company gauge beside the rep rows (30 Nov 2026) */
+.targetWrap { display: grid; grid-template-columns: minmax(240px, 300px) minmax(0, 1fr); gap: 18px; align-items: start; }
+.targetGauge { padding: 16px; border-radius: 22px; background: var(--tube-bg); border: 1px solid var(--tube-line); }
+@media (max-width: 900px) { .targetWrap { grid-template-columns: 1fr; } }
