@@ -2155,7 +2155,7 @@ function EmailTab({ site, start, end, nonce = 0 }) {
   const [d, setD] = useState(null);
   const [err, setErr] = useState("");
   const want = `${start}|${end}`;
-  const ck = `cc-email-v6:${want}`;
+  const ck = `cc-email-v7:${want}`;
   useEffect(() => {
     let stop = false;
     const fresh = nonce > 0;
@@ -2179,6 +2179,16 @@ function EmailTab({ site, start, end, nonce = 0 }) {
   const pick = ["dutchrusk", "worthyproducts"].includes(site) ? [site] : ["dutchrusk", "worthyproducts"];
   const shops = cur.shops.filter((x) => pick.includes(x.id));
   const ok = shops.filter((x) => x.status === "ok");
+  // No shop could be read: say so, never a row of zeros (30 Nov 2026)
+  if (!ok.length) return (
+    <div className={s.fade}>
+      <EmailActions nonce={nonce} site={site} />
+      <section className={s.card} style={{ marginTop: 14 }}>
+        <div className={s.cardHead}><Title icon="mail">Email marketing</Title></div>
+        <div className={s.err}>Brevo could not be read for these dates{shops[0]?.error ? `: ${shops[0].error}` : ""}</div>
+      </section>
+    </div>
+  );
   const zero = { count: 0, sent: 0, delivered: 0, opens: 0, clicks: 0, unsubscribed: 0, bounced: 0, hardBounced: 0 };
   const add = (a, b) => { const o = { ...a }; for (const k of Object.keys(zero)) o[k] = (a[k] || 0) + (b[k] || 0); return o; };
   const camp = (w) => ok.reduce((t, x) => add(t, x.campaigns[w]), zero);
