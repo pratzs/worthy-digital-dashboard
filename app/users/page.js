@@ -305,8 +305,9 @@ export default function Users() {
                       <Switch on={u.chat} disabled={busy === "chat" || !u.dashboard} label={`Ask a question for ${u.name}`} onChange={(on) => save("chat", { id: "chat", on })} /></div>
                     <div className={`${ui.usLine} ${ui.usSub}`}><span className={ui.usLabel}><Icon n="link" size={14} />Connector (MCP) <small className={ui.usHint}>their own Claude or ChatGPT</small></span>
                       <Switch on={u.connector} disabled={busy === "connector"} label={`Connector for ${u.name}`} onChange={(on) => save("connector", { connector: on })} /></div>
-                    <div className={ui.usGroupHead} style={{ margin: "12px 0 2px" }}>Their AI may use</div>
-                    {u.ai.map((x) => (
+                    {u.source === "rep" && <div className={`${ui.usLine} ${ui.usSub}`}><span className={ui.usLabel}>Connector reads</span><span className={ui.rowMeta}>{u.via?.startsWith("Marketing") ? "Costing and named customers only" : "Their own and their team's figures only"}</span></div>}
+                    {(u.source !== "rep" || u.dashboard) && <div className={ui.usGroupHead} style={{ margin: "12px 0 2px" }}>{u.source === "rep" ? "Ask a question may use" : "Their AI may use"}</div>}
+                    {(u.source !== "rep" || u.dashboard) && u.ai.map((x) => (
                       <div key={x.id} className={`${ui.usLine} ${ui.usSub}`}>
                         <span className={ui.usLabel} style={{ opacity: x.visible ? 1 : 0.55 }}>{x.label}{!x.visible && <em className={ui.usOff}>{x.raw ? "Management figures only" : "Not on their dashboard"}</em>}{x.visible && !x.on && <em>Off</em>}</span>
                         <Switch on={x.on} disabled={!x.visible || busy === `ai.${x.id}` || (!u.chat && !u.connector)} label={`${x.label} for ${u.name}`} onChange={(on) => save(`ai.${x.id}`, { ai: { area: x.id, on } })} />
