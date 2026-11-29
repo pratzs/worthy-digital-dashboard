@@ -275,6 +275,39 @@ export function BarList({ rows, k = "value", fmt = n0, limit = 6, caps = false, 
   );
 }
 
+/* What moves a figure (30 Nov 2026, Margin page): each item a row pill with a bar from a centre line, red to the left
+   where it pulls the figure down, green to the right where it lifts it, and its effect as a pill. Click a row to open its
+   detail. rows: [{ key, label, sub, pull, detail: [[label, value], ...] }] where pull > 0 LOWERS the figure (in points).
+   Sorted by size of effect. Look: app/design/look.css (pb* classes). */
+export function PullBars({ rows, limit = 8, unit = "pts" }) {
+  const [open, setOpen] = useState(null);
+  const list = (rows || []).filter((r) => r.pull != null && Math.abs(r.pull) >= 0.05).sort((a, b) => Math.abs(b.pull) - Math.abs(a.pull)).slice(0, limit);
+  if (!list.length) return <Empty />;
+  const max = Math.max(...list.map((r) => Math.abs(r.pull)), 0.1);
+  return (
+    <div className={u.pbList}>
+      {list.map((r, i) => {
+        const down = r.pull > 0, w = (Math.abs(r.pull) / max) * 50, on = open === r.key;
+        return (
+          <div key={r.key} className={`${u.pbRow} ${on ? u.pbOpen : ""}`} style={{ animationDelay: `${i * 40}ms` }}>
+            <button type="button" className={u.pbHead} aria-expanded={on} onClick={() => setOpen(on ? null : r.key)}>
+              <span className={u.pbLabel}>{r.label}{r.sub && <small>{r.sub}</small>}</span>
+              <span className={u.pbTrack} aria-hidden="true">
+                <i className={down ? u.pbDown : u.pbUp} style={down ? { right: "50%", width: `${w}%` } : { left: "50%", width: `${w}%` }} />
+                <b />
+              </span>
+              <span className={`${u.pbVal} ${down ? u.pbValDown : u.pbValUp}`}>{down ? "−" : "+"}{Math.abs(r.pull).toFixed(1)} {unit}</span>
+            </button>
+            {on && r.detail?.length > 0 && (
+              <div className={u.pbDetail}>{r.detail.map(([k, v]) => <div key={k}><span>{k}</span><b>{v}</b></div>)}</div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 /** Ring split: the biggest part in the accent, the rest in ink at falling strength. */
 export function Ring({ rows, k = "value", labelKey = "name", fmt = n0, size = 120 }) {
   const list = (rows || []).filter((r) => (r[k] || 0) > 0);

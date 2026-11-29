@@ -292,12 +292,42 @@
 .gcLegend i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
 @media (max-width: 760px) { .gcBody { grid-template-columns: 1fr; } }
 
+/* What moves a figure (PullBars): row pills with a bar from a centre line, red down to the left, green up to the right;
+   click opens the detail */
+.pbList { display: grid; gap: 8px; }
+.pbRow { border-radius: 16px; background: var(--tube-bg); border: 1px solid var(--tube-line); animation: swPop .5s cubic-bezier(.2,.8,.2,1) both; transition: background .2s ease, box-shadow .2s ease; }
+.pbRow:hover, .pbOpen { background: #fff; box-shadow: 0 10px 22px -16px rgba(40,32,20,.35); }
+.pbHead { display: grid; grid-template-columns: minmax(120px, 260px) minmax(0, 1fr) 96px; align-items: center; gap: 14px; width: 100%; padding: 10px 12px; border: 0; background: transparent; font: inherit; color: inherit; text-align: left; cursor: pointer; border-radius: 16px; }
+.pbLabel { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14.5px; font-weight: 500; color: var(--ink); }
+.pbLabel small { display: block; font-size: 12px; font-weight: 400; color: var(--mute); overflow: hidden; text-overflow: ellipsis; }
+.pbTrack { position: relative; height: 14px; border-radius: 999px; background: var(--bar-track); transition: height .2s ease; }
+.pbRow:hover .pbTrack, .pbOpen .pbTrack { height: 18px; }
+.pbTrack i { position: absolute; top: 0; bottom: 0; border-radius: 999px; transition: width .5s cubic-bezier(.2,.8,.2,1); }
+.pbTrack b { position: absolute; left: 50%; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--ink); opacity: .35; }
+.pbDown { background: var(--down); }
+.pbUp { background: var(--c-green); }
+.pbVal { justify-self: end; padding: 3px 10px; border-radius: 999px; font-family: var(--font-figure); font-weight: var(--figure-weight); font-size: 14px; white-space: nowrap; }
+.pbValDown { background: var(--down-bg); color: var(--down); }
+.pbValUp { background: var(--up-bg); color: var(--up); }
+.pbDetail { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; padding: 4px 12px 14px; animation: swPop .35s ease both; }
+.pbDetail div { display: grid; gap: 2px; padding: 10px 12px; border-radius: 12px; background: var(--page); }
+.pbDetail span { font-size: 12px; color: var(--mute); }
+.pbDetail b { font-family: var(--font-figure); font-weight: var(--figure-weight); font-size: 17px; }
+@media (max-width: 640px) { .pbHead { grid-template-columns: minmax(0, 1fr) 84px; } .pbTrack { grid-column: 1 / -1; grid-row: 2; } }
+
+/* Small figure tiles inside a card (the headline figures of a section); the lead one in the accent */
+.miniTiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
+.miniTile { padding: 14px 16px; border-radius: 18px; background: var(--tube-bg); border: 1px solid var(--tube-line); transition: background .2s ease, transform .2s ease; }
+.miniTile:hover { background: #fff; transform: translateY(var(--hover-lift)); }
+.miniTileLead, .miniTileLead:hover { background: var(--orange); border-color: transparent; color: #fff; }
+.miniTileLead .statLabel { color: rgba(255,255,255,.88); }
+
 /* Page title in the display face */
 .title { font-family: var(--font-figure); font-weight: var(--title-weight); text-transform: uppercase; letter-spacing: .01em; font-size: var(--title-size); }
 
 @media (prefers-reduced-motion: reduce) {
   .card, .kpi, .btn, .monthBars > button, .monthBars > div, .barTrack, .gauge, .kpiNum, .statNum, .chainNum { transition: none; }
-  .swRow, .swCol { animation: none; }
+  .swRow, .swCol, .pbRow, .pbDetail { animation: none; }
   .kpi:hover, .btn:hover, .monthBars > button:hover, .monthBars > div:hover, .gauge:hover,
   .kpi:hover .kpiNum, .stat:hover .statNum, .chainBox:hover .chainNum { transform: none; }
 }

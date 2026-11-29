@@ -3,7 +3,7 @@
    everyone else away, and then this card shows nothing. Same sales and cost as the headline, split by kind of sale and by
    person, so the reader can see what pulls the company margin down and by how much. */
 import React, { useEffect, useState } from "react";
-import { Fold, Card, CardHead, Mini, Range, Skeleton, money, dLong, COLORS, ui as u } from "@/app/design/ui";
+import { Fold, Card, CardHead, Mini, Range, Skeleton, money, dLong, COLORS, PullBars, ui as u } from "@/app/design/ui";
 import { Icon } from "@/app/design/icons";
 
 const cacheGet = (k, maxMs) => { try { const v = JSON.parse(localStorage.getItem(k) || "null"); return v && Date.now() - v.t < maxMs ? v.d : null; } catch { return null; } };
@@ -63,11 +63,18 @@ export default function MarginMix({ month, fy, company = 4, range = null }) {
       {d && (
         <>
           {/* headline: same sales and cost as the top of the page */}
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: 18, marginBottom: 22 }}>
-            <div className={u.stat}><div className={u.statNum} style={{ fontSize: 30 }}>{pctTxt(d.marginPct)}</div><div className={u.statLabel}>Company margin · {money(d.grossProfit)} on {money(d.revenue)}</div></div>
-            <div className={u.stat}><div className={u.statNum} style={{ fontSize: 30 }}>{money(d.discount)}</div><div className={u.statLabel}>Discount given on invoice lines</div></div>
-            {worst[0] && <div className={u.stat}><div className={u.statNum} style={{ fontSize: 30, color: "var(--orange-ink)" }}>{pts(worst[0].pullPts)}</div><div className={u.statLabel}>Biggest pull: {worst[0].label.toLowerCase()}</div></div>}
-            {d.sisters !== 0 && <div className={u.stat}><div className={u.statNum} style={{ fontSize: 30 }}>{money(d.sisters)}</div><div className={u.statLabel}>Sold to our sister companies, not in these figures</div></div>}
+          <div className={u.miniTiles} style={{ marginBottom: 22 }}>
+            <div className={`${u.stat} ${u.miniTile} ${u.miniTileLead}`}><div className={u.statNum}>{pctTxt(d.marginPct)}</div><div className={u.statLabel}>Company margin · {money(d.grossProfit)} on {money(d.revenue)}</div></div>
+            <div className={`${u.stat} ${u.miniTile}`}><div className={u.statNum}>{money(d.discount)}</div><div className={u.statLabel}>Discount given on invoice lines</div></div>
+            {worst[0] && <div className={`${u.stat} ${u.miniTile}`}><div className={u.statNum} style={{ color: "var(--down)" }}>{pts(worst[0].pullPts)}</div><div className={u.statLabel}>Biggest pull: {worst[0].label.toLowerCase()}</div></div>}
+            {d.sisters !== 0 && <div className={`${u.stat} ${u.miniTile}`}><div className={u.statNum}>{money(d.sisters)}</div><div className={u.statLabel}>Sold to our sister companies, not in these figures</div></div>}
+          </div>
+
+          {/* What moves the margin: each kind of sale pulling it down (red) or lifting it (green); click for its figures */}
+          <Mini icon="trending">What moves the margin</Mini>
+          <div style={{ marginBottom: 22 }}>
+            <PullBars rows={d.groups.map((g) => ({ key: g.key, label: g.label, sub: `${g.share}% of sales`, pull: g.pullPts,
+              detail: [["Sales", money(g.revenue)], ["Cost", money(g.cost)], ["Gross profit", money(g.grossProfit)], ["Margin", pctTxt(g.marginPct)], ["Invoice lines", g.lines.toLocaleString("en-NZ")], ...(g.discount > 0.5 ? [["Discount", money(g.discount)]] : [])] }))} limit={12} />
           </div>
 
           <Mini icon="pie">By kind of sale</Mini>
