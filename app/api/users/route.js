@@ -72,7 +72,7 @@ async function everySalesperson({ fresh = false } = {}) {
   return list.map((r) => ({
     ...r,
     pickable: r.system === 'north' || r.system === 'south',
-    field: r.system === 'south' ? !/office|online/i.test(r.label) : r.system === 'north' && isFieldRep(r.label),
+    field: r.system === 'south' ? !/office|online/i.test(r.label) && Boolean(r.last && r.last >= yearAgo) : r.system === 'north' && isFieldRep(r.label),
     recent: Boolean(r.last && r.last >= yearAgo),
   })).sort((x, y) => Number(y.field) - Number(x.field) || Number(y.recent) - Number(x.recent) || x.system.localeCompare(y.system) || x.label.localeCompare(y.label));
 }
