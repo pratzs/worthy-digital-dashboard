@@ -196,7 +196,7 @@
 /* Month bars: each month a soft rounded column that lifts on hover */
 .monthBars > button, .monthBars > div { background: rgba(255,255,255,.55); border: 1px solid rgba(20,22,20,.07); border-radius: 18px; padding: 6px 3px; transition: transform .2s ease, background .2s ease, box-shadow .2s ease; }
 .monthBars > button:hover, .monthBars > div:hover { background: #fff; transform: translateY(-3px); box-shadow: 0 12px 22px -16px rgba(40,32,20,.4); }
-.monthBars i { max-width: 32px; border-radius: 10px; background: var(--orange); opacity: .55; }
+.monthBars i { max-width: none; width: calc(100% - 10px); border-radius: 12px; background: var(--orange); opacity: .55; }
 .monthBars i.hot { opacity: 1; }
 .monthBars > button:hover i, .monthBars > div:hover i { opacity: .9; }
 .monthBars b { font-family: var(--font-display), var(--font-outfit), sans-serif; font-weight: 500; font-size: 12.5px; }
