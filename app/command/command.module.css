@@ -398,84 +398,84 @@ button.check:hover { border-color: var(--ink); }
 .pageLink { color: var(--ink); text-decoration: none; opacity: .72; font-size: 12.5px; }
 .pageLink:hover { opacity: 1; text-decoration: underline; }
 
-/* ── Bento look (30 Nov 2026, from Pratham's reference): bold condensed figures, headline figures as separate rounded
-   tiles, pill buttons and toggles, and things that grow on hover. Colours are unchanged: ink, off-white and the iris
-   accent (docs/DESIGN-PLAYBOOK.md). Hover never moves a whole card (a moved card would shift modals inside it); it
-   lifts the card's shadow and enlarges what is inside. Gaps between cards stay 14px. ── */
-.card { transition: box-shadow .25s ease, background .25s ease; }
-.card:hover { background: rgba(255,255,255,.72); box-shadow: 0 1px 0 #fff inset, 0 24px 44px -28px rgba(40,32,20,.38); }
-.cardTitle { font-weight: 500; font-size: 16.5px; }
+/* LOOK:START (generated from app/design/look.css by scripts/sync-look.mjs; do not edit here) */
+/* ── THE LOOK: the one place the dashboard's and the Command Center's look is set (30 Nov 2026). ──
+   Edit THIS file and the values in :root of app/globals.css only. On every build, scripts/sync-look.mjs copies this file
+   into app/design/ui.module.css (dashboard pages) and app/command/command.module.css (Command Center), between the
+   LOOK:START and LOOK:END markers, so both always carry the same rules. Never edit between those markers by hand.
+   Every value comes from a token in app/globals.css (fonts, colours, card, pills, hover, bars, tables).
+   Design rules: docs/DESIGN-PLAYBOOK.md. */
 
+/* Cards: lift the shadow on hover; a whole card never moves (it would shift a modal inside it) */
+.card { transition: box-shadow .25s ease, background .25s ease; }
+.card:hover { background: var(--card-bg-hover); box-shadow: var(--card-shadow-hover); }
+.cardTitle { font-weight: var(--card-title-weight); font-size: var(--card-title-size); }
+
+/* Big figures in the display face; they grow on hover */
 .kpiNum, .statNum, .chainNum, .mbReadout strong {
-  font-family: var(--font-display), var(--font-outfit), sans-serif; font-weight: 500; letter-spacing: 0;
+  font-family: var(--font-figure); font-weight: var(--figure-weight); letter-spacing: 0;
   transition: transform .25s ease; transform-origin: left bottom;
 }
-.statNum { font-size: 30px; }
-.kpi:hover .kpiNum, .stat:hover .statNum, .chainBox:hover .chainNum { transform: scale(1.08); }
+.statNum { font-size: var(--stat-size); }
+.kpi:hover .kpiNum, .stat:hover .statNum, .chainBox:hover .chainNum { transform: scale(var(--hover-scale)); }
 
-/* Headline figures: one rounded tile each, 14px apart, instead of one strip with dividers */
-.kpis { background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; border: 0; box-shadow: none; gap: 14px; }
+/* Headline figures: one rounded tile each, 14px apart */
+.kpis { background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; border: 0; box-shadow: none; gap: var(--gap); }
 .kpi {
-  background: var(--glass, rgba(255,255,255,.58)); backdrop-filter: blur(20px) saturate(160%); -webkit-backdrop-filter: blur(20px) saturate(160%);
-  border: 1px solid var(--glass-line, rgba(255,255,255,.75)); border-radius: var(--radius);
-  box-shadow: 0 1px 0 #fff inset, 0 10px 30px -22px rgba(40,32,20,.25); transition: box-shadow .25s ease, background .25s ease, transform .25s ease;
+  background: var(--glass); backdrop-filter: blur(20px) saturate(160%); -webkit-backdrop-filter: blur(20px) saturate(160%);
+  border: 1px solid var(--glass-line); border-radius: var(--radius); box-shadow: var(--card-shadow);
+  transition: box-shadow .25s ease, background .25s ease, transform .25s ease;
 }
-.kpi:hover { background: rgba(255,255,255,.78); transform: translateY(-3px); box-shadow: 0 1px 0 #fff inset, 0 24px 44px -28px rgba(40,32,20,.38); }
+.kpi:hover { background: var(--card-bg-hover); transform: translateY(var(--hover-lift)); box-shadow: var(--card-shadow-hover); }
 .kpi + .kpi::before { display: none; }
 
-/* Changes as small pills: ink tint when good, iris tint when not */
-.delta, .trend { padding: 2px 8px; border-radius: 999px; background: var(--up-bg, #E2F5E9); color: var(--up, #1D7A44); }
-.deltaBad, .trendDown { background: var(--down-bg, #FDE3E0); color: var(--down, #C42B1C); }
+/* Changes as small pills: green up, red down */
+.delta, .trend { padding: 2px 8px; border-radius: var(--pill-radius); background: var(--up-bg); color: var(--up); }
+.deltaBad, .trendDown { background: var(--down-bg); color: var(--down); }
 .deltaFlat { background: rgba(20,22,20,.05); color: var(--mute); }
 
-/* Pill buttons and toggles; the chosen toggle is a white pill, like the sidebar */
-.btn { border-radius: 999px; transition: transform .15s ease, background .15s ease, box-shadow .15s ease; }
+/* Pill buttons and toggles; the chosen toggle is a white pill */
+.btn { border-radius: var(--pill-radius); transition: transform .15s ease, background .15s ease, box-shadow .15s ease; }
 .btn:hover { transform: translateY(-1px); box-shadow: 0 8px 18px -12px rgba(40,32,20,.35); }
-.seg button { border-radius: 999px; transition: background .15s ease, box-shadow .15s ease; }
-.seg .segOn, .seg .segOn:hover { background: #fff; border-color: rgba(20,22,20,.06); color: var(--ink); font-weight: 500; box-shadow: 0 0 0 1px rgba(20,22,20,.05), 0 6px 16px -8px rgba(40,32,20,.28); }
+.seg button { border-radius: var(--pill-radius); transition: background .15s ease, box-shadow .15s ease; }
+.seg .segOn, .seg .segOn:hover { background: #fff; border-color: rgba(20,22,20,.06); color: var(--ink); font-weight: 500; box-shadow: var(--pill-on-shadow); }
 
-/* Month bars: each month a soft rounded column that lifts on hover */
-.monthBars > button, .monthBars > div { background: rgba(255,255,255,.55); border: 1px solid rgba(20,22,20,.07); border-radius: 18px; padding: 6px 3px; transition: transform .2s ease, background .2s ease, box-shadow .2s ease; }
-.monthBars > button:hover, .monthBars > div:hover { background: #fff; transform: translateY(-3px); box-shadow: 0 12px 22px -16px rgba(40,32,20,.4); }
-.monthBars i { max-width: none; width: calc(100% - 10px); border-radius: 12px; background: var(--orange); opacity: .85; }
+/* Month bars: a tall chart, each month a rounded tube with its bar filling from the bottom, the value above and the month
+   name under it as a small pill; every column keeps the same label room */
+.monthBars { height: var(--month-chart-height); gap: 8px; }
+.monthBars > button, .monthBars > div { background: transparent; border: 0; padding: 0; gap: 6px; transition: transform .2s ease; }
+.monthBars > button:hover, .monthBars > div:hover { background: transparent; box-shadow: none; transform: translateY(var(--hover-lift)); }
+.mbTrack { flex: 1; min-height: 0; width: 100%; display: flex; align-items: flex-end; justify-content: center; background: var(--tube-bg); border: 1px solid var(--tube-line); border-radius: var(--tube-radius); padding: 5px; box-sizing: border-box; transition: background .2s ease, box-shadow .2s ease; }
+.monthBars > button:hover .mbTrack, .monthBars > div:hover .mbTrack { background: #fff; box-shadow: 0 12px 22px -16px rgba(40,32,20,.4); }
+.monthBars i { max-width: none; width: 100%; border-radius: calc(var(--tube-radius) - 5px); background: var(--orange); opacity: .85; }
 .monthBars i.hot { opacity: 1; }
-.monthBars > button:hover i, .monthBars > div:hover i { opacity: .9; }
-.monthBars b { font-family: var(--font-display), var(--font-outfit), sans-serif; font-weight: 500; font-size: 12.5px; }
+.monthBars > button:hover i, .monthBars > div:hover i { opacity: .95; }
+.monthBars b { font-family: var(--font-figure); font-weight: var(--figure-weight); font-size: 12.5px; }
+.monthBars span { min-height: 0; line-height: 1.2; padding: 3px 9px; border-radius: var(--pill-radius); background: var(--tube-bg); border: 1px solid var(--tube-line); }
+.monthBars span em { display: inline; margin-left: 4px; }
 
-/* Ranked bars and rows grow and light up on hover */
-.barTrack { height: 10px; transition: height .2s ease; }
+/* Ranked bars: in the accent, the top one full; they thicken on hover */
+.barTrack { height: var(--bar-height); background: var(--bar-track); transition: height .2s ease; }
+.barRow:hover .barTrack { height: var(--bar-height-hover); }
+.barRow:hover > :last-child { font-weight: 600; }
 .barInk { background: var(--orange); opacity: .45; }
 .barInk.barAccent { opacity: 1; }
-.barRow:hover .barTrack { height: 15px; }
-.barRow:hover > :last-child { font-weight: 600; }
+
+/* Rows and tables: one table look everywhere (the inline tables use the same tokens, app/Dashboard.js thStyle/tdStyle) */
 .row { border-radius: 12px; transition: background .15s ease; }
-.row:hover { background: rgba(255,255,255,.7); }
-.table tbody tr td { transition: background .15s ease; }
-.table tbody tr:hover td { background: rgba(255,255,255,.7); }
+.row:hover { background: var(--tbl-row-hover); }
+.table { font-size: var(--tbl-size); }
+.table th { font-size: var(--tbl-head-size); color: var(--tbl-head-color); font-weight: var(--tbl-head-weight); padding: var(--tbl-head-pad); border-bottom: 1px solid var(--tbl-line); }
+.table td { padding: var(--tbl-pad); border-bottom: 1px solid var(--tbl-line); }
 .gauge { transition: transform .2s ease; }
-.gauge:hover { transform: scale(1.07); }
+.gauge:hover { transform: scale(var(--hover-scale)); }
+
+/* Page title in the display face */
+.title { font-family: var(--font-figure); font-weight: var(--title-weight); text-transform: uppercase; letter-spacing: .01em; font-size: var(--title-size); }
 
 @media (prefers-reduced-motion: reduce) {
   .card, .kpi, .btn, .monthBars > button, .monthBars > div, .barTrack, .gauge, .kpiNum, .statNum, .chainNum { transition: none; }
   .kpi:hover, .btn:hover, .monthBars > button:hover, .monthBars > div:hover, .gauge:hover,
   .kpi:hover .kpiNum, .stat:hover .statNum, .chainBox:hover .chainNum { transform: none; }
 }
-
-/* Page title in the bold condensed display face (30 Nov 2026) */
-.title { font-family: var(--font-display), var(--font-outfit), sans-serif; font-weight: 600; text-transform: uppercase; letter-spacing: .01em; font-size: 38px; }
-
-/* Month bars (30 Nov 2026): each bar has its own area so heights follow the values; every column keeps the same room
-   for its month name, so a second line ("to 27") never squeezes one column's bar */
-.mbTrack { flex: 1; min-height: 0; width: 100%; display: flex; align-items: flex-end; justify-content: center; }
-.monthBars span { min-height: 30px; line-height: 1.25; }
-
-/* Month bars like the concept (30 Nov 2026): a taller chart, each month a rounded tube with its bar filling from the
-   bottom, the value above and the month name under it as a small pill. Columns themselves have no box. */
-.monthBars { height: 210px; gap: 8px; }
-.monthBars > button, .monthBars > div { background: transparent; border: 0; padding: 0; gap: 6px; }
-.monthBars > button:hover, .monthBars > div:hover { background: transparent; box-shadow: none; transform: translateY(-3px); }
-.mbTrack { background: rgba(255,255,255,.6); border: 1px solid rgba(20,22,20,.07); border-radius: 18px; padding: 5px; box-sizing: border-box; transition: background .2s ease, box-shadow .2s ease; }
-.monthBars > button:hover .mbTrack, .monthBars > div:hover .mbTrack { background: #fff; box-shadow: 0 12px 22px -16px rgba(40,32,20,.4); }
-.monthBars i { width: 100%; border-radius: 13px; }
-.monthBars span { min-height: 0; line-height: 1.2; padding: 3px 9px; border-radius: 999px; background: rgba(255,255,255,.6); border: 1px solid rgba(20,22,20,.06); }
-.monthBars span em { display: inline; margin-left: 4px; }
+/* LOOK:END */

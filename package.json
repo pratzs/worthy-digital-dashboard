@@ -6,7 +6,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "prebuild": "node scripts/sync-look.mjs",
+    "predev": "node scripts/sync-look.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.13.0",

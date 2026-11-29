@@ -19,6 +19,40 @@
   /* Changes: up green, down red */
   --up: #1D7A44; --up-bg: #E2F5E9;
   --down: #C42B1C; --down-bg: #FDE3E0;
+
+  /* ── The look, in one place (30 Nov 2026). Every card, figure, pill, bar and table on the dashboard and the Command
+     Center reads these; the rules that use them are in app/design/look.css. Change a value here, rebuild, done. ── */
+  --font-figure: var(--font-display), var(--font-outfit), sans-serif;   /* Oswald: big figures and page titles */
+  --figure-weight: 500;
+  --title-weight: 600;
+  --title-size: 38px;
+  --stat-size: 30px;
+  --gap: 14px;                                     /* between cards, everywhere */
+  --card-title-weight: 500;
+  --card-title-size: 16.5px;
+  --card-shadow: 0 1px 0 #fff inset, 0 10px 30px -22px rgba(40,32,20,.25);
+  --card-shadow-hover: 0 1px 0 #fff inset, 0 24px 44px -28px rgba(40,32,20,.38);
+  --card-bg-hover: rgba(255,255,255,.72);
+  --pill-radius: 999px;
+  --pill-on-shadow: 0 0 0 1px rgba(20,22,20,.05), 0 6px 16px -8px rgba(40,32,20,.28);
+  --hover-scale: 1.08;                             /* how much figures grow on hover */
+  --hover-lift: -3px;                              /* how far tiles and month columns rise on hover */
+  --month-chart-height: 210px;
+  --tube-bg: rgba(255,255,255,.6);
+  --tube-line: rgba(20,22,20,.07);
+  --tube-radius: 18px;
+  --bar-height: 10px;
+  --bar-height-hover: 15px;
+  --bar-track: rgba(0,0,0,.05);
+  /* Tables: every table on every page, the CSS ones and the inline ones */
+  --tbl-size: 14px;
+  --tbl-head-size: 12.5px;
+  --tbl-head-weight: 400;
+  --tbl-head-color: var(--mute);
+  --tbl-head-pad: 8px 10px;
+  --tbl-pad: 10px 10px;
+  --tbl-line: var(--line);
+  --tbl-row-hover: rgba(255,255,255,.7);
   --glass: rgba(255, 255, 255, 0.58);
   --glass-line: rgba(255, 255, 255, 0.75);
   --radius: 26px;
@@ -45,6 +79,10 @@ body::before {
     radial-gradient(40% 38% at 18% 92%, rgba(214, 196, 160, .22), transparent 70%);
   filter: blur(40px);
 }
+
+/* Every table row lights up on hover, whichever page or component drew the table */
+tbody tr > td { transition: background .15s ease; }
+tbody tr:hover > td { background: var(--tbl-row-hover); }
 
 /* Keyboard users always see where they are; people who ask for less motion get none. */
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; border-radius: 6px; }

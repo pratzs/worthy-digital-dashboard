@@ -186,8 +186,9 @@ const Notice = ({ tone = "info", icon = "alert", role, children, style }) => (
 );
 
 // Shared table look: uppercase muted headers, hairline rows, tabular numbers.
-const thStyle = (align = "right") => ({ padding: "8px 10px", textAlign: align, color: COLORS.mute, fontSize: 12.5, fontWeight: 400, textTransform: "uppercase", letterSpacing: "0.04em", whiteSpace: "nowrap", borderBottom: `1px solid ${COLORS.line}` });
-const tdStyle = { padding: "10px 10px", fontSize: 14, color: INK, borderBottom: `1px solid ${COLORS.line}`, fontVariantNumeric: "tabular-nums" };
+/* Inline table cells read the same tokens as every other table (app/globals.css, --tbl-*), so all tables change together */
+const thStyle = (align = "right") => ({ padding: "var(--tbl-head-pad)", textAlign: align, color: "var(--tbl-head-color)", fontSize: "var(--tbl-head-size)", fontWeight: "var(--tbl-head-weight)", textTransform: "uppercase", letterSpacing: "0.04em", whiteSpace: "nowrap", borderBottom: "1px solid var(--tbl-line)" });
+const tdStyle = { padding: "var(--tbl-pad)", fontSize: "var(--tbl-size)", color: INK, borderBottom: "1px solid var(--tbl-line)", fontVariantNumeric: "tabular-nums" };
 const footStyle = (align = "right") => ({ ...tdStyle, textAlign: align, fontWeight: 500, borderBottom: 0, borderTop: `1px solid ${inkA(0.18)}` });
 // Inputs and selects in the filter rows.
 const SELECT_STYLE = { font: "inherit", fontSize: 14.5, padding: "9px 12px", borderRadius: 12, border: "1px solid rgba(255,255,255,0.95)", background: "rgba(255,255,255,0.75)", color: INK, maxWidth: "100%" };
