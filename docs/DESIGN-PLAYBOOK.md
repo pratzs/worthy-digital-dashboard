@@ -33,6 +33,16 @@ Every rule Pratham has set for the Worthy Digital Dashboard and the Command Cent
 - Cards and headline strips are frosted glass: `background: var(--glass)` (white 58%), `backdrop-filter: blur(20px) saturate(160%)`, `border: 1px solid var(--glass-line)`.
 - The body carries a soft, still wash (`body::before` in app/globals.css). Page wrappers are `background: transparent` so it shows through.
 
+## 4b. Bento look (Pratham, 30 Nov 2026)
+
+- Big figures, page titles and group titles use the bold condensed display face, Anton (`--font-display`, served from the repo like Outfit). Body text and labels stay Outfit. Page titles are upper case.
+- Headline figures are separate rounded tiles, 14px apart (`.kpis` / `.kpi`), not one strip with dividers.
+- Buttons and toggles are pills; the chosen toggle is a white pill (like the sidebar), never a dark fill. Changes (deltas) are small pills: ink tint when good, iris tint when not.
+- Hover makes things bigger, never moves a whole card: figures scale up, bars thicken, month columns lift, rows and table rows light up, the card's shadow lifts. (A moved card would shift a modal inside it.)
+- The reference's orange, yellow, green and purple are not used: the three colours stay ink, off-white and iris. No dark feature cards.
+- A new figure uses `statNum` / `kpiNum` (never an inline font size alone), so it gets the display face and the hover.
+- All of it lives in the "Bento look" block at the end of app/design/ui.module.css and app/command/command.module.css.
+
 ## 5. Spacing (the rule broken most often: check it every time)
 
 | Thing | Value |
