@@ -51,11 +51,11 @@ function AddUser({ groups, onDone, onCancel }) {
   return (
     <Card style={{ marginBottom: 14 }}>
       <CardHead icon="plus" title="Add a user" />
-      <form onSubmit={save} className={ui.usForm}>
+      <form onSubmit={save} className={`${ui.usForm} ${ui.usFormAdd}`}>
         <label className={ui.usField}><span>Name</span><input className={ui.usInput} value={f.name} onChange={(e) => set("name")(e.target.value)} placeholder="Full name" autoFocus /></label>
         <label className={ui.usField}><span>Work email</span><input className={ui.usInput} type="email" value={f.email} onChange={(e) => set("email")(e.target.value)} placeholder="name@worthy.nz" /></label>
-        <div className={ui.usField}><span>Group</span>
-          <div className={ui.seg} role="group" aria-label="Group">
+        <div className={`${ui.usField} ${ui.usFieldWide}`}><span>Group</span>
+          <div className={ui.seg} role="group" aria-label="Group" style={{ flexWrap: "wrap", width: "fit-content" }}>
             {groups.map((g) => <button key={g.id} type="button" title={g.label} className={f.group === g.id ? ui.segOn : ""} aria-pressed={f.group === g.id} onClick={() => set("group")(g.id)}>{SHORT[g.id] || g.label}</button>)}
           </div>
         </div>
