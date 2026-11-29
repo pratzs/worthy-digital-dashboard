@@ -10,7 +10,7 @@ import { NextResponse } from 'next/server';
 import { checkAccessToken } from '@/lib/oauth';
 import { toolListFor, runForRole, instructionsFor } from '@/lib/mcpRoles';
 import { ROLES } from '@/lib/auth';
-import { personFor } from '@/lib/people';
+import { connectorAllowed } from '@/lib/directory';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -98,7 +98,7 @@ export async function POST(request) {
   const role = session.role;
   if (!Object.prototype.hasOwnProperty.call(ROLES, role)) return unauthorized(request);
   // A token issued to a named person stops working the moment that person is taken off the list (or loses connector access).
-  if (session.person && !personFor(session.person, role, 'connector')) return unauthorized(request);
+  if (session.person && !(await connectorAllowed(session.person, role))) return unauthorized(request);   // Users page switch or group change: stops at once
 
   const sse = wantsEventStream(request);
 

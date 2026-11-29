@@ -10,6 +10,18 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [error, setError]       = useState('');
   const [loading, setLoading]   = useState(false);
+  const [forgot, setForgot]     = useState(false);   // Forgot password: emails a one-time link (30 Nov 2026)
+  const [sentMsg, setSentMsg]   = useState('');
+  const sendReset = async (e) => {
+    e.preventDefault();
+    if (!email.trim()) return;
+    setLoading(true); setError('');
+    const r = await fetch('/api/auth/forgot', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: email.trim() }) }).catch(() => null);
+    const j = await r?.json().catch(() => ({}));
+    setLoading(false);
+    if (!r?.ok) { setError('Network error, please try again'); return; }
+    setSentMsg(j.message);
+  };
   const router = useRouter();
 
   const submit = async (e) => {
@@ -51,7 +63,16 @@ export default function LoginPage() {
             Restricted Access. Don&apos;t try to login if you are not authorized to use this dashboard.
           </p>
 
-          {/* Form */}
+          {forgot ? (
+            <form onSubmit={sendReset} className={css.form}>
+              <label htmlFor="forgot-email" className={css.label}><Icon n="mail" size={13} />Work email</label>
+              <input id="forgot-email" type="email" autoFocus autoComplete="username" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@worthy.nz" className={css.input} />
+              {sentMsg && <div className={css.sub} role="status" style={{ marginTop: 4 }}>{sentMsg}</div>}
+              {error && <div className={css.err} role="alert"><Icon n="alert" size={14} />{error}</div>}
+              <button type="submit" disabled={loading || !email.trim() || Boolean(sentMsg)} className={css.btn}>{loading ? 'Sending...' : 'Email me a link'}</button>
+              <button type="button" className={css.link} onClick={() => { setForgot(false); setSentMsg(''); setError(''); }}>Back to sign in</button>
+            </form>
+          ) : (
           <form onSubmit={submit} className={css.form}>
             <label htmlFor="login-email" className={css.label}><Icon n="mail" size={13} />Work email</label>
             <input
@@ -64,7 +85,7 @@ export default function LoginPage() {
               placeholder="you@worthy.nz"
               className={css.input}
             />
-            <label htmlFor="login-password" className={css.label}><Icon n="users" size={13} />Department password</label>
+            <label htmlFor="login-password" className={css.label}><Icon n="users" size={13} />Password</label>
             <input
               id="login-password"
               type="password"
@@ -84,7 +105,9 @@ export default function LoginPage() {
             >
               {loading ? 'Signing in...' : 'Sign in'}
             </button>
+            <button type="button" className={css.link} onClick={() => { setForgot(true); setError(''); }}>Forgot password, or first time here?</button>
           </form>
+          )}
         </div>
 
         {/* Help text */}
@@ -92,7 +115,7 @@ export default function LoginPage() {
           <span className={css.chip}><Icon n="user" size={15} /></span>
           <div>
             <div className={css.helpTitle}>Need access?</div>
-            If you don&apos;t have a password yet, please contact Worthy&apos;s Digital Commerce Lead to get help logging in.
+            New here? Use the link in your invite email to set your password. No invite yet? Ask Worthy&apos;s Digital Commerce Lead.
           </div>
         </div>
 

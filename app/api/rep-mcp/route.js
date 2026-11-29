@@ -7,6 +7,7 @@
 import { NextResponse } from 'next/server';
 import { checkAccessToken } from '@/lib/repOauth';
 import { principalByKey, currentVer } from '@/lib/repAccess';
+import { repConnectorOn } from '@/lib/directory';
 import { toolsFor, runRepTool } from '@/lib/repTools';
 import { MARKETING_INSTRUCTIONS } from '@/lib/systemNames';
 import { kvIncr, kvSet } from '@/lib/repStore';
@@ -59,7 +60,7 @@ export async function OPTIONS() {
 }
 
 /** The rep this request is allowed to act as, or null. Re-checked on EVERY call. */
-function repFromRequest(request) {
+async function repFromRequest(request) {
   const auth = request.headers.get('authorization') || '';
   const token = auth.toLowerCase().startsWith('bearer ') ? auth.slice(7).trim() : null;
   const claims = token ? checkAccessToken(token) : null;
@@ -67,12 +68,13 @@ function repFromRequest(request) {
   const rep = principalByKey(claims.sub);
   // A rep who has been switched off, or whose version was bumped, stops working at once.
   if (!rep || currentVer(rep.key) === 0 || currentVer(rep.key) !== claims.ver) return null;
+  if (!(await repConnectorOn(rep.key))) return null;   // switched off on the Users page (30 Nov 2026)
   return rep;
 }
 
 export async function POST(request) {
   let rep = null;
-  try { rep = repFromRequest(request); } catch { rep = null; }
+  try { rep = await repFromRequest(request); } catch { rep = null; }
   if (!rep) return unauthorized(request);
 
   const sse = wantsEventStream(request);

@@ -1,6 +1,6 @@
 /**
- * The human step of OAuth: asks for the person's work email, their department and that department's password. Only a
- * person listed in lib/people.js for that department, and allowed to use a connector, gets in. On success it issues a short-lived authorization code and redirects
+ * The human step of OAuth: asks for the person's work email and password. Only a person with connector access
+ * switched on (Users page, lib/directory.js) gets in, for their own group. On success it issues a short-lived authorization code and redirects
  * back to the AI client's own redirect_uri. This is the ONLY place a Worthy
  * password is ever typed for this flow - the resulting access token (see
  * lib/oauth.js) is what the AI client holds from then on, not the password.
@@ -8,14 +8,9 @@
 import { NextResponse } from 'next/server';
 import { clientRedirectUris, issueCode, redirectAllowed } from '@/lib/oauth';
 import { ROLES } from '@/lib/auth';
-import { personByEmail } from '@/lib/people';
-import { timingSafeEqual } from 'node:crypto';
-
-// Constant-time compare so a password cannot be guessed from how quickly it is refused.
-const sameString = (a, b) => {
-  const x = Buffer.from(String(a)), y = Buffer.from(String(b));
-  return x.length === y.length && timingSafeEqual(x, y);
-};
+import { findByEmail, effective } from '@/lib/directory';
+import { passwordOk } from '@/lib/credentials';
+import { logActivity } from '@/lib/access';
 
 export const dynamic = 'force-dynamic';
 
@@ -46,17 +41,12 @@ function page({ error, fields }) {
 </style></head><body>
 <div class="card">
   <h1>Connect to Worthy Reports</h1>
-  <p>Enter your work email, choose your department and enter its password. This app will then read the reports your department can see.</p>
+  <p>Sign in with your work email and your Worthy password. This app will then read the reports your team can see.</p>
   <form method="POST">
     ${hidden}
     ${error ? `<div class="err">${escapeHtml(error)}</div>` : ''}
     <input type="email" name="email" placeholder="Work email (you@worthy.nz)" autocomplete="username" autofocus required>
-    <select name="department" aria-label="Department">
-      <option value="mgmt">Management</option>
-      <option value="bdm">Business Development &amp; Marketing</option>
-      <option value="purch">Purchasing &amp; Stock</option>
-    </select>
-    <input type="password" name="password" placeholder="Department password" autocomplete="current-password" required>
+    <input type="password" name="password" placeholder="Your password" autocomplete="current-password" required>
     <button type="submit">Authorize</button>
   </form>
 </div>
@@ -111,19 +101,18 @@ export async function POST(request) {
   const err = await validate(fields);
   if (err) return html(page({ error: err, fields }), 400);
 
-  // The department they chose decides which password is checked. No department means Management (existing connectors and tests).
-  const asked = String(form.get('department') || 'mgmt');
-  const role = Object.prototype.hasOwnProperty.call(ROLES, asked) ? asked : null;
-  const expected = role ? process.env[ROLES[role].env] : '';
-  const password = String(form.get('password') || '');
-  // The person must be listed (lib/people.js) in the department they chose and be allowed a connector. Every refusal
-  // reads the same, so the page never says which part was wrong.
-  const who = personByEmail(form.get('email'));
-  const listed = Boolean(who && role && who.dept === role && who.connector === true);
-  if (!role || !expected || !sameString(password, expected) || !listed) {
+  /* Who and what (30 Nov 2026): the person (lib/directory.js) must have connector access switched on (Users page) and a
+     group; their group decides what the connector shows. Password: their own, or until they set one their group's
+     shared password (lib/credentials.js). Every refusal reads the same, so the page never says which part was wrong. */
+  const who = await findByEmail(form.get('email'));
+  const eff = who && !who.rep ? await effective(who) : null;
+  const role = eff?.connector && eff.group && ROLES[eff.group] ? eff.group : null;
+  if (!role || !(await passwordOk(who.key, role, form.get('password')))) {
+    await logActivity({ kind: 'signin-failed', via: 'connector', person: who?.key || null });
     await new Promise((r) => setTimeout(r, 1500));   // slow down password guessing
-    return html(page({ error: 'Wrong email, department or password.', fields }), 401);
+    return html(page({ error: 'Wrong email or password, or no connector access.', fields }), 401);
   }
+  await logActivity({ kind: 'connector-signin', person: who.key, role });
 
   const code = await issueCode({
     client_id: fields.client_id,

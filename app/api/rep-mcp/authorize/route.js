@@ -5,7 +5,9 @@
  */
 import { NextResponse } from 'next/server';
 import { clientRedirectUris, issueCode, redirectAllowed } from '@/lib/repOauth';
-import { repForCode } from '@/lib/repAccess';
+import { repForCode, principalByKey, currentVer } from '@/lib/repAccess';
+import { findByEmail, repConnectorOn } from '@/lib/directory';
+import { credentialOf, passwordOk } from '@/lib/credentials';
 import { logSignin, signinBlocked, noteSigninFail } from '@/lib/repStore';
 import { clientInfo } from '@/lib/repClient';
 
@@ -71,7 +73,14 @@ export async function POST(request) {
   if (err) return html(page({ error: err, fields }), 400);
 
   const email = String(form.get('email') || '');
-  const hit = repForCode(form.get('access_code'), email);
+  /* Their access code, or (30 Nov 2026) the personal password they set from the Users page invite. Refused when the
+     Users page has switched their connector off. */
+  let hit = repForCode(form.get('access_code'), email);
+  if (!hit) {
+    const u = await findByEmail(email);
+    if (u?.rep && currentVer(u.key) > 0 && (await credentialOf(u.key)) && (await passwordOk(u.key, null, form.get('access_code')))) hit = { rep: principalByKey(u.key), ver: currentVer(u.key) };
+  }
+  if (hit && !(await repConnectorOn(hit.rep.key))) hit = null;
   const ua = request.headers.get('user-agent') || '';
   if (await signinBlocked(email)) {
     await new Promise((r) => setTimeout(r, 1500));

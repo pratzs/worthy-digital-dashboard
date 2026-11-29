@@ -7,6 +7,9 @@ import { hiddenFor, pageHidden, apiHidden, logActivity } from '@/lib/access';
 const PUBLIC_PATHS = [
   '/login',
   '/api/auth/login',
+  '/welcome',              // set or reset a password from the emailed one-time link (30 Nov 2026)
+  '/api/auth/welcome',
+  '/api/auth/forgot',      // always answers the same, whoever asks; emails only people on the list
   '/api/cron/warm', // protected by CRON_SECRET inside the route, not by the login cookie
   '/api/cron/cost-health', // totals only, no names; the scheduled check needs no login
   '/api/cron/health', // pass/fail per check, product and own-company ids and names only, no amounts or customer names

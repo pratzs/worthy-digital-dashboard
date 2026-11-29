@@ -19,3 +19,5 @@
 .help { width: 100%; box-sizing: border-box; display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: start; padding: 16px 18px; background: rgba(255,255,255,.6); border: 1px solid rgba(40,32,20,.06); border-radius: 20px; font-size: 14px; color: var(--ink2); line-height: 1.55; }
 .helpTitle { font-weight: 500; color: var(--ink); margin-bottom: 2px; }
 .foot { font-size: 12px; color: var(--mute); letter-spacing: .08em; text-transform: uppercase; }
+.link { align-self: center; margin-top: 4px; font: inherit; font-size: 13.5px; color: var(--mute); background: none; border: 0; padding: 6px 8px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.link:hover { color: var(--ink); }

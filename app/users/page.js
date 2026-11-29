@@ -1,8 +1,8 @@
 "use client";
-/* Users (30 Nov 2026, management only): everyone who can reach Worthy's figures (dashboard people and the My Sales app /
-   rep connector users), their group, whether they may sign in to the dashboard, a switch for every menu (on for their
-   group, or added beyond it) and every card inside it, and the activity log. The server enforces every switch
-   (lib/access.js, lib/auth.js, middleware.js). */
+/* Users and roles (30 Nov 2026, management only). Everyone who can reach Worthy's figures: dashboard people, My Sales
+   app users and people added here. For each: group, dashboard access, connector (MCP) access, every menu and card,
+   sign-in status (own password set, invite sent, last sign-in), invite / resend / preview, and the activity log.
+   The server enforces everything (lib/directory.js, lib/access.js, lib/credentials.js, lib/auth.js, middleware.js). */
 import SiteNav from "@/app/design/SiteNav";
 import { useEffect, useMemo, useState } from "react";
 import { Card, CardHead, Icon, Pill, PillTiles, Skeleton, ui } from "@/app/design/ui";
@@ -11,122 +11,238 @@ import st from "../page.module.css";
 
 const when = (iso) => { try { return new Date(iso).toLocaleString("en-NZ", { timeZone: "Pacific/Auckland", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }); } catch { return iso; } };
 const ago = (iso) => {
-  if (!iso) return "Never";
+  if (!iso) return "never";
   const m = Math.round((Date.now() - Date.parse(iso)) / 60000);
-  return m < 2 ? "Just now" : m < 60 ? `${m} minutes ago` : m < 1440 ? `${Math.round(m / 60)} hours ago` : `${Math.round(m / 1440)} days ago`;
+  return m < 2 ? "just now" : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`;
 };
 const initials = (n) => String(n || "?").split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
 const PAGE = { "/": "Overview", "/reps": "Sales", "/margin": "Margin", "/products": "Analytics", "/movers": "Analytics", "/customers": "Analytics", "/credits": "Credit notes", "/debtors": "Debtors", "/command": "Command Center", "/chat": "Ask a question", "/rep-usage": "AI usage", "/users": "Users" };
 const pageName = (p) => PAGE[p] || p;
 const SHORT = { mgmt: "Management", bdm: "Business Development", purch: "Purchasing" };
+const STATUS = {
+  active: { label: "Active", cls: "usStActive" },
+  password: { label: "Password set", cls: "usStActive" },
+  invited: { label: "Invited", cls: "usStWait" },
+  "not-invited": { label: "Not invited", cls: "usStNone" },
+  off: { label: "No access", cls: "usStNone" },
+};
+const SOURCE = { code: "Set up in the dashboard", rep: "My Sales app user", added: "Added here" };
 
 function Switch({ on, onChange, disabled, label }) {
   return <button type="button" role="switch" aria-checked={on} aria-label={label} disabled={disabled} className={`${ui.swch} ${on ? ui.swchOn : ""}`} onClick={() => onChange(!on)} />;
+}
+const Status = ({ s }) => <span className={`${ui.usSt} ${ui[STATUS[s]?.cls] || ""}`}>{STATUS[s]?.label || s}</span>;
+
+function AddUser({ groups, onDone, onCancel }) {
+  const [f, setF] = useState({ name: "", email: "", group: "purch", dashboard: true, connector: false, invite: true });
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  const set = (k) => (v) => setF((x) => ({ ...x, [k]: v }));
+  const save = async (e) => {
+    e.preventDefault(); setBusy(true); setErr("");
+    const r = await fetch("/api/users", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "add", ...f }) }).catch(() => null);
+    const j = await r?.json().catch(() => ({}));
+    setBusy(false);
+    if (!r?.ok) { setErr(j?.error || "That did not save"); return; }
+    onDone(j);
+  };
+  return (
+    <Card style={{ marginBottom: 14 }}>
+      <CardHead icon="plus" title="Add a user" />
+      <form onSubmit={save} className={ui.usForm}>
+        <label className={ui.usField}><span>Name</span><input className={ui.usInput} value={f.name} onChange={(e) => set("name")(e.target.value)} placeholder="Full name" autoFocus /></label>
+        <label className={ui.usField}><span>Work email</span><input className={ui.usInput} type="email" value={f.email} onChange={(e) => set("email")(e.target.value)} placeholder="name@worthy.nz" /></label>
+        <div className={ui.usField}><span>Group</span>
+          <div className={ui.seg} role="group" aria-label="Group">
+            {groups.map((g) => <button key={g.id} type="button" title={g.label} className={f.group === g.id ? ui.segOn : ""} aria-pressed={f.group === g.id} onClick={() => set("group")(g.id)}>{SHORT[g.id] || g.label}</button>)}
+          </div>
+        </div>
+        <div className={ui.usChecks}>
+          <span className={ui.usLabel}>Dashboard <Switch on={f.dashboard} onChange={set("dashboard")} label="Dashboard access" /></span>
+          <span className={ui.usLabel}>Connector (MCP) <Switch on={f.connector} onChange={set("connector")} label="Connector access" /></span>
+          <span className={ui.usLabel}>Email the invite now <Switch on={f.invite} onChange={set("invite")} label="Email the invite now" /></span>
+        </div>
+        {err && <div className={css.warn}><Icon n="alert" size={16} />{err}</div>}
+        <div className={ui.usActions}>
+          <button type="button" className={`${ui.btn} ${ui.btnSmall}`} onClick={onCancel}>Cancel</button>
+          <button type="submit" className={`${ui.btn} ${ui.btnSmall} ${ui.btnDark}`} disabled={busy || !f.name.trim() || !f.email.trim()}>{busy ? "Saving..." : f.invite ? "Add and send invite" : "Add user"}</button>
+        </div>
+      </form>
+    </Card>
+  );
 }
 
 export default function Users() {
   const [d, setD] = useState(null);
   const [err, setErr] = useState("");
-  const [note, setNote] = useState("");
+  const [note, setNote] = useState(null);   // { tone: 'ok'|'err', text }
   const [pick, setPick] = useState(null);
   const [busy, setBusy] = useState("");
   const [who, setWho] = useState("all");
+  const [adding, setAdding] = useState(false);
+  const [preview, setPreview] = useState(null);
+  const [edit, setEdit] = useState(null);
+  const [q, setQ] = useState("");
   const load = () => fetch("/api/users", { cache: "no-store" }).then(async (r) => { const j = await r.json(); if (!r.ok) throw new Error(j.error || r.status); return j; })
-    .then((j) => { setD(j); setPick((p) => p || j.users[0]?.key); }).catch((e) => setErr(String(e.message || e)));
+    .then((j) => { setD(j); setPick((p) => (p && j.users.some((x) => x.key === p) ? p : j.users[0]?.key)); }).catch((e) => setErr(String(e.message || e)));
   useEffect(() => { load(); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const u = d?.users.find((x) => x.key === pick);
-  const save = async (tag, body) => {
-    if (!u) return;
-    setBusy(tag); setNote("");
-    const r = await fetch("/api/users", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ person: u.key, ...body }) }).catch(() => null);
-    if (!r?.ok) { const j = await r?.json().catch(() => null); setNote(j?.error || "That change did not save; the page shows what is stored"); }
+  const post = async (tag, body, okText) => {
+    setBusy(tag); setNote(null);
+    const r = await fetch("/api/users", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
+    const j = await r?.json().catch(() => null);
+    if (!r?.ok) setNote({ tone: "err", text: j?.error || "That change did not save; the page shows what is stored" });
+    else if (okText) setNote({ tone: "ok", text: okText });
     await load(); setBusy("");
+    return r?.ok ? j : null;
   };
+  const save = (tag, body) => post(tag, { person: u.key, ...body });
+  const sendInvite = () => post("invite", { action: "invite", person: u.key }, `Invite emailed to ${u.email}`);
+  const showPreview = async () => {
+    setBusy("preview"); setNote(null);
+    const r = await fetch("/api/users", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "preview", person: u.key }) }).catch(() => null);
+    const j = await r?.json().catch(() => null);
+    setBusy("");
+    if (!r?.ok) { setNote({ tone: "err", text: j?.error || "Could not build the preview" }); return; }
+    setPreview(j);
+  };
+  const remove = async () => {
+    if (!window.confirm(`Remove ${u.name}? Their dashboard and connector access, settings and password are deleted. This cannot be undone.`)) return;
+    const ok = await post("remove", { action: "remove", person: u.key }, `${u.name} removed`);
+    if (ok) setPick(null);
+  };
+
   const log = useMemo(() => (d?.activity || []).filter((a) => who === "all" || a.person === who || a.by === who), [d, who]);
   const describe = (a) => {
-    if (a.kind === "signin") return "Signed in";
-    if (a.kind === "signin-failed") return a.person ? "Sign-in failed" : `Sign-in failed (${a.email || "unknown email"})`;
-    if (a.kind === "view") return `Opened ${pageName(a.path)}`;
-    if (a.kind === "blocked") return `Blocked: ${a.path?.startsWith("/api/") ? "locked card" : pageName(a.path)}`;
-    if (a.kind === "access") return `${a.on ? "Turned on" : "Turned off"} ${a.what} for ${a.who}`;
-    if (a.kind === "group") return `Moved ${a.who} to ${SHORT[a.group] || "no group"}`;
-    if (a.kind === "dashboard") return `${a.on ? "Gave" : "Removed"} dashboard access ${a.on ? "to" : "from"} ${a.who}`;
-    return a.kind;
+    switch (a.kind) {
+      case "signin": return "Signed in to the dashboard";
+      case "connector-signin": return "Connected Claude or ChatGPT";
+      case "signin-failed": return `${a.via === "connector" ? "Connector sign-in" : "Sign-in"} failed${a.person ? "" : ` (${a.email || "unknown email"})`}`;
+      case "view": return `Opened ${pageName(a.path)}`;
+      case "blocked": return `Blocked: ${a.path?.startsWith("/api/") ? "locked card" : pageName(a.path)}`;
+      case "access": return `${a.on ? "Turned on" : "Turned off"} ${a.what} for ${a.who}`;
+      case "group": return `Moved ${a.who} to ${SHORT[a.group] || "no group"}`;
+      case "dashboard": return `${a.on ? "Gave" : "Removed"} dashboard access ${a.on ? "to" : "from"} ${a.who}`;
+      case "connector": return `${a.on ? "Gave" : "Removed"} connector access ${a.on ? "to" : "from"} ${a.who}`;
+      case "invite-sent": return `Emailed an invite to ${a.who}`;
+      case "reset-sent": return `Password reset link emailed to ${a.who}`;
+      case "password-set": return `${a.who} set their password`;
+      case "user-added": return `Added ${a.who} (${SHORT[a.group] || "no group"})`;
+      case "user-edited": return `Edited ${a.who}'s details`;
+      case "user-removed": return `Removed ${a.name || a.who}`;
+      case "email-failed": return `Email to ${a.who} failed`;
+      default: return a.kind;
+    }
   };
-  const dashUsers = d?.users.filter((x) => x.dashboard) || [];
-  const otherUsers = d?.users.filter((x) => !x.dashboard) || [];
+  const actor = (a) => (a.by ? a.byName || a.by : a.who);
+  const match = (x) => !q || `${x.name} ${x.email || ""}`.toLowerCase().includes(q.toLowerCase());
+  const groupsOf = d ? [
+    { id: "dash", title: "Dashboard", list: d.users.filter((x) => x.dashboard && match(x)) },
+    { id: "conn", title: "Connector only", list: d.users.filter((x) => !x.dashboard && x.connector && match(x)) },
+    { id: "none", title: "No access", list: d.users.filter((x) => !x.dashboard && !x.connector && match(x)) },
+  ].filter((g) => g.list.length) : [];
 
   const personRow = (x) => (
-    <button key={x.key} type="button" className={`${ui.swRow} ${ui.usPerson} ${pick === x.key ? ui.usOn : ""}`} onClick={() => { setPick(x.key); setNote(""); }} aria-pressed={pick === x.key}>
+    <button key={x.key} type="button" className={`${ui.swRow} ${ui.usPerson} ${pick === x.key ? ui.usOn : ""}`} onClick={() => { setPick(x.key); setNote(null); setEdit(null); }} aria-pressed={pick === x.key}>
       <span className={`${ui.swBadge} ${pick === x.key ? ui.swBadgeTop : ""}`} aria-hidden="true">{initials(x.name)}</span>
-      <span className={ui.swName}>{x.name}<small>{x.group ? SHORT[x.group] : "No group"} · {x.via.length ? "My Sales app" : ago(x.lastSeen)}</small></span>
-      {x.hidden.length > 0 ? <span className={ui.swPct}>{x.hidden.length} off</span> : x.added.length > 0 ? <span className={ui.swPct}>+{x.added.length}</span> : <span />}
+      <span className={ui.swName}>{x.name}<small>{x.group ? SHORT[x.group] : "No group"}{x.connector ? " · Connector" : ""} · {x.lastSeen ? `seen ${ago(x.lastSeen)}` : "not signed in yet"}</small></span>
+      <Status s={x.status} />
     </button>
   );
 
+  const pending = d?.users.filter((x) => x.status === "invited" || x.status === "not-invited") || [];
   return (
     <div className={css.page}>
       <SiteNav current="users" />
       <div className={css.wrap} style={{ marginTop: 14, maxWidth: "none" }}>
-        <div id="main" tabIndex={-1}>
+        <div id="main" tabIndex={-1} className={ui.usTop}>
           <h1 className={st.title}>Users</h1>
+          {d && !adding && <button type="button" className={`${ui.btn} ${ui.btnDark}`} onClick={() => setAdding(true)}><Icon n="plus" size={15} />Add user</button>}
         </div>
         {err && <Card><div className={css.warn}><Icon n="alert" size={16} />{err}</div></Card>}
         {!d && !err && <Skeleton height={320} />}
         {d && (<>
+          {adding && <AddUser groups={d.groups} onCancel={() => setAdding(false)} onDone={async (j) => {
+            setAdding(false); await load(); setPick(j.person);
+            setNote(j.sendError ? { tone: "err", text: `Added, but the invite did not send: ${j.sendError}` } : { tone: "ok", text: j.invited ? "Added and invite emailed" : "Added. Send the invite when ready." });
+          }} />}
+
           <PillTiles columns={4} items={[
-            { label: "Dashboard access", value: String(dashUsers.length) },
-            { label: "My Sales app and connector only", value: String(otherUsers.length), tone: "flat" },
-            { label: "Seen in the last 7 days", value: String(d.users.filter((x) => x.lastSeen && Date.now() - Date.parse(x.lastSeen) < 7 * 864e5).length) },
+            { label: "Dashboard access", value: String(d.users.filter((x) => x.dashboard).length) },
+            { label: "Connector (MCP) access", value: String(d.users.filter((x) => x.connector).length) },
+            { label: "Not signed in yet", value: String(pending.length), tone: pending.length ? "flat" : "up" },
             { label: "Blocked attempts logged", value: String((d.activity || []).filter((a) => a.kind === "blocked").length), tone: "down" },
           ]} />
 
-          <div className={ui.gaugeRow} style={{ gridTemplateColumns: "minmax(260px, 340px) minmax(0, 1fr)", marginBottom: 0 }}>
+          <div className={ui.gaugeRow} style={{ gridTemplateColumns: "minmax(280px, 360px) minmax(0, 1fr)", marginBottom: 0 }}>
             <Card>
-              <CardHead icon="users" title="People" />
-              <div className={ui.usGroupHead}>Dashboard</div>
-              <div className={ui.swList}>{dashUsers.map(personRow)}</div>
-              {otherUsers.length > 0 && (<>
-                <div className={ui.usGroupHead}>My Sales app and connector</div>
-                <div className={ui.swList}>{otherUsers.map(personRow)}</div>
-              </>)}
+              <CardHead icon="users" title="People"><span className={ui.swPct}>{d.users.length}</span></CardHead>
+              <input className={ui.usInput} style={{ marginBottom: 12 }} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name or email" aria-label="Search people" />
+              {groupsOf.map((g) => (
+                <div key={g.id}>
+                  <div className={ui.usGroupHead}>{g.title} · {g.list.length}</div>
+                  <div className={ui.swList}>{g.list.map(personRow)}</div>
+                </div>
+              ))}
+              {!groupsOf.length && <div className={ui.empty}>Nobody matches</div>}
             </Card>
 
             {u && (
               <Card>
-                <CardHead icon="user" title={`${u.name}: what they can see`}><Pill>{u.groupLabel}</Pill></CardHead>
-                <div className={ui.rowMeta} style={{ margin: "-6px 0 14px" }}>
-                  {u.email || "No email on file"}{u.via.length ? ` · ${u.via.join(", ")}` : ""} · last seen {ago(u.lastSeen).toLowerCase()} · {u.signins} sign-ins, {u.views} pages opened
-                </div>
-                {note && <div className={css.warn} style={{ marginBottom: 14 }}><Icon n="alert" size={16} />{note}</div>}
+                <CardHead icon="user" title={u.name}><Status s={u.status} /><Pill>{u.groupLabel}</Pill></CardHead>
+                {edit ? (
+                  <form className={ui.usForm} style={{ marginBottom: 14 }} onSubmit={async (e) => { e.preventDefault(); if (await post("edit", { action: "edit", person: u.key, ...edit }, "Saved")) setEdit(null); }}>
+                    <label className={ui.usField}><span>Name</span><input className={ui.usInput} value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} /></label>
+                    <label className={ui.usField}><span>Work email</span><input className={ui.usInput} type="email" value={edit.email} onChange={(e) => setEdit({ ...edit, email: e.target.value })} /></label>
+                    <div className={ui.usActions}>
+                      <button type="button" className={`${ui.btn} ${ui.btnSmall}`} onClick={() => setEdit(null)}>Cancel</button>
+                      <button type="submit" className={`${ui.btn} ${ui.btnSmall} ${ui.btnDark}`} disabled={busy === "edit"}>Save</button>
+                    </div>
+                  </form>
+                ) : (
+                  <div className={ui.rowMeta} style={{ margin: "-6px 0 14px" }}>
+                    {u.email || "No email on file"} · {SOURCE[u.source]}{u.via ? ` (${u.via})` : ""}
+                  </div>
+                )}
+                {note && <div className={note.tone === "ok" ? ui.usOk : css.warn} style={{ marginBottom: 14 }} role="status"><Icon n={note.tone === "ok" ? "check" : "alert"} size={16} />{note.text}</div>}
 
                 <div className={ui.usMenus} style={{ marginBottom: 14 }}>
                   <div className={ui.usMenu}>
-                    <div className={ui.usLine}>
-                      <span className={ui.usLabel}><Icon n="user" size={14} />Dashboard access</span>
-                      <Switch on={u.dashboard} disabled={busy === "dashboard"} label={`Dashboard access for ${u.name}`} onChange={(on) => save("dashboard", { dashboard: on })} />
-                    </div>
-                    <div className={`${ui.usLine} ${ui.usSub}`}>
-                      <span className={ui.usLabel}>Group</span>
+                    <div className={ui.usLine}><span className={ui.usLabel}><Icon n="grid" size={14} />Dashboard access</span>
+                      <Switch on={u.dashboard} disabled={busy === "dashboard"} label={`Dashboard access for ${u.name}`} onChange={(on) => save("dashboard", { dashboard: on })} /></div>
+                    <div className={`${ui.usLine} ${ui.usSub}`}><span className={ui.usLabel}><Icon n="sparkle" size={14} />Connector (MCP) in Claude or ChatGPT</span>
+                      <Switch on={u.connector} disabled={busy === "connector"} label={`Connector access for ${u.name}`} onChange={(on) => save("connector", { connector: on })} /></div>
+                    <div className={`${ui.usLine} ${ui.usSub}`}><span className={ui.usLabel}>Group</span>
                       <div className={ui.seg} role="group" aria-label={`Group for ${u.name}`}>
                         {d.groups.map((g) => (
                           <button key={g.id} type="button" disabled={busy === "group"} className={u.group === g.id ? ui.segOn : ""} aria-pressed={u.group === g.id} title={g.label}
                             onClick={() => u.group !== g.id && save("group", { group: g.id })}>{SHORT[g.id] || g.label}</button>
                         ))}
-                      </div>
+                      </div></div>
+                  </div>
+                  <div className={ui.usMenu}>
+                    <div className={ui.usLine}><span className={ui.usLabel}><Icon n="user" size={14} />Sign-in</span><Status s={u.status} /></div>
+                    <div className={`${ui.usLine} ${ui.usSub}`}><span className={ui.usLabel}>Own password</span><span className={ui.rowMeta}>{u.passwordSet ? `Set ${when(u.passwordSet)}` : "Not set yet"}</span></div>
+                    <div className={`${ui.usLine} ${ui.usSub}`}><span className={ui.usLabel}>Invite</span><span className={ui.rowMeta}>{u.invitedAt ? `Sent ${ago(u.invitedAt)}${u.invites > 1 ? ` (${u.invites} times)` : ""}` : "Not sent"}</span></div>
+                    <div className={`${ui.usLine} ${ui.usSub}`}><span className={ui.usLabel}>Last sign-in</span><span className={ui.rowMeta}>{u.lastSignin ? `${when(u.lastSignin)} · ${u.signins} in the log` : "Never"}</span></div>
+                    <div className={ui.usActions} style={{ padding: "10px 0 8px" }}>
+                      <button type="button" className={`${ui.btn} ${ui.btnSmall}`} disabled={busy === "preview" || (!u.dashboard && !u.connector)} onClick={showPreview}><Icon n="eye" size={14} />Preview email</button>
+                      <button type="button" className={`${ui.btn} ${ui.btnSmall} ${ui.btnDark}`} disabled={busy === "invite" || !u.email || (!u.dashboard && !u.connector)} onClick={sendInvite}>
+                        <Icon n="mail" size={14} />{busy === "invite" ? "Sending..." : u.passwordSet || u.lastSignin ? "Send password reset and setup" : u.invitedAt ? "Resend invite" : "Send invite"}</button>
                     </div>
                   </div>
                 </div>
 
+                <div className={ui.usGroupHead}>Menus and cards</div>
                 <div className={ui.usMenus} style={{ opacity: u.dashboard ? 1 : 0.55 }}>
                   {d.lockable.map((m) => {
-                    const st8 = u.menus.find((x) => x.section === m.section) || {};
-                    const menuOn = Boolean(st8.on);
+                    const s8 = u.menus.find((x) => x.section === m.section) || {};
+                    const menuOn = Boolean(s8.on);
                     return (
                       <div key={m.section} className={ui.usMenu}>
                         <div className={ui.usLine}>
-                          <span className={ui.usLabel}><Icon n="grid" size={14} />{m.label}{menuOn && !st8.inGroup && <em className={ui.usAdd}>Added</em>}</span>
+                          <span className={ui.usLabel}><Icon n="grid" size={14} />{m.label}{menuOn && !s8.inGroup && <em className={ui.usAdd}>Added</em>}</span>
                           <Switch on={menuOn} disabled={busy === m.section} label={`${m.label} for ${u.name}`} onChange={(on) => save(m.section, { id: m.section, on })} />
                         </div>
                         {m.cards.map((c) => {
@@ -142,6 +258,13 @@ export default function Users() {
                     );
                   })}
                 </div>
+
+                {u.source === "added" && !edit && (
+                  <div className={ui.usActions} style={{ marginTop: 14 }}>
+                    <button type="button" className={`${ui.btn} ${ui.btnSmall}`} onClick={() => setEdit({ name: u.name, email: u.email || "" })}><Icon n="edit" size={14} />Edit details</button>
+                    <button type="button" className={`${ui.btn} ${ui.btnSmall} ${ui.usDanger}`} disabled={busy === "remove"} onClick={remove}><Icon n="trash" size={14} />Remove user</button>
+                  </div>
+                )}
               </Card>
             )}
           </div>
@@ -161,8 +284,8 @@ export default function Users() {
                     {log.slice(0, 200).map((a, i) => (
                       <tr key={`${a.t}-${i}`}>
                         <td style={{ whiteSpace: "nowrap" }}>{when(a.t)}</td>
-                        <td>{a.by ? a.byName || a.by : a.who}</td>
-                        <td>{describe(a)}{(a.kind === "blocked" || a.kind === "signin-failed") && <> <span className={`${ui.ptDown}`} style={{ fontSize: 11, padding: "1px 7px", borderRadius: 999, marginLeft: 6 }}>{a.kind === "blocked" ? "Blocked" : "Failed"}</span></>}</td>
+                        <td>{actor(a)}</td>
+                        <td>{describe(a)}{["blocked", "signin-failed", "email-failed"].includes(a.kind) && <span className={`${ui.usSt} ${ui.usStBad}`} style={{ marginLeft: 8 }}>{a.kind === "blocked" ? "Blocked" : "Failed"}</span>}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -172,6 +295,18 @@ export default function Users() {
           </Card>
         </>)}
       </div>
+
+      {preview && (
+        <div className={ui.usModal} role="dialog" aria-modal="true" aria-label="Email preview" onClick={() => setPreview(null)}>
+          <div className={ui.usModalBox} onClick={(e) => e.stopPropagation()}>
+            <div className={ui.usLine} style={{ padding: "0 0 12px" }}>
+              <span className={ui.usLabel}><Icon n="mail" size={15} /><b>{preview.subject}</b></span>
+              <button type="button" className={`${ui.btn} ${ui.btnSmall}`} onClick={() => setPreview(null)}><Icon n="close" size={14} />Close</button>
+            </div>
+            <iframe title="Email preview" sandbox="" srcDoc={preview.html} className={ui.usFrame} />
+          </div>
+        </div>
+      )}
     </div>
   );
 }
