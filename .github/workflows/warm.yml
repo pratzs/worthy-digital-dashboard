@@ -1,7 +1,7 @@
 name: Keep dashboard figures warm
 on:
   schedule:
-    - cron: '17 * * * *'   # hourly backup; the Dutch Rusk Catalog Manager on Render calls /api/cron/warm every 5 minutes (26 Nov 2026)
+    - cron: '17 18,23 * * *'   # about 7:00 and 12:00 in New Zealand. The 5-minute warm from Render is off (DASHBOARD_WARM=off) since Vercel paused the dashboard for CPU, 30 Nov 2026
   workflow_dispatch:
 
 # One warm-up at a time. If a run is still going when the next one is due, the next waits

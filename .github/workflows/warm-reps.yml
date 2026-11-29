@@ -1,9 +1,9 @@
 name: Keep rep figures warm
 on:
   schedule:
-    # Every 20 minutes from 04:00 to 20:00 New Zealand time, every day (UTC hours 15 to 23 and 0 to 8 cover both
-    # summer and winter time), so a rep's first question of the day is quick.
-    - cron: '*/20 15-23,0-8 * * *'
+    # Twice a day, about 7:00 and 12:00 New Zealand time (30 Nov 2026: every 20 minutes ran the Vercel Hobby plan past
+    # its 4 hours of active CPU a month and Vercel paused the dashboard).
+    - cron: '0 18,23 * * *'
   workflow_dispatch:
 
 # One warm-up at a time, so it never piles more work onto Odoo or Ostendo.
