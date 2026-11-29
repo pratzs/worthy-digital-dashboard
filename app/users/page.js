@@ -524,7 +524,7 @@ export default function Users() {
                 </div>
 
                 <div className={ui.usGroupHead}>Menus and cards</div>
-                <div className={ui.usMenus} style={{ opacity: u.dashboard ? 1 : 0.55 }}>
+                <div className={ui.usMasonry} style={{ opacity: u.dashboard ? 1 : 0.55 }}>
                   {d.lockable.map((m) => {
                     const s8 = u.menus.find((x) => x.section === m.section) || {};
                     const menuOn = Boolean(s8.on);

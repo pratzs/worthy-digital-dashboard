@@ -667,6 +667,9 @@ div + div > .usGroupHead { margin-top: 14px; }
 .usCo { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 4px; border-radius: var(--pill-radius); background: #fff; border: 1px solid var(--line); font-size: 13px; color: var(--ink); white-space: nowrap; box-shadow: inset 3px 0 0 var(--co, transparent); }
 .usCo img { width: 18px; height: 18px; border-radius: 999px; object-fit: contain; background: #fff; }
 .usMute { color: var(--mute); }
+/* Menus and cards on a person: cards of different heights flow into columns, so a tall one never leaves a hole beside it */
+.usMasonry { columns: 300px; column-gap: 10px; }
+.usMasonry > .usMenu { break-inside: avoid; margin: 0 0 10px; display: inline-block; width: 100%; box-sizing: border-box; }
 .usRead { display: inline-flex; align-items: center; gap: 10px; font-size: 13px; color: var(--mute); }
 td .usSt + .usSt { margin-left: 6px; }
 .usHint { display: block; font-size: 11.5px; color: var(--mute); font-weight: 400; }
