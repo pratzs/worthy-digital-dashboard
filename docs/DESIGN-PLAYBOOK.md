@@ -59,6 +59,9 @@ What the look is (from Pratham's concept):
 - The year by month (`app/design/GroupCompare.js`, Overview): the PICKED company only, this year against last year; the card takes the company's colour; averages panel with change on last year; this year's bar highlighted with its value, last year's grey, hover any bar; Sales, Margin (management), Orders. It replaced the duplicate Sales by month + Margin by month pair.
 - A reference design (Dribbble, a concept image) is INSPIRATION, not a spec: keep its look and interaction, but apply every rule here first. Above all, each company shows only its own data: never put another company's figures on a company's page (sister company sales is the one labelled exception) (Pratham, 30 Nov 2026).
 - The Command Center uses the shared BarList, Ring and MonthBars from app/design/ui.js, never its own copies.
+- Anything that moves a figure up or down (kinds of sale, customers, reps) uses `PullBars` (app/design/ui.js): row pills with a bar from a centre line, red pulling down, green lifting, the effect as a pill, click for the figures. Margin page: What moves the margin, Customers who move the margin most.
+- A section's own headline figures inside a card are `miniTiles` / `miniTile`, the lead one in the accent (`miniTileLead`).
+- Every ranked list is `BarList` with the List / Chart switch by default; Sales vs Target rows use the same row-pill look (green on pace, red behind).
 
 Reusable for any dashboard: `~/.claude/skills/dashboard-design-system/SKILL.md`.
 
