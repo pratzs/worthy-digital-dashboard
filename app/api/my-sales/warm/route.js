@@ -11,7 +11,7 @@ export const dynamic = 'force-dynamic';
 export const maxDuration = 120;
 
 export async function POST(request) {
-  const lead = repFromSession(request);
+  const lead = await repFromSession(request);
   if (!lead) return NextResponse.json({ error: 'not signed in' }, { status: 401, headers: { 'Cache-Control': 'no-store' } });
   const started = Date.now();
   const names = ['my_sales', 'my_customers', 'my_best_sellers', 'my_cross_sell', 'my_debtors'];

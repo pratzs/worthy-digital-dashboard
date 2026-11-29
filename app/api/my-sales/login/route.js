@@ -3,7 +3,9 @@
  * sets a 12 hour cookie naming that one rep. Wrong codes wait 1.5 seconds.
  */
 import { NextResponse } from 'next/server';
-import { repForCode } from '@/lib/repAccess';
+import { repForCode, loadTeams, principalByKey, currentVer } from '@/lib/repAccess';
+import { findByEmail } from '@/lib/directory';
+import { credentialOf, passwordOk, setPassword } from '@/lib/credentials';
 import { issueSession } from '@/lib/repOauth';
 import { REP_COOKIE, cookieOptions } from '@/lib/repSession';
 import { logSignin, signinBlocked, noteSigninFail } from '@/lib/repStore';
@@ -14,8 +16,15 @@ export const dynamic = 'force-dynamic';
 export async function POST(request) {
   let code = '', email = '';
   try { const b = await request.json(); code = String(b?.code || ''); email = String(b?.email || ''); } catch { /* handled below */ }
+  await loadTeams();
   let hit = null;
   try { hit = repForCode(code, email); } catch { hit = null; }
+  // Or their own password (set from the Users page invite, or their access code kept as it), 30 Nov 2026
+  if (!hit) {
+    const u = await findByEmail(email);
+    if (u?.rep && currentVer(u.key) > 0 && (await credentialOf(u.key)) && (await passwordOk(u.key, null, code))) hit = { rep: principalByKey(u.key), ver: currentVer(u.key) };
+  }
+  if (hit && !(await credentialOf(hit.rep.key))) await setPassword(hit.rep.key, code, 'kept');
   const ua = request.headers.get('user-agent') || '';
   if (await signinBlocked(email)) {
     await new Promise((r) => setTimeout(r, 1500));
@@ -30,6 +39,9 @@ export async function POST(request) {
     return NextResponse.json({ error: 'That email or password is not recognised. Check them and try again.' }, { status: 401, headers: { 'Cache-Control': 'no-store' } });
   }
   // The Marketing login is for the Claude connector only: the chat page is built and budgeted for team leads.
+  if (hit.rep.app === false) {
+    return NextResponse.json({ error: 'The My Sales app is switched off for you. Ask management if you should have it.' }, { status: 403, headers: { 'Cache-Control': 'no-store' } });
+  }
   if (hit.rep.role === 'marketing') {
     await logSignin({ t: new Date().toISOString(), rep: hit.rep.key, email, how: 'page', ok: false, ...clientInfo(request), ua: `${ua} [marketing: connector only]` }).catch(() => {});
     return NextResponse.json({ error: 'This login is for the Claude connector, not this page. Add the Worthy connector in Claude and sign in there.' }, { status: 403, headers: { 'Cache-Control': 'no-store' } });

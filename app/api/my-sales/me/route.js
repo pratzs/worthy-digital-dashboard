@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic';
 
 /** Who is signed in on this browser, or 401. Used by the page on load. */
 export async function GET(request) {
-  const lead = repFromSession(request);
+  const lead = await repFromSession(request);
   if (!lead) return NextResponse.json({ error: 'not signed in' }, { status: 401, headers: { 'Cache-Control': 'no-store' } });
   const quota = await quotaNow(lead.key, nzToday()).catch(() => null);   // how many questions are left today
   const first = lead.members[0]?.label.split(' ')[0] || 'my team';

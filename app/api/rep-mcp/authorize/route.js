@@ -5,7 +5,7 @@
  */
 import { NextResponse } from 'next/server';
 import { clientRedirectUris, issueCode, redirectAllowed } from '@/lib/repOauth';
-import { repForCode, principalByKey, currentVer } from '@/lib/repAccess';
+import { repForCode, principalByKey, currentVer, loadTeams } from '@/lib/repAccess';
 import { findByEmail, repConnectorOn } from '@/lib/directory';
 import { credentialOf, passwordOk, setPassword } from '@/lib/credentials';
 import { logSignin, signinBlocked, noteSigninFail } from '@/lib/repStore';
@@ -75,6 +75,7 @@ export async function POST(request) {
   const email = String(form.get('email') || '');
   /* Their access code, or (30 Nov 2026) the personal password they set from the Users page invite. Refused when the
      Users page has switched their connector off. */
+  await loadTeams();
   let hit = repForCode(form.get('access_code'), email);
   if (!hit) {
     const u = await findByEmail(email);

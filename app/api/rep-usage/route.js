@@ -4,7 +4,7 @@
  * (management only, see lib/auth.js), never reachable by a rep.
  */
 import { NextResponse } from 'next/server';
-import { activePrincipals, emailOnFile } from '@/lib/repAccess';
+import { activePrincipals, emailOnFile, loadTeams } from '@/lib/repAccess';
 import { dailyCount, dailyLimit, recentUsage, recentFeedback, recentSignins, repStats, storeConnected, monthTokens, quotaNow, CYCLE_DAYS } from '@/lib/repStore';
 import { peopleWho } from '@/lib/people';
 import { ROLES } from '@/lib/auth';
@@ -16,6 +16,7 @@ export const dynamic = 'force-dynamic';
 const addDays = (iso, n) => new Date(new Date(`${iso}T00:00:00Z`).getTime() + n * 86400000).toISOString().slice(0, 10);
 
 export async function GET() {
+  await loadTeams();
   const today = nzToday();
   const days = Array.from({ length: 7 }, (_, i) => addDays(today, -i));
   // Everyone whose questions run on Worthy's AI key: team leads on the My Account page (the marketing role only uses its

@@ -3,6 +3,9 @@ import { ROLES, groupDef, allGroups, USER_ADMIN_GROUPS } from '@/lib/auth';
 import { LOCKABLE, LOCK_IDS, GRANTABLE, accessFor, setAccess, clearAccess, logActivity, recentActivity, labelOf, customGroups, saveCustomGroups, seenAll } from '@/lib/access';
 import { recentUsage, recentSignins } from '@/lib/repStore';
 import { aiScopeFor, AI_AREAS, AI_AREA_IDS } from '@/lib/aiScope';
+import { repAreasFor, REP_AREA_IDS } from '@/lib/repScope';
+import { loadTeams, saveTeams, leadDefs, allReps, REPS, emailOnFile } from '@/lib/repAccess';
+import { allLimits, setLimitFor, dailyLimit } from '@/lib/repStore';
 import { directory, findByKey, findByEmail, effective, addedUsers, saveAddedUsers, newKey } from '@/lib/directory';
 import { credentialOf, clearPassword, issueLink, sendInviteEmail, adoptShared } from '@/lib/credentials';
 
@@ -19,6 +22,8 @@ export const dynamic = 'force-dynamic';
      { action: 'remove', person }                  people added here only
      { action: 'invite', person } | { action: 'preview', person } */
 const isMgmt = (request) => request.headers.get('x-worthy-role') === 'mgmt';
+let teamsCache = null;
+const teams = () => teamsCache;
 const bad = (error, status = 400) => NextResponse.json({ error }, { status });
 const EMAIL = /^[^\s@<>]+@[^\s@<>]+\.[a-z]{2,}$/i;
 const MENU_IDS = new Set(LOCKABLE.map((m) => m.section));
@@ -42,7 +47,7 @@ async function history() {
 
 export async function GET(request) {
   if (!isMgmt(request)) return bad('Management only', 403);
-  const [activity, people, hist, groups] = await Promise.all([recentActivity(2000), directory(), history(), allGroups()]);
+  const [activity, people, hist, groups, limits] = await Promise.all([recentActivity(2000), directory(), history(), allGroups(), allLimits()]);
   const users = await Promise.all(people.map(async (u) => {
     const a = await accessFor(u.key, { fresh: true });
     const eff = await effective(u, a);
@@ -53,13 +58,14 @@ export async function GET(request) {
     const inGroup = new Set(eff.sections);
     const mine = activity.filter((x) => x.person === u.key);
     const scope = await aiScopeFor(u.key).catch(() => null);
+    const repAi = u.rep ? await repAreasFor(u.key, u.role) : [];
     const seen = hist[u.key] || {};
     const lastSeen = [seen.dash, seen.connector, seen.app].filter(Boolean).sort().pop() || null;
     const status = !(dashboard || connector) ? 'off' : cred || lastSeen ? 'active' : a.invitedAt ? 'invited' : u.source === 'rep' && connector ? 'active' : 'not-invited';
     return {
       ...u, group, groupLabel: eff.groupLabel || 'No group', base: eff.base, dashboard, connector, hidden: a.hide, added: a.show,
       passwordSet: cred?.set || null, passwordHow: cred?.how || null, invitedAt: a.invitedAt || null, invites: a.invites || 0, status,
-      ai: scope?.areas || [], chat: Boolean(scope?.chat),
+      ai: scope?.areas || [], repAi, chat: Boolean(scope?.chat), qlimit: limits[u.key] || null, app: u.rep ? u.app !== false : null,
       lastSeen, lastDash: seen.dash || null, lastConnector: seen.connector || null, lastApp: seen.app || null,
       menus: LOCKABLE.map((m) => ({ section: m.section, inGroup: inGroup.has(m.section), on: (inGroup.has(m.section) || a.show.includes(m.section)) && !a.hide.includes(m.section) })),
       signins: mine.filter((x) => x.kind === 'signin' || x.kind === 'connector-signin').length, views: mine.filter((x) => x.kind === 'view').length,
@@ -69,7 +75,9 @@ export async function GET(request) {
   const gl = new Map(groups.map((g) => [g.id, g.label]));
   const named = activity.slice(0, 500).map((x) => ({ ...x, who: x.person ? names.get(x.person) || x.person : x.email || 'Unknown', byName: x.by ? names.get(x.by) || x.by : undefined, what: x.id ? labelOf(x.id) : undefined, groupLabel: x.group ? gl.get(x.group) || x.label || x.group : undefined }));
   const members = (id) => users.filter((x) => x.group === id).length;
-  return NextResponse.json({ users, groups: groups.map((g) => ({ ...g, members: members(g.id) })), bases: Object.entries(ROLES).map(([id, r]) => ({ id, label: r.label })), aiAreas: AI_AREAS.map(({ id, label, raw }) => ({ id, label, raw: Boolean(raw) })), lockable: LOCKABLE, activity: named });
+  return NextResponse.json({ users, groups: groups.map((g) => ({ ...g, members: members(g.id) })), bases: Object.entries(ROLES).map(([id, r]) => ({ id, label: r.label })), aiAreas: AI_AREAS.map(({ id, label, raw }) => ({ id, label, raw: Boolean(raw) })), lockable: LOCKABLE, defaultLimit: dailyLimit(),
+    teams: { leads: leadDefs().map((d) => ({ key: d.key, label: d.label, email: emailOnFile(d.key), role: d.role || 'lead', teamName: d.teamName, self: d.self || null, members: d.members || [], enabled: d.enabled !== false, app: d.app !== false })),
+      reps: allReps().map((r) => ({ key: r.key, label: r.label, system: r.system, codes: r.codes || [], added: !REPS.some((x) => x.key === r.key) })) }, activity: named });
 }
 
 /* The menus a person will see, by name, for the invite email */
@@ -86,7 +94,7 @@ async function invite(u, by, { dryRun = false } = {}) {
   if (dashboard && !group) throw new Error('Choose a group first');
   const inviter = (await findByKey(by))?.name || '';
   const setLink = dryRun ? 'https://worthy-digital-dashboard.vercel.app/welcome?t=preview-only-link' : await issueLink(u.key, 'invite');
-  const r = await sendInviteEmail({ to: u.email, name: u.name, inviter, kind: 'invite', setLink, dashboard: dashboard ? { group, label: groupLabel, menus: menusOf(u.key, sc), chat: Boolean(sc?.chat) } : null, areas: (sc?.areas || []).filter((x) => x.on).map((x) => x.label.replace(/ \(can read anything\)/, '')), connector: connector ? { rep: u.rep } : null, dryRun });
+  const r = await sendInviteEmail({ to: u.email, name: u.name, inviter, kind: 'invite', setLink, dashboard: dashboard ? { group, label: groupLabel, menus: menusOf(u.key, sc), chat: Boolean(sc?.chat) } : null, areas: (sc?.areas || []).filter((x) => x.on).map((x) => x.label.replace(/ \(can read anything\)/, '')), connector: connector ? { rep: u.rep, app: Boolean(u.rep && u.role !== 'marketing' && u.app !== false) } : null, dryRun });
   if (!dryRun) {
     const a = await accessFor(u.key, { fresh: true });
     await setAccess(u.key, { ...a, invitedAt: new Date().toISOString(), invites: (a.invites || 0) + 1 });
@@ -118,6 +126,81 @@ export async function POST(request) {
     let sent = null, sendError = null;
     if (body.invite) { try { sent = await invite(await findByKey(key), by); } catch (e) { sendError = String(e.message || e); } }
     return NextResponse.json({ ok: true, person: key, invited: Boolean(sent), sendError });
+  }
+
+  if (body.action === 'lead-save') {
+    teamsCache = await loadTeams({ fresh: true });
+    const leads = leadDefs();
+    const label = String(body.label || '').trim().slice(0, 60);
+    const email = String(body.email || '').trim().toLowerCase();
+    const role = body.role === 'marketing' ? 'marketing' : 'lead';
+    const teamName = String(body.teamName || (role === 'marketing' ? 'Marketing' : '')).trim().slice(0, 40);
+    const repKeys = new Set(allReps().map((r) => r.key));
+    const self = role === 'lead' && repKeys.has(String(body.self || '')) ? String(body.self) : null;
+    const members = role === 'lead' ? [...new Set((body.members || []).map(String))].filter((k) => repKeys.has(k) && k !== self) : [];
+    if (!label) return bad('Enter their name');
+    if (!EMAIL.test(email)) return bad('Enter a valid email');
+    if (role === 'lead' && !teamName) return bad('Name the team');
+    if (role === 'lead' && !self && !members.length) return bad('Pick at least one salesperson for the team');
+    const other = await findByEmail(email);
+    if (other && other.key !== body.key) return bad('Someone else already has that email');
+    let key = body.key;
+    if (key) {
+      if (!leads.some((d) => d.key === key)) return bad('Unknown lead');
+      await saveTeams({ leads: leads.map((d) => (d.key === key ? { ...d, label, email, role, teamName, self, members, enabled: body.enabled !== false, app: body.app !== false } : d)), reps: teams().reps });
+    } else {
+      key = await newKey(label, email);
+      await saveTeams({ leads: [...leads, { key, label, email, role, teamName, self, members, enabled: body.enabled !== false, app: body.app !== false, ver: 1, created: new Date().toISOString(), by }], reps: teams().reps });
+    }
+    const a = await accessFor(key, { fresh: true });
+    await setAccess(key, { ...a, name: label, email });
+    await logActivity({ kind: 'lead-saved', by, person: key, label, teamName });
+    return NextResponse.json({ ok: true, key });
+  }
+  if (body.action === 'lead-remove' || body.action === 'lead-signout') {
+    teamsCache = await loadTeams({ fresh: true });
+    const leads = leadDefs();
+    const d = leads.find((x) => x.key === body.key);
+    if (!d) return bad('Unknown lead');
+    if (body.action === 'lead-signout') {
+      await saveTeams({ leads: leads.map((x) => (x.key === d.key ? { ...x, bump: (Number(x.bump) || 0) + 1 } : x)), reps: teams().reps });
+      await logActivity({ kind: 'lead-signout', by, person: d.key });
+      return NextResponse.json({ ok: true });
+    }
+    await saveTeams({ leads: leads.filter((x) => x.key !== d.key), reps: teams().reps });
+    await clearPassword(d.key);
+    await logActivity({ kind: 'lead-removed', by, person: d.key, label: d.label });
+    return NextResponse.json({ ok: true });
+  }
+  if (body.action === 'rep-save' || body.action === 'rep-remove') {
+    teamsCache = await loadTeams({ fresh: true });
+    const extra = teams().reps;
+    if (body.action === 'rep-remove') {
+      if (!extra.some((r) => r.key === body.key)) return bad('Salespeople set up in code can only be taken off teams, not removed');
+      if (leadDefs().some((d) => d.self === body.key || (d.members || []).includes(body.key))) return bad('Take them off every team first');
+      await saveTeams({ leads: leadDefs(), reps: extra.filter((r) => r.key !== body.key) });
+      await logActivity({ kind: 'rep-removed', by, key: body.key });
+      return NextResponse.json({ ok: true });
+    }
+    const label = String(body.label || '').trim().slice(0, 60);
+    const system = body.system === 'south' ? 'south' : 'north';
+    const codes = system === 'south' ? String(body.codes || '').split(/[\s,]+/).map((x) => x.trim()).filter((x) => /^[\w-]{1,10}$/.test(x)) : [];
+    if (!label) return bad(system === 'north' ? 'Enter their name exactly as it is in Odoo' : 'Enter their name');
+    if (system === 'south' && !codes.length) return bad('Enter their Ostendo rep code');
+    if (allReps().some((r) => r.label.toLowerCase() === label.toLowerCase() && r.key !== body.key)) return bad('That salesperson is already listed');
+    if (body.key) {
+      if (!extra.some((r) => r.key === body.key)) return bad('Salespeople set up in code cannot be changed here');
+      await saveTeams({ leads: leadDefs(), reps: extra.map((r) => (r.key === body.key ? { ...r, label, system, codes } : r)) });
+    } else {
+      const base = label.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 18) || 'rep';
+      let key = base, n = 2;
+      const taken = new Set([...allReps().map((r) => r.key), ...(await directory()).map((u) => u.key)]);
+      while (taken.has(key)) key = `${base}${n++}`;
+      await saveTeams({ leads: leadDefs(), reps: [...extra, { key, label, system, codes, created: new Date().toISOString(), by }] });
+      body.key = key;
+    }
+    await logActivity({ kind: 'rep-saved', by, key: body.key, label });
+    return NextResponse.json({ ok: true, key: body.key });
   }
 
   if (body.action === 'group-save') {
@@ -215,6 +298,16 @@ export async function POST(request) {
     if (on && !u.email) return bad('No email on file for them, so they could not sign in');
     if (on && u.rep && !u.codeConnector) return bad('Their connector access code is not set up yet; ask for it to be issued');
     next.connector = on; what = { kind: 'connector', on };
+  } else if ('qlimit' in body) {
+    const n = body.qlimit == null || body.qlimit === '' ? null : Math.round(Number(body.qlimit));
+    if (n != null && !(n >= 1 && n <= 1000)) return bad('Questions a day: 1 to 1000');
+    await setLimitFor(u.key, n);
+    await logActivity({ kind: 'qlimit', by, person: u.key, n });
+    return NextResponse.json({ ok: true });
+  } else if (body.ai && REP_AREA_IDS.has(String(body.ai.area || ''))) {
+    if (!u.rep) return bad('That switch is for My Sales app users');
+    next.ai = { ...(a.ai || {}), [String(body.ai.area)]: body.ai.on === true };
+    what = { kind: 'ai', area: String(body.ai.area), on: body.ai.on === true };
   } else if (body.ai) {
     const area = String(body.ai.area || '');
     const on = body.ai.on === true;

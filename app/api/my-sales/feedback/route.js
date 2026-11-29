@@ -9,7 +9,7 @@ import { logFeedback } from '@/lib/repStore';
 export const dynamic = 'force-dynamic';
 
 export async function POST(request) {
-  const rep = repFromSession(request);
+  const rep = await repFromSession(request);
   if (!rep) return NextResponse.json({ error: 'Please sign in again.' }, { status: 401, headers: { 'Cache-Control': 'no-store' } });
   let body;
   try { body = await request.json(); } catch { return NextResponse.json({ error: 'Invalid request.' }, { status: 400 }); }

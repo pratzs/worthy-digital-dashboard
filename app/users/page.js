@@ -75,6 +75,123 @@ function AddUser({ groups, onDone, onCancel }) {
   );
 }
 
+/* Sales teams: team leads (My Sales app and their connector), marketing users, the salespeople on each team, and
+   salespeople added here (North: their name exactly as in Odoo; South: their Ostendo rep code). */
+function Teams({ d, reload, onPick }) {
+  const T = d.teams;
+  const [form, setForm] = useState(null);
+  const [rform, setRform] = useState(null);
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  const send = async (body) => {
+    setBusy(true); setErr("");
+    const r = await fetch("/api/users", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
+    const j = await r?.json().catch(() => ({}));
+    setBusy(false);
+    if (!r?.ok) { setErr(j?.error || "That did not save"); return null; }
+    await reload(); return j;
+  };
+  const repName = (k) => T.reps.find((r) => r.key === k)?.label || k;
+  const sys = (r) => (r.system === "south" ? "South" : "North");
+  const toggleMember = (k) => setForm((f) => ({ ...f, members: f.members.includes(k) ? f.members.filter((x) => x !== k) : [...f.members, k] }));
+  return (
+    <Card style={{ marginBottom: 14 }}>
+      <CardHead icon="trending" title="Sales teams">
+        {!form && !rform && (<>
+          <button type="button" className={`${ui.btn} ${ui.btnSmall}`} onClick={() => { setErr(""); setRform({ label: "", system: "north", codes: "" }); }}><Icon n="plus" size={14} />Salesperson</button>
+          <button type="button" className={`${ui.btn} ${ui.btnSmall} ${ui.btnDark}`} onClick={() => { setErr(""); setForm({ label: "", email: "", role: "lead", teamName: "", self: "", members: [], enabled: true, app: true, invite: true }); }}><Icon n="plus" size={14} />New lead</button>
+        </>)}
+      </CardHead>
+      {form ? (
+        <form className={ui.usForm} onSubmit={async (e) => {
+          e.preventDefault();
+          const j = await send({ action: "lead-save", ...form });
+          if (j) {
+            if (!form.key && form.invite) await send({ action: "invite", person: j.key });
+            setForm(null); onPick(j.key);
+          }
+        }}>
+          <label className={ui.usField}><span>Name</span><input className={ui.usInput} value={form.label} onChange={(e) => setForm({ ...form, label: e.target.value })} placeholder="Full name" autoFocus /></label>
+          <label className={ui.usField}><span>Work email</span><input className={ui.usInput} type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="name@worthy.nz" /></label>
+          <div className={ui.usField}><span>Role</span>
+            <div className={ui.seg} role="group" aria-label="Role" style={{ width: "fit-content" }}>
+              <button type="button" className={form.role === "lead" ? ui.segOn : ""} aria-pressed={form.role === "lead"} onClick={() => setForm({ ...form, role: "lead" })}>Team lead</button>
+              <button type="button" className={form.role === "marketing" ? ui.segOn : ""} aria-pressed={form.role === "marketing"} onClick={() => setForm({ ...form, role: "marketing" })}>Marketing</button>
+            </div>
+          </div>
+          {form.role === "lead" && (<>
+            <label className={ui.usField}><span>Team name</span><input className={ui.usInput} value={form.teamName} onChange={(e) => setForm({ ...form, teamName: e.target.value })} placeholder="e.g. Team 3" /></label>
+            <label className={ui.usField}><span>Their own sales (if they sell)</span>
+              <select className={ui.usInput} value={form.self || ""} onChange={(e) => setForm({ ...form, self: e.target.value, members: form.members.filter((x) => x !== e.target.value) })}>
+                <option value="">They do not sell</option>
+                {T.reps.map((r) => <option key={r.key} value={r.key}>{r.label} ({sys(r)})</option>)}
+              </select></label>
+            <div className={ui.usField} style={{ gridColumn: "1 / -1" }}><span>Their team</span>
+              <div className={ui.usPicks}>
+                {T.reps.filter((r) => r.key !== form.self).map((r) => (
+                  <span key={r.key} className={ui.usLabel}><Switch on={form.members.includes(r.key)} onChange={() => toggleMember(r.key)} label={r.label} />{r.label} <small className={ui.usHint} style={{ display: "inline" }}>{sys(r)}</small></span>
+                ))}
+              </div>
+            </div>
+          </>)}
+          <div className={ui.usChecks}>
+            <span className={ui.usLabel}>Can sign in <Switch on={form.enabled} onChange={(on) => setForm({ ...form, enabled: on })} label="Can sign in" /></span>
+            {form.role === "lead" && <span className={ui.usLabel}>My Sales app <Switch on={form.app} onChange={(on) => setForm({ ...form, app: on })} label="My Sales app" /></span>}
+            {!form.key && <span className={ui.usLabel}>Email the invite now <Switch on={form.invite} onChange={(on) => setForm({ ...form, invite: on })} label="Email the invite now" /></span>}
+          </div>
+          {err && <div className={css.warn} style={{ gridColumn: "1 / -1" }}><Icon n="alert" size={16} />{err}</div>}
+          <div className={ui.usActions}>
+            {form.key && <button type="button" className={`${ui.btn} ${ui.btnSmall} ${ui.usDanger}`} disabled={busy} onClick={async () => { if (window.confirm(`Remove ${form.label}? They can no longer sign in to the connector or My Sales app. This cannot be undone.`) && await send({ action: "lead-remove", key: form.key })) setForm(null); }}><Icon n="trash" size={14} />Remove</button>}
+            <button type="button" className={`${ui.btn} ${ui.btnSmall}`} onClick={() => setForm(null)}>Cancel</button>
+            <button type="submit" className={`${ui.btn} ${ui.btnSmall} ${ui.btnDark}`} disabled={busy || !form.label.trim() || !form.email.trim()}>{busy ? "Saving..." : form.key ? "Save" : form.invite ? "Create and send invite" : "Create"}</button>
+          </div>
+        </form>
+      ) : rform ? (
+        <form className={ui.usForm} onSubmit={async (e) => { e.preventDefault(); if (await send({ action: "rep-save", ...rform })) setRform(null); }}>
+          <div className={ui.usField}><span>Sells in</span>
+            <div className={ui.seg} role="group" aria-label="Sells in" style={{ width: "fit-content" }}>
+              <button type="button" className={rform.system === "north" ? ui.segOn : ""} aria-pressed={rform.system === "north"} onClick={() => setRform({ ...rform, system: "north" })}>North (Odoo)</button>
+              <button type="button" className={rform.system === "south" ? ui.segOn : ""} aria-pressed={rform.system === "south"} onClick={() => setRform({ ...rform, system: "south" })}>South (Ostendo)</button>
+            </div>
+          </div>
+          <label className={ui.usField}><span>{rform.system === "north" ? "Name, exactly as in Odoo" : "Name"}</span><input className={ui.usInput} value={rform.label} onChange={(e) => setRform({ ...rform, label: e.target.value })} autoFocus /></label>
+          {rform.system === "south" && <label className={ui.usField}><span>Ostendo rep code(s)</span><input className={ui.usInput} value={rform.codes} onChange={(e) => setRform({ ...rform, codes: e.target.value })} placeholder="e.g. 480" /></label>}
+          {err && <div className={css.warn} style={{ gridColumn: "1 / -1" }}><Icon n="alert" size={16} />{err}</div>}
+          <div className={ui.usActions}>
+            {rform.key && <button type="button" className={`${ui.btn} ${ui.btnSmall} ${ui.usDanger}`} disabled={busy} onClick={async () => { if (window.confirm(`Remove ${rform.label}?`) && await send({ action: "rep-remove", key: rform.key })) setRform(null); }}><Icon n="trash" size={14} />Remove</button>}
+            <button type="button" className={`${ui.btn} ${ui.btnSmall}`} onClick={() => setRform(null)}>Cancel</button>
+            <button type="submit" className={`${ui.btn} ${ui.btnSmall} ${ui.btnDark}`} disabled={busy || !rform.label.trim()}>{busy ? "Saving..." : rform.key ? "Save" : "Add salesperson"}</button>
+          </div>
+        </form>
+      ) : (<>
+        <div className={ui.usMenus}>
+          {T.leads.map((l) => (
+            <div key={l.key} className={ui.usMenu}>
+              <div className={ui.usLine}>
+                <span className={ui.usLabel}><Icon n={l.role === "marketing" ? "megaphone" : "users"} size={14} />{l.label}{l.enabled === false && <em>Off</em>}</span>
+                <span className={ui.swPct}>{l.role === "marketing" ? "Marketing" : l.teamName}</span>
+              </div>
+              <div className={`${ui.usLine} ${ui.usSub}`}><span className={ui.rowMeta}>{l.role === "marketing" ? "Costing, prices and named customer sales" : [l.self && `${repName(l.self)} (own sales)`, ...l.members.map(repName)].filter(Boolean).join(", ")}</span></div>
+              <div className={`${ui.usLine} ${ui.usSub}`}>
+                <span className={ui.rowMeta}>{l.email || "No email"}</span>
+                <button type="button" className={`${ui.btn} ${ui.btnSmall}`} onClick={() => { setErr(""); setForm({ key: l.key, label: l.label, email: l.email || "", role: l.role, teamName: l.teamName || "", self: l.self || "", members: l.members, enabled: l.enabled, app: l.app }); }}><Icon n="edit" size={14} />Edit</button>
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className={ui.usGroupHead} style={{ marginTop: 14 }}>Salespeople · {T.reps.length}</div>
+        <div className={ui.usPicks}>
+          {T.reps.map((r) => (
+            <span key={r.key} className={ui.usLabel}>{r.label} <small className={ui.usHint} style={{ display: "inline" }}>{sys(r)}{r.codes?.length ? ` · ${r.codes.join(", ")}` : ""}</small>
+              {r.added && <button type="button" className={`${ui.btn} ${ui.btnSmall}`} style={{ padding: "2px 8px" }} onClick={() => { setErr(""); setRform({ key: r.key, label: r.label, system: r.system, codes: (r.codes || []).join(", ") }); }}><Icon n="edit" size={12} /></button>}
+            </span>
+          ))}
+        </div>
+      </>)}
+    </Card>
+  );
+}
+
 /* Groups: the three built in, and any made here. A made group: a name, which figures it may read (like Management, Business
    Development or Purchasing: that decides the data rules) and its menus. */
 function Groups({ d, lockable, reload }) {
@@ -203,7 +320,13 @@ export default function Users() {
       case "group-saved": return `Saved the group ${a.label || a.groupLabel}`;
       case "group-deleted": return `Deleted the group ${a.label}`;
       case "own-details": return `${a.who} updated their details`;
-      case "ai": return `${a.on ? "Let" : "Stopped"} ${a.who}'s AI ${a.on ? "use" : "using"} ${(d?.aiAreas || []).find((x) => x.id === a.area)?.label.toLowerCase() || a.area}`;
+      case "lead-saved": return `Saved ${a.label || a.who}${a.teamName ? ` (${a.teamName})` : ""}`;
+      case "lead-removed": return `Removed ${a.label || a.who}`;
+      case "lead-signout": return `Signed ${a.who} out everywhere`;
+      case "rep-saved": return `Saved salesperson ${a.label || a.key}`;
+      case "rep-removed": return `Removed salesperson ${a.key}`;
+      case "qlimit": return `Set ${a.who}'s questions a day to ${a.n ?? "the default"}`;
+      case "ai": return `${a.on ? "Let" : "Stopped"} ${a.who}'s AI ${a.on ? "use" : "using"} ${((d?.aiAreas || []).find((x) => x.id === a.area)?.label || (d?.users || []).flatMap((x) => x.repAi || []).find((x) => x.id === a.area)?.label || a.area).toLowerCase()}`;
       case "dashboard": return `${a.on ? "Gave" : "Removed"} dashboard access ${a.on ? "to" : "from"} ${a.who}`;
       case "connector": return `${a.on ? "Gave" : "Removed"} connector access ${a.on ? "to" : "from"} ${a.who}`;
       case "invite-sent": return `Emailed an invite to ${a.who}`;
@@ -305,7 +428,15 @@ export default function Users() {
                       <Switch on={u.chat} disabled={busy === "chat" || !u.dashboard} label={`Ask a question for ${u.name}`} onChange={(on) => save("chat", { id: "chat", on })} /></div>
                     <div className={`${ui.usLine} ${ui.usSub}`}><span className={ui.usLabel}><Icon n="link" size={14} />Connector (MCP) <small className={ui.usHint}>their own Claude or ChatGPT</small></span>
                       <Switch on={u.connector} disabled={busy === "connector"} label={`Connector for ${u.name}`} onChange={(on) => save("connector", { connector: on })} /></div>
-                    {u.source === "rep" && <div className={`${ui.usLine} ${ui.usSub}`}><span className={ui.usLabel}>Connector reads</span><span className={ui.rowMeta}>{u.via?.startsWith("Marketing") ? "Costing and named customers only" : "Their own and their team's figures only"}</span></div>}
+                    {u.source === "rep" && u.role !== "marketing" && <div className={`${ui.usLine} ${ui.usSub}`}><span className={ui.usLabel}><Icon n="devices" size={14} />My Sales app <small className={ui.usHint}>Worthy&apos;s AI, on their phone</small></span>
+                      <Switch on={u.app !== false} disabled={busy === "app"} label={`My Sales app for ${u.name}`} onChange={(on) => { const l = d.teams.leads.find((x) => x.key === u.key); if (l) post("app", { action: "lead-save", key: l.key, label: l.label, email: l.email || u.email, role: l.role, teamName: l.teamName, self: l.self, members: l.members, enabled: l.enabled, app: on }, on ? "My Sales app on" : "My Sales app off"); }} /></div>}
+                    {u.source === "rep" && <div className={ui.usGroupHead} style={{ margin: "12px 0 2px" }}>{u.role === "marketing" ? "Their connector may use" : "Their connector and My Sales app may use"}</div>}
+                    {u.source === "rep" && u.repAi.map((x) => (
+                      <div key={x.id} className={`${ui.usLine} ${ui.usSub}`}>
+                        <span className={ui.usLabel}>{x.label}{!x.on && <em>Off</em>}</span>
+                        <Switch on={x.on} disabled={busy === `ai.${x.id}`} label={`${x.label} for ${u.name}`} onChange={(on) => save(`ai.${x.id}`, { ai: { area: x.id, on } })} />
+                      </div>
+                    ))}
                     {(u.source !== "rep" || u.dashboard) && <div className={ui.usGroupHead} style={{ margin: "12px 0 2px" }}>{u.source === "rep" ? "Ask a question may use" : "Their AI may use"}</div>}
                     {(u.source !== "rep" || u.dashboard) && u.ai.map((x) => (
                       <div key={x.id} className={`${ui.usLine} ${ui.usSub}`}>
@@ -316,12 +447,16 @@ export default function Users() {
                   </div>
                   <div className={ui.usMenu}>
                     <div className={ui.usLine}><span className={ui.usLabel}><Icon n="user" size={14} />Sign-in</span><Status s={u.status} /></div>
+                    <div className={`${ui.usLine} ${ui.usSub}`}><span className={ui.usLabel}>Questions a day <small className={ui.usHint}>Worthy&apos;s AI: Ask a question and My Sales</small></span>
+                      <input className={ui.usInput} style={{ width: 96, textAlign: "right" }} type="number" min="1" max="1000" key={`${u.key}-${u.qlimit}`} defaultValue={u.qlimit || ""} placeholder={String(d.defaultLimit)} aria-label={`Questions a day for ${u.name}`}
+                        onBlur={(e) => { const v = e.target.value.trim(); if (String(u.qlimit || "") !== v) save("qlimit", { qlimit: v === "" ? null : Number(v) }); }} /></div>
                     <div className={`${ui.usLine} ${ui.usSub}`}><span className={ui.usLabel}>Password</span><span className={ui.rowMeta}>{u.passwordSet ? (u.passwordHow === "kept" ? "Kept their current one" : `Changed ${when(u.passwordSet)}`) : u.source === "rep" ? "Their access code" : "Not set yet"}</span></div>
                     <div className={`${ui.usLine} ${ui.usSub}`}><span className={ui.usLabel}>Invite</span><span className={ui.rowMeta}>{u.invitedAt ? `Sent ${ago(u.invitedAt)}${u.invites > 1 ? ` (${u.invites} times)` : ""}` : "Not sent"}</span></div>
                     <div className={`${ui.usLine} ${ui.usSub}`}><span className={ui.usLabel}>Dashboard last used</span><span className={ui.rowMeta}>{u.lastDash ? when(u.lastDash) : "No record yet"}</span></div>
                     <div className={`${ui.usLine} ${ui.usSub}`}><span className={ui.usLabel}>Connector last used</span><span className={ui.rowMeta}>{u.lastConnector ? when(u.lastConnector) : "No record yet"}</span></div>
                     {u.source === "rep" && <div className={`${ui.usLine} ${ui.usSub}`}><span className={ui.usLabel}>My Sales app last used</span><span className={ui.rowMeta}>{u.lastApp ? when(u.lastApp) : "No record yet"}</span></div>}
                     <div className={ui.usActions} style={{ padding: "10px 0 8px" }}>
+                      {u.source === "rep" && <button type="button" className={`${ui.btn} ${ui.btnSmall}`} disabled={busy === "signout"} onClick={() => window.confirm(`Sign ${u.name} out of the connector and My Sales app everywhere? They sign in again with their password.`) && post("signout", { action: "lead-signout", key: u.key }, `${u.name} is signed out everywhere`)}><Icon n="out" size={14} />Sign out everywhere</button>}
                       <button type="button" className={`${ui.btn} ${ui.btnSmall}`} disabled={busy === "preview" || (!u.dashboard && !u.connector)} onClick={showPreview}><Icon n="eye" size={14} />Preview email</button>
                       <button type="button" className={`${ui.btn} ${ui.btnSmall} ${ui.btnDark}`} disabled={busy === "invite" || !u.email || (!u.dashboard && !u.connector)} onClick={sendInvite}>
                         <Icon n="mail" size={14} />{busy === "invite" ? "Sending..." : u.status === "active" ? "Send password reset and setup" : u.invitedAt ? "Resend invite" : "Send invite"}</button>
@@ -364,6 +499,7 @@ export default function Users() {
             )}
           </div>
 
+          <Teams d={d} reload={load} onPick={(k) => { setPick(k); window.scrollTo({ top: 0, behavior: "smooth" }); }} />
           <Groups d={d} lockable={d.lockable} reload={load} />
 
           <Card>

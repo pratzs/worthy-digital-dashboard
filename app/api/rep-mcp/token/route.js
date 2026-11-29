@@ -4,7 +4,7 @@
  */
 import { NextResponse } from 'next/server';
 import { redeemCode, pkceVerify, issueAccessToken } from '@/lib/repOauth';
-import { currentVer } from '@/lib/repAccess';
+import { currentVer, loadTeams } from '@/lib/repAccess';
 
 export const dynamic = 'force-dynamic';
 
@@ -12,6 +12,7 @@ const fail = (error, description, status = 400) =>
   NextResponse.json({ error, error_description: description }, { status });
 
 export async function POST(request) {
+  await loadTeams();
   let params;
   const ct = request.headers.get('content-type') || '';
   if (ct.includes('application/json')) params = await request.json().catch(() => ({}));

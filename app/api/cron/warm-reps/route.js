@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { revalidateTag } from 'next/cache';
-import { activePrincipals } from '@/lib/repAccess';
+import { activePrincipals, loadTeams } from '@/lib/repAccess';
 
 // Only people who sit on an enabled lead's team are warmed; everyone else has no access, so nothing is loaded for them.
 const teamPeople = () => [...new Map(activePrincipals().flatMap((p) => p.people).map((r) => [r.key, r])).values()];
@@ -22,6 +22,7 @@ export const maxDuration = 300;
 const BUDGET_MS = 250 * 1000;
 
 export async function GET(request) {
+  await loadTeams();
   const began = Date.now();
   const key = request.nextUrl.searchParams.get('force');
   const forced = Boolean(process.env.WARM_KEY) && key === process.env.WARM_KEY;

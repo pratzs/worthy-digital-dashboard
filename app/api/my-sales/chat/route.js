@@ -14,6 +14,7 @@
  */
 import { repFromSession } from '@/lib/repSession';
 import { REP_TOOLS, runRepTool } from '@/lib/repTools';
+import { repBlockedTools, repScopeNote } from '@/lib/repScope';
 import { nzFinancialYear, nzToday } from '@/lib/ostendo';
 import { takeQuestion, refundQuestion, logUsage } from '@/lib/repStore';
 import { clientInfo } from '@/lib/repClient';
@@ -133,10 +134,13 @@ async function* sseEvents(body) {
 
 /** One streamed call to the AI. Text goes to the rep as it arrives. Returns the assistant content and token counts. */
 async function callModel(messages, rep, send) {
+  // Areas management switched off for this person on the Users page are not offered (lib/repScope.js)
+  const off = await repBlockedTools(rep);
+  const note = await repScopeNote(rep);
   const res = await fetch(API_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-api-key': apiKey(), 'anthropic-version': '2023-06-01' },
-    body: JSON.stringify({ model: MODEL, max_tokens: 2200, ...cachedRequest({ system: systemFor(rep), tools: TOOLS, messages }), stream: true }),
+    body: JSON.stringify({ model: MODEL, max_tokens: 2200, ...cachedRequest({ system: systemFor(rep) + note, tools: TOOLS.filter((t) => !off.has(t.name)), messages }), stream: true }),
     signal: AbortSignal.timeout(100000),
   });
   if (!res.ok) {
@@ -172,7 +176,7 @@ async function callModel(messages, rep, send) {
 const json = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 
 export async function POST(request) {
-  const rep = repFromSession(request);
+  const rep = await repFromSession(request);
   if (!rep) return json({ error: 'Please sign in again.' }, 401);
   if (!apiKey()) return json({ error: 'The assistant is not switched on yet.' }, 503);
 
@@ -226,6 +230,7 @@ export async function POST(request) {
           const results = await Promise.all(uses.map(async (use) => {
             try {
               // The rep comes from the cookie. Whatever the model passes as arguments cannot change who is asked about.
+              if ((await repBlockedTools(rep)).has(use.name)) throw new Error('That is not available to you. Ask management if you should have it.');
               let out = JSON.stringify(await runRepTool(rep, use.name, use.input || {}));
               if (out.length > MAX_TOOL_CHARS) out = `${out.slice(0, MAX_TOOL_CHARS)} ...[shortened]`;
               return { type: 'tool_result', tool_use_id: use.id, content: out };
