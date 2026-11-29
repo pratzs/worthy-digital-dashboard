@@ -181,18 +181,32 @@
 .fcLabelDown { top: calc(100% + 4px); }
 .fcAxis { display: flex; justify-content: space-between; margin-top: 36px; font-size: 12.5px; color: var(--mute); }
 
-/* Segmented goal gauge (SegGauge): rounded segments, green on pace, red behind, the rest hatched */
+/* Segmented goal gauge (SegGauge): rounded capsules along an arc, green on pace, red behind, the rest hatched and outlined */
 .sgWrap { position: relative; width: 100%; margin: 0 auto; }
 .sgWrap svg { display: block; width: 100%; height: auto; overflow: visible; }
-.sgWrap path { stroke-width: 7; stroke-linejoin: round; }
-.sgOnGood { fill: var(--c-green); stroke: var(--c-green); animation: sgIn .45s ease both; }
-.sgOnBad { fill: var(--down); stroke: var(--down); animation: sgIn .45s ease both; }
-.sgOff { fill: url(#sgHatch); stroke: rgba(20,22,20,.05); }
-.sgWrap:hover .sgOnGood, .sgWrap:hover .sgOnBad { filter: brightness(1.06); }
-@keyframes sgIn { from { opacity: 0; } to { opacity: 1; } }
-.sgCentre { position: absolute; left: 0; right: 0; bottom: 0; display: grid; justify-items: center; gap: 2px; }
-.sgCentre b { font-family: var(--font-figure); font-weight: var(--figure-weight); font-size: 36px; line-height: 1; }
+.sgOnGood { fill: #22A45D; animation: sgIn .45s ease both; transition: transform .2s ease; }
+.sgOnBad { fill: var(--down); animation: sgIn .45s ease both; }
+.sgOff { fill: url(#sgHatch); stroke: rgba(20,22,20,.1); stroke-width: 1; }
+@keyframes sgIn { from { opacity: 0; } }
+.sgCentre { position: absolute; left: 0; right: 0; bottom: 8%; display: grid; justify-items: center; gap: 2px; }
+.sgCentre b { font-family: var(--font-figure); font-weight: var(--figure-weight); font-size: 40px; line-height: 1; }
 .sgCentre span { font-size: 13px; color: var(--mute); }
+
+/* PillTiles: label on top with a change pill at the top right, the figure below (from the reference) */
+.ptGrid { display: grid; gap: 10px; }
+.ptTile { padding: 12px 14px; border-radius: 16px; background: #fff; border: 1px solid var(--tube-line); transition: transform .2s ease, box-shadow .2s ease; min-width: 0; }
+.ptTile:hover { transform: translateY(var(--hover-lift)); box-shadow: 0 10px 20px -14px rgba(40,32,20,.35); }
+.ptTop { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; font-size: 12.5px; color: var(--mute); }
+.ptTop em { font-style: normal; font-size: 11.5px; font-weight: 600; padding: 2px 7px; border-radius: 999px; white-space: nowrap; }
+.ptUp { background: #22A45D; color: #fff; }
+.ptDown { background: var(--down); color: #fff; }
+.ptFlat { background: rgba(20,22,20,.07); color: var(--ink2); }
+.ptTile b { display: block; margin-top: 8px; font-family: var(--font-figure); font-weight: var(--figure-weight); font-size: 22px; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* A gauge panel beside its detail (Sales vs Target, stock): the gauge and tiles on the left, the rows or table on the right */
+.gaugeRow { display: grid; grid-template-columns: minmax(250px, 310px) minmax(0, 1fr); gap: 18px; align-items: start; margin-bottom: 18px; }
+.gaugePanel { padding: 16px; border-radius: 22px; background: var(--tube-bg); border: 1px solid var(--tube-line); }
+@media (max-width: 900px) { .gaugeRow { grid-template-columns: 1fr; } }
 
 /* Page title in the display face */
 .title { font-family: var(--font-figure); font-weight: var(--title-weight); text-transform: uppercase; letter-spacing: .01em; font-size: var(--title-size); }

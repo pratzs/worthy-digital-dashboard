@@ -3,7 +3,7 @@
    split by state; Worthy Products South (Dutch Rusk, Ostendo) shows its total only, as Ostendo keeps no best-before
    dates or clearance location. */
 import React, { useEffect, useState } from "react";
-import { Fold, Card, CardHead, Mini, Range, Skeleton, money, dLong, ui as u, usePaged } from "@/app/design/ui";
+import { Fold, Card, CardHead, Mini, Range, Skeleton, money, moneyShort, dLong, ui as u, usePaged, SegGauge, PillTiles } from "@/app/design/ui";
 import { Icon } from "@/app/design/icons";
 
 const KEY = "wdd-stock-states-v1";
@@ -55,29 +55,47 @@ export default function StockStates({ store = "worthy" }) {
       {!d && !err && <Skeleton height={220} />}
       {d && (
         <>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 18, marginBottom: 22 }}>
-            <div className={u.stat}><div className={u.statNum} style={{ fontSize: 30 }}>{money(n?.total?.value)}</div><div className={u.statLabel}>Whole warehouse · {n0(n?.total?.units)} units</div></div>
-            <div className={u.stat}><div className={u.statNum} style={{ fontSize: 30, color: "var(--orange-ink)" }}>{money((n?.states || []).filter((x) => x.key !== "good" && x.key !== "short").reduce((t, x) => t + x.value, 0))}</div><div className={u.statLabel}>Past best-before, damaged and clearance</div></div>
-          </div>
-
-          <Mini icon="pie">By state</Mini>
-          <div className={u.tableWrap}>
-            <table className={u.table}>
-              <thead><tr><th scope="col">State</th><th scope="col" style={{ width: "26%" }}>Share of stock value</th><th scope="col" className={u.num}>Products</th><th scope="col" className={u.num}>Units</th><th scope="col" className={u.num}>Value at cost</th></tr></thead>
-              <tbody>
-                {(n?.states || []).map((x, i) => (
-                  <tr key={x.key}>
-                    <td>{x.label}</td>
-                    <td><div className={u.barTrack}><div className={`${u.barInk} ${i < 3 ? u.barAccent : ""}`} style={{ width: `${(x.value / maxV) * 100}%` }} /></div><div className={u.was} style={{ marginTop: 4 }}>{x.share}%</div></td>
-                    <td className={u.num}>{n0(x.products)}</td>
-                    <td className={u.num}>{n0(x.units)}</td>
-                    <td className={u.num} style={{ color: i < 3 && x.value > 0 ? "var(--orange-ink)" : undefined }}>{money(x.value)}</td>
-                  </tr>
-                ))}
-                <tr><td><strong>Whole warehouse</strong></td><td /><td /><td className={u.num}><strong>{n0(n?.total?.units)}</strong></td><td className={u.num}><strong>{money(n?.total?.value)}</strong></td></tr>
-              </tbody>
-            </table>
-          </div>
+          {/* The same look as Sales vs Target (30 Nov 2026): a gauge of how much of the stock is good to sell, two tiles,
+              and the states beside it. Problem states red, best-before within 90 days yellow, good stock green. */}
+          {(() => {
+            const total = n?.total?.value || 0;
+            const good = (n?.states || []).find((x) => x.key === "good")?.value || 0;
+            const problem = (n?.states || []).filter((x) => x.key !== "good" && x.key !== "short").reduce((t, x) => t + x.value, 0);
+            const tone = (x) => (x.key === "good" ? "var(--c-green)" : x.key === "short" ? "var(--c-yellow)" : "var(--down)");
+            return (
+              <div className={u.gaugeRow}>
+                <div className={u.gaugePanel}>
+                  <SegGauge value={total ? good / total : 0} good label="of stock value is good to sell" />
+                  <div style={{ marginTop: 14 }}>
+                    <PillTiles items={[
+                      { label: "Whole warehouse", value: moneyShort(total), pill: `${n0(n?.total?.units)} units`, tone: "flat" },
+                      { label: "Past best-before, damaged, clearance", value: moneyShort(problem), pill: total ? `${((problem / total) * 100).toFixed(1)}%` : null, tone: "down" },
+                    ]} />
+                  </div>
+                </div>
+                <div style={{ minWidth: 0 }}>
+                  <Mini icon="pie">By state</Mini>
+                  <div className={u.tableWrap}>
+                    <table className={u.table}>
+                      <thead><tr><th scope="col">State</th><th scope="col" style={{ width: "30%" }}>Share of stock value</th><th scope="col" className={u.num}>Products</th><th scope="col" className={u.num}>Units</th><th scope="col" className={u.num}>Value at cost</th></tr></thead>
+                      <tbody>
+                        {(n?.states || []).map((x) => (
+                          <tr key={x.key}>
+                            <td>{x.label}</td>
+                            <td><div className={u.barTrack}><div style={{ height: "100%", borderRadius: 999, background: tone(x), width: `${(x.value / maxV) * 100}%` }} /></div><div className={u.was} style={{ marginTop: 4 }}>{x.share}%</div></td>
+                            <td className={u.num}>{n0(x.products)}</td>
+                            <td className={u.num}>{n0(x.units)}</td>
+                            <td className={u.num} style={{ color: x.key !== "good" && x.key !== "short" && x.value > 0 ? "var(--down)" : undefined }}>{money(x.value)}</td>
+                          </tr>
+                        ))}
+                        <tr><td><strong>Whole warehouse</strong></td><td /><td /><td className={u.num}><strong>{n0(n?.total?.units)}</strong></td><td className={u.num}><strong>{money(n?.total?.value)}</strong></td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
 
           <Fold id="stock-states-items" icon="folder" title="What is in it" summary={`${(n?.expired || []).length} past best-before · ${(n?.damaged || []).length} damaged · ${(n?.clearance || []).length} in clearance`}>
           <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: 10, flexWrap: "wrap", margin: "0 0 10px" }}>

@@ -312,26 +312,46 @@ export function PullBars({ rows, limit = 8, unit = "pts" }) {
 /* Progress to a goal as a segmented arc (30 Nov 2026, from Pratham's reference "Sales Performance"): rounded segments fill
    left to right, green when on pace and red when behind; the rest hatched. The big % and a short label sit in the middle.
    value is 0..1 (capped at 1 for the arc; the % shows the true figure). Look: app/design/look.css (sg* classes). */
-export function SegGauge({ value = 0, good = true, label = "", segments = 12, size = 260 }) {
+export function SegGauge({ value = 0, good = true, label = "", segments = 14, size = 280 }) {
   const v = Math.max(0, value || 0), filled = Math.round(Math.min(1, v) * segments);
-  // Each block is its own ring sector, drawn with a same-colour rounded stroke so its corners are soft; a clear gap between
-  const cx = 120, cy = 120, Ro = 108, Ri = 72, gap = 0.07;
-  const P = (r, a) => `${(cx + r * Math.cos(a)).toFixed(2)} ${(cy - r * Math.sin(a)).toFixed(2)}`;
-  const sector = (a0, a1) => `M${P(Ro, a0)} A${Ro} ${Ro} 0 0 1 ${P(Ro, a1)} L${P(Ri, a1)} A${Ri} ${Ri} 0 0 0 ${P(Ri, a0)} Z`;
-  const step = Math.PI / segments;
+  /* Rounded capsules standing along an arc a little wider than a half circle (as the reference), clear gaps between;
+     filled ones in green (on pace) or red (behind), stepping slightly lighter along the arc; the rest hatched with an outline. */
+  const cx = 130, cy = 122, Rm = 92, L = 40, span = Math.PI * 1.12, start = Math.PI + (span - Math.PI) / 2;
+  const step = span / segments, W = Rm * step * 0.74;
   return (
     <div className={u.sgWrap} style={{ maxWidth: size }}>
-      <svg viewBox="0 0 240 128" role="img" aria-label={`${Math.round(v * 100)}% ${label}`}>
+      <svg viewBox="0 0 260 150" role="img" aria-label={`${Math.round(v * 100)}% ${label}`}>
         <defs>
-          <pattern id="sgHatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="rgba(20,22,20,.045)" /><line x1="0" y1="0" x2="0" y2="6" stroke="rgba(20,22,20,.11)" strokeWidth="2.4" /></pattern>
+          <pattern id="sgHatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" fill="#fff" /><line x1="0" y1="0" x2="0" y2="5" stroke="rgba(20,22,20,.13)" strokeWidth="2" /></pattern>
         </defs>
         {Array.from({ length: segments }, (_, i) => {
-          const a0 = Math.PI - i * step - gap / 2, a1 = Math.PI - (i + 1) * step + gap / 2;
+          const a = start - (i + 0.5) * step, deg = 90 - (a * 180) / Math.PI;
+          const x = cx + Rm * Math.cos(a), y = cy - Rm * Math.sin(a);
           const on = i < filled;
-          return <path key={i} d={sector(a0, a1)} className={on ? (good ? u.sgOnGood : u.sgOnBad) : u.sgOff} style={{ animationDelay: `${i * 40}ms` }} />;
+          return (
+            <rect key={i} x={x - W / 2} y={y - L / 2} width={W} height={L} rx={W * 0.42}
+              transform={`rotate(${deg.toFixed(2)} ${x.toFixed(2)} ${y.toFixed(2)})`}
+              className={on ? (good ? u.sgOnGood : u.sgOnBad) : u.sgOff}
+              style={on ? { opacity: 1 - (i / Math.max(1, segments)) * 0.35, animationDelay: `${i * 40}ms` } : undefined} />
+          );
         })}
       </svg>
       <div className={u.sgCentre}><b>{Math.round(v * 100)}%</b><span>{label}</span></div>
+    </div>
+  );
+}
+
+/* Small figure tiles in the reference's style: a short label on top with a change pill at the top right, the figure below.
+   items: [{ label, value, pill, tone: "up" | "down" | "flat" }]. */
+export function PillTiles({ items, columns = 2 }) {
+  return (
+    <div className={u.ptGrid} style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
+      {items.filter(Boolean).map((t) => (
+        <div key={t.label} className={u.ptTile}>
+          <div className={u.ptTop}><span>{t.label}</span>{t.pill && <em className={t.tone === "down" ? u.ptDown : t.tone === "up" ? u.ptUp : u.ptFlat}>{t.pill}</em>}</div>
+          <b>{t.value}</b>
+        </div>
+      ))}
     </div>
   );
 }

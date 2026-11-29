@@ -17,7 +17,7 @@ import {
 } from "recharts";
 import { bankTargetFor } from "@/lib/bankTargets";
 import { weekOfMonth } from "@/lib/weekOfMonth";
-import { Win, Card, CardHead, Mini, Pill, StatLine, MonthBars, BarList, Ring, Chain, ShareBar, SegGauge, COLORS, ui, moneyShort, usePaged, Paged } from "@/app/design/ui";
+import { Win, Card, CardHead, Mini, Pill, StatLine, MonthBars, BarList, Ring, Chain, ShareBar, SegGauge, PillTiles, COLORS, ui, moneyShort, usePaged, Paged } from "@/app/design/ui";
 import { Icon } from "@/app/design/icons";
 import st from "./page.module.css";
 
@@ -1370,15 +1370,11 @@ const SalesVsTargetTable = ({ payload, company = "north" }) => {
     {tot.target > 0 && (
       <div className={st.targetGauge}>
         <SegGauge value={tot.ytd / tot.target} good={totGood} label={custom ? "of the target for these dates" : "of this year's target"} />
-        <div className={ui.miniTiles} style={{ gridTemplateColumns: "1fr", marginTop: 14 }}>
-          <div className={`${ui.stat} ${ui.miniTile}`} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
-            <div><div className={ui.statNum} style={{ fontSize: 22 }}>{moneyShort(tot.ytd)}</div><div className={ui.statLabel}>Sales to date</div></div>
-            <span className={`${st.targetPct} ${totGood ? st.targetAhead : st.targetBehind}`}>{totGood ? "+" : "-"}{moneyShort(Math.abs(tot.ytd - tot.pace))}</span>
-          </div>
-          <div className={`${ui.stat} ${ui.miniTile}`} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
-            <div><div className={ui.statNum} style={{ fontSize: 22 }}>{moneyShort(tot.pace)}</div><div className={ui.statLabel}>Budget to date</div></div>
-            <span className={st.targetPct} style={{ background: "rgba(20,22,20,.06)" }}>of {moneyShort(tot.target)}</span>
-          </div>
+        <div style={{ marginTop: 14 }}>
+          <PillTiles items={[
+            { label: "Sales to date", value: moneyShort(tot.ytd), pill: tot.pace ? `${totGood ? "+" : ""}${(((tot.ytd - tot.pace) / tot.pace) * 100).toFixed(1)}%` : null, tone: totGood ? "up" : "down" },
+            { label: "Budget to date", value: moneyShort(tot.pace), pill: `${Math.round((tot.pace / tot.target) * 100)}% of year`, tone: "flat" },
+          ]} />
         </div>
       </div>
     )}
