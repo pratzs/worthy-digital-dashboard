@@ -51,7 +51,7 @@ export default function Settings() {
       <div className={css.wrap} style={{ marginTop: 14, maxWidth: "none" }}>
         <div id="main" tabIndex={-1}><h1 className={st.title}>Settings</h1></div>
         {!me ? <Skeleton height={260} /> : (
-          <div className={ui.gaugeRow} style={{ gridTemplateColumns: "repeat(auto-fit, minmax(340px, 1fr))", marginBottom: 0, alignItems: "start" }}>
+          <div className={ui.gaugeRow} style={{ gridTemplateColumns: "repeat(auto-fit, minmax(340px, 1fr))", marginBottom: 0 }}>
             <Card>
               <CardHead icon="user" title="Your details">{me.group && <Pill>{me.group}</Pill>}</CardHead>
               <form className={ui.usForm} onSubmit={saveDetails}>

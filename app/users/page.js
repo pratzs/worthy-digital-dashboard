@@ -126,7 +126,7 @@ function Groups({ d, lockable, reload }) {
                 <span className={ui.usLabel}><Icon n="users" size={14} />{g.label}{g.custom && <em className={ui.usAdd}>Made here</em>}</span>
                 <span className={ui.swPct}>{g.members} {g.members === 1 ? "person" : "people"}</span>
               </div>
-              <div className={`${ui.usLine} ${ui.usSub}`}><span className={ui.rowMeta}>{g.sections.map(menuLabel).join(", ")}</span></div>
+              <div className={`${ui.usLine} ${ui.usSub}`}><span className={ui.rowMeta}>{g.sections.filter((id) => lockable.some((m) => m.section === id)).map(menuLabel).join(", ")}</span></div>
               {g.custom && (
                 <div className={`${ui.usLine} ${ui.usSub}`}>
                   <span className={ui.rowMeta}>Figures like {SHORT[g.base]}</span>
