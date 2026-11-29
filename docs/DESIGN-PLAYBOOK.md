@@ -48,6 +48,18 @@ What the look is (from Pratham's concept):
 - Hover makes things bigger (figures, bars, tubes, tiles), never moves a whole card.
 - A new figure uses `statNum` / `kpiNum`, never an inline font size alone, so it picks up the look.
 
+## 4c. Placement and interactions (Pratham, 30 Nov 2026)
+
+- Place by relationship and priority: headline tiles, the main trend, then detail; cards about the same subject side by side; secondary material last (Sister company sales is the LAST card on Sales).
+- Never two independent column stacks of different heights. Long lists get the full width; sets of similar cards go in an even grid (`repeat(auto-fit, minmax(320px, 1fr))`). A small card next to a tall one gets related detail or moves (Social at a glance carries the accounts table; Credit notes: month trend left, kinds + raised-by stacked right, sales reps full width).
+- Measure empty space on every changed page (the empty-space check in the dashboard-design-system skill); anything over ~120px needs a better placement.
+- Header: page title, "Last synced HH:MM" and a sync icon that opens into a "Sync now" pill on hover. No source lines ("Live Odoo · Performance Overview", "Odoo ERP invoices · ex-tax revenue" removed). The sync is safe: one at a time for everyone, a copy under 2 minutes old is reused (lib/odooFyCache.js `sync`).
+- Ranked lists can switch List / Chart (`<BarList switchable>`): row pills or rounded pill columns, items popping into place (credit notes and overdue by sales rep, visits by source, social views by account).
+- Monthly figures by company (`app/design/GroupCompare.js`, Overview): pick a company and the card takes its colour; averages panel; each month's three bars, the chosen one highlighted and labelled; hover any bar; Sales, Margin, Orders.
+- The Command Center uses the shared BarList, Ring and MonthBars from app/design/ui.js, never its own copies.
+
+Reusable for any dashboard: `~/.claude/skills/dashboard-design-system/SKILL.md`.
+
 ## 5. Spacing (the rule broken most often: check it every time)
 
 | Thing | Value |
