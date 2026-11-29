@@ -195,7 +195,8 @@ function Teams({ d, reload, onPick }) {
             <div className={ui.usPicks}>
               {list.map((r) => (
                 <span key={r.key} className={ui.usLabel}>{r.label} <small className={ui.usHint} style={{ display: "inline" }}>{r.system === "oceania" ? "Oceania" : sys(r)}{r.codes?.length ? ` · ${r.codes.join(", ")}` : ""}{r.last ? ` · last ${r.last}` : ""}</small>
-                  {r.added && r.setUp && <button type="button" className={`${ui.btn} ${ui.btnSmall}`} style={{ padding: "2px 8px" }} onClick={() => { setErr(""); setRform({ key: r.key, label: r.label, system: r.system, codes: (r.codes || []).join(", ") }); }}><Icon n="edit" size={12} /></button>}
+                  {r.added && r.setUp && <button type="button" className={`${ui.btn} ${ui.btnSmall}`} style={{ padding: "2px 8px" }} title="Edit" onClick={() => { setErr(""); setRform({ key: r.key, label: r.label, system: r.system, codes: (r.codes || []).join(", ") }); }}><Icon n="edit" size={12} /></button>}
+                  {!r.setUp && r.system === "south" && /^Rep /.test(r.label) && <button type="button" className={`${ui.btn} ${ui.btnSmall}`} style={{ padding: "2px 8px" }} title="Name this rep code" onClick={() => { setErr(""); setRform({ label: "", system: "south", codes: (r.codes || []).join(", ") }); }}><Icon n="edit" size={12} />Name</button>}
                 </span>
               ))}
             </div>
