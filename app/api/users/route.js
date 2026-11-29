@@ -117,6 +117,7 @@ export async function GET(request) {
       ...u, group, groupLabel: eff.groupLabel || 'No group', base: eff.base, dashboard, connector, hidden: a.hide, added: a.show,
       passwordSet: cred?.set || null, passwordHow: cred?.how || null, invitedAt: a.invitedAt || null, invites: a.invites || 0, status,
       lastMessageId: mine.find((x) => x.kind === 'invite-sent' || x.kind === 'reset-sent')?.messageId || null,
+      lastInvite: (({ t, via, from } = {}) => (t ? { t, via: via || 'brevo', from } : null))(mine.find((x) => x.kind === 'invite-sent' || x.kind === 'reset-sent')),
       ai: scope?.areas || [], repAi, chat: Boolean(scope?.chat), qlimit: limits[u.key] || null, app: u.rep ? u.app !== false : null,
       lastSeen, lastDash: seen.dash || null, lastConnector: seen.connector || null, lastApp: seen.app || null,
       menus: LOCKABLE.map((m) => ({ section: m.section, inGroup: inGroup.has(m.section), on: (inGroup.has(m.section) || a.show.includes(m.section)) && !a.hide.includes(m.section) })),
@@ -144,13 +145,14 @@ async function invite(u, by, { dryRun = false } = {}) {
   const sc = await aiScopeFor(u.key).catch(() => null);
   if (!dashboard && !connector) throw new Error('Switch on dashboard or connector access first');
   if (dashboard && !group) throw new Error('Choose a group first');
-  const inviter = (await findByKey(by))?.name || '';
+  const byUser = await findByKey(by);
+  const inviter = byUser?.name || '';
   const setLink = dryRun ? 'https://worthy-digital-dashboard.vercel.app/welcome?t=preview-only-link' : await issueLink(u.key, 'invite');
-  const r = await sendInviteEmail({ to: u.email, name: u.name, inviter, kind: 'invite', setLink, dashboard: dashboard ? { group, label: groupLabel, menus: menusOf(u.key, sc), chat: Boolean(sc?.chat) } : null, areas: (sc?.areas || []).filter((x) => x.on).map((x) => x.label.replace(/ \(can read anything\)/, '')), connector: connector ? { rep: u.rep, app: Boolean(u.rep && u.role !== 'marketing' && u.app !== false) } : null, dryRun });
+  const r = await sendInviteEmail({ to: u.email, name: u.name, inviter, inviterEmail: byUser?.email, kind: 'invite', setLink, dashboard: dashboard ? { group, label: groupLabel, menus: menusOf(u.key, sc), chat: Boolean(sc?.chat) } : null, areas: (sc?.areas || []).filter((x) => x.on).map((x) => x.label.replace(/ \(can read anything\)/, '')), connector: connector ? { rep: u.rep, app: Boolean(u.rep && u.role !== 'marketing' && u.app !== false) } : null, dryRun });
   if (!dryRun) {
     const a = await accessFor(u.key, { fresh: true });
     await setAccess(u.key, { ...a, invitedAt: new Date().toISOString(), invites: (a.invites || 0) + 1 });
-    await logActivity({ kind: 'invite-sent', by, person: u.key, dashboard, connector, messageId: r.messageId || null, from: r.from || null });
+    await logActivity({ kind: 'invite-sent', by, person: u.key, dashboard, connector, messageId: r.messageId || null, from: r.from || null, via: r.via || null });
   }
   return r;
 }

@@ -354,6 +354,8 @@ export default function Users() {
   const [delivery, setDelivery] = useState(null);
   const STEP = { requests: "Sent", delivered: "Delivered", opened: "Opened", clicks: "Clicked", softBounces: "Soft bounce", hardBounces: "Bounced", blocked: "Blocked", spam: "Marked as spam", invalid: "Invalid address", deferred: "Delayed", error: "Error", unsubscribed: "Unsubscribed" };
   const checkDelivery = async () => {
+    // Sent through Odoo and Microsoft 365: Odoo confirmed it left (it refuses loudly otherwise)
+    if (u.lastInvite?.via === "odoo") { setDelivery({ key: u.key, text: `Sent from ${u.lastInvite.from || "orders@worthy.nz"} by Microsoft 365, ${when(u.lastInvite.t)}` }); return; }
     setBusy("delivery"); setDelivery(null);
     const r = await fetch("/api/users", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "email-status" }) }).catch(() => null);
     const j = await r?.json().catch(() => null);
