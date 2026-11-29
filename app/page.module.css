@@ -116,3 +116,9 @@ section.tileStrip { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
 /* Bento look (30 Nov 2026): page titles and group titles in the bold condensed display face */
 .title { font-family: var(--font-display), var(--font-outfit), sans-serif; font-weight: 600; text-transform: uppercase; letter-spacing: .01em; font-size: 38px; }
 .groupTitle { font-family: var(--font-display), var(--font-outfit), sans-serif; font-weight: 500; font-size: 17px; letter-spacing: .04em; color: var(--ink); }
+
+/* Margin by month: thicker pill bars like the concept (30 Nov 2026) */
+.marginTrack { height: 16px; }
+.marginRow { transition: transform .2s ease; }
+.marginRow:hover { transform: translateX(3px); }
+.marginRow:hover .marginTrack { height: 20px; }

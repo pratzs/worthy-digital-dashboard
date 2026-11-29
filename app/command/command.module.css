@@ -468,3 +468,14 @@ button.check:hover { border-color: var(--ink); }
    for its month name, so a second line ("to 27") never squeezes one column's bar */
 .mbTrack { flex: 1; min-height: 0; width: 100%; display: flex; align-items: flex-end; justify-content: center; }
 .monthBars span { min-height: 30px; line-height: 1.25; }
+
+/* Month bars like the concept (30 Nov 2026): a taller chart, each month a rounded tube with its bar filling from the
+   bottom, the value above and the month name under it as a small pill. Columns themselves have no box. */
+.monthBars { height: 210px; gap: 8px; }
+.monthBars > button, .monthBars > div { background: transparent; border: 0; padding: 0; gap: 6px; }
+.monthBars > button:hover, .monthBars > div:hover { background: transparent; box-shadow: none; transform: translateY(-3px); }
+.mbTrack { background: rgba(255,255,255,.6); border: 1px solid rgba(20,22,20,.07); border-radius: 18px; padding: 5px; box-sizing: border-box; transition: background .2s ease, box-shadow .2s ease; }
+.monthBars > button:hover .mbTrack, .monthBars > div:hover .mbTrack { background: #fff; box-shadow: 0 12px 22px -16px rgba(40,32,20,.4); }
+.monthBars i { width: 100%; border-radius: 13px; }
+.monthBars span { min-height: 0; line-height: 1.2; padding: 3px 9px; border-radius: 999px; background: rgba(255,255,255,.6); border: 1px solid rgba(20,22,20,.06); }
+.monthBars span em { display: inline; margin-left: 4px; }
