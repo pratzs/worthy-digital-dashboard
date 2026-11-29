@@ -64,10 +64,10 @@ export default function MarginMix({ month, fy, company = 4, range = null }) {
         <>
           {/* headline: same sales and cost as the top of the page */}
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: 18, marginBottom: 22 }}>
-            <div><div style={{ fontSize: 30, letterSpacing: "-.02em" }}>{pctTxt(d.marginPct)}</div><div className={u.statLabel}>Company margin · {money(d.grossProfit)} on {money(d.revenue)}</div></div>
-            <div><div style={{ fontSize: 30, letterSpacing: "-.02em" }}>{money(d.discount)}</div><div className={u.statLabel}>Discount given on invoice lines</div></div>
-            {worst[0] && <div><div style={{ fontSize: 30, letterSpacing: "-.02em", color: "var(--orange-ink)" }}>{pts(worst[0].pullPts)}</div><div className={u.statLabel}>Biggest pull: {worst[0].label.toLowerCase()}</div></div>}
-            {d.sisters !== 0 && <div><div style={{ fontSize: 30, letterSpacing: "-.02em" }}>{money(d.sisters)}</div><div className={u.statLabel}>Sold to our sister companies, not in these figures</div></div>}
+            <div className={u.stat}><div className={u.statNum} style={{ fontSize: 30 }}>{pctTxt(d.marginPct)}</div><div className={u.statLabel}>Company margin · {money(d.grossProfit)} on {money(d.revenue)}</div></div>
+            <div className={u.stat}><div className={u.statNum} style={{ fontSize: 30 }}>{money(d.discount)}</div><div className={u.statLabel}>Discount given on invoice lines</div></div>
+            {worst[0] && <div className={u.stat}><div className={u.statNum} style={{ fontSize: 30, color: "var(--orange-ink)" }}>{pts(worst[0].pullPts)}</div><div className={u.statLabel}>Biggest pull: {worst[0].label.toLowerCase()}</div></div>}
+            {d.sisters !== 0 && <div className={u.stat}><div className={u.statNum} style={{ fontSize: 30 }}>{money(d.sisters)}</div><div className={u.statLabel}>Sold to our sister companies, not in these figures</div></div>}
           </div>
 
           <Mini icon="pie">By kind of sale</Mini>

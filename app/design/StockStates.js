@@ -39,9 +39,9 @@ export default function StockStates({ store = "worthy" }) {
       {d && (
         <>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 18 }}>
-            <div><div style={{ fontSize: 30, letterSpacing: "-.02em", color: "var(--orange-ink)" }}>{money(s?.total?.value)}</div><div className={u.statLabel}>Value at cost</div></div>
-            <div><div style={{ fontSize: 30, letterSpacing: "-.02em" }}>{n0(s?.total?.units)}</div><div className={u.statLabel}>Units</div></div>
-            <div><div style={{ fontSize: 30, letterSpacing: "-.02em" }}>{n0(s?.total?.products)}</div><div className={u.statLabel}>Products in stock</div></div>
+            <div className={u.stat}><div className={u.statNum} style={{ fontSize: 30, color: "var(--orange-ink)" }}>{money(s?.total?.value)}</div><div className={u.statLabel}>Value at cost</div></div>
+            <div className={u.stat}><div className={u.statNum} style={{ fontSize: 30 }}>{n0(s?.total?.units)}</div><div className={u.statLabel}>Units</div></div>
+            <div className={u.stat}><div className={u.statNum} style={{ fontSize: 30 }}>{n0(s?.total?.products)}</div><div className={u.statLabel}>Products in stock</div></div>
           </div>
           <div className={u.was} style={{ marginTop: 14, display: "flex", gap: 6, alignItems: "center" }}><Icon n="refresh" size={11} />Read {new Date(d.generatedAt).toLocaleTimeString("en-NZ", { timeZone: "Pacific/Auckland", hour: "numeric", minute: "2-digit" })}</div>
         </>
@@ -56,8 +56,8 @@ export default function StockStates({ store = "worthy" }) {
       {d && (
         <>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 18, marginBottom: 22 }}>
-            <div><div style={{ fontSize: 30, letterSpacing: "-.02em" }}>{money(n?.total?.value)}</div><div className={u.statLabel}>Whole warehouse · {n0(n?.total?.units)} units</div></div>
-            <div><div style={{ fontSize: 30, letterSpacing: "-.02em", color: "var(--orange-ink)" }}>{money((n?.states || []).filter((x) => x.key !== "good" && x.key !== "short").reduce((t, x) => t + x.value, 0))}</div><div className={u.statLabel}>Past best-before, damaged and clearance</div></div>
+            <div className={u.stat}><div className={u.statNum} style={{ fontSize: 30 }}>{money(n?.total?.value)}</div><div className={u.statLabel}>Whole warehouse · {n0(n?.total?.units)} units</div></div>
+            <div className={u.stat}><div className={u.statNum} style={{ fontSize: 30, color: "var(--orange-ink)" }}>{money((n?.states || []).filter((x) => x.key !== "good" && x.key !== "short").reduce((t, x) => t + x.value, 0))}</div><div className={u.statLabel}>Past best-before, damaged and clearance</div></div>
           </div>
 
           <Mini icon="pie">By state</Mini>
