@@ -2907,13 +2907,19 @@ export default function EcommerceDashboard({ section = "overview" }) {
     return null;
   })();
   const yearCostedOK = costedBasis && view === "yoy" && gp !== null;
-  const kpiGP      = partCost
+  /* North and Oceania, week view: until the week's cost detail has arrived, no margin is shown. Before, the margin was
+     worked out against every sale including lines without a cost yet, and read 13.0% for a few seconds before the true
+     15.1% (30 Nov 2026). A figure is shown only once it is right. */
+  const weekCostPending = costedBasis && view === "weekly" && !partCost;
+  const kpiGP      = weekCostPending ? null
+    : partCost
     ? (exactAmounts ? round2(partCost.rev - partCost.cost) : Math.round(partCost.rev - partCost.cost))
     : yearCostedOK ? gp
     : kpiHasCost
     ? (exactAmounts ? round2(kpiRev - kpiCost) : Math.round(kpiRev - kpiCost))
     : (view === "yoy" ? gp : null);
-  const kpiGPMargin = partCost
+  const kpiGPMargin = weekCostPending ? null
+    : partCost
     ? marginPct1(partCost.rev - partCost.cost, partCost.rev)
     : yearCostedOK ? gpMargin
     : kpiHasCost && kpiRev > 0
@@ -3344,7 +3350,7 @@ export default function EcommerceDashboard({ section = "overview" }) {
 
         {/* 2. THE YEAR BY MONTH for the company picked at the top: this year against last year, Sales / Margin / Orders
             (30 Nov 2026; replaces the "Sales by month" + "Margin by month" pair, which showed the same months twice) */}
-        {isOv && <GroupCompare months={fyPayload(selectedYear)?.months || []} company={activeStore.id} name={activeStore.name} range={yearRange()} loading={anyLoading} isMgmt={isMgmt} style={{ marginBottom: 14 }} />}
+        {isOv && <GroupCompare months={fyPayload(selectedYear)?.months || []} company={activeStore.id} name={activeStore.name} range={yearRange()} loading={anyLoading} isMgmt={isMgmt} style={{ margin: "14px 0" }} />}
 
         {/* 3. WHAT NEEDS ATTENTION: weekly summary for management, all three businesses (Overview) */}
         {isOv && isMgmt && <WeeklySummary style={{ marginBottom: 14 }} business={activeStore.id === "luxe" ? "Dutch Rusk" : activeStore.id === "nova" ? "Worthy Oceania" : "Worthy Products"} />}
