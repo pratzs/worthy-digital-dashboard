@@ -594,7 +594,7 @@ const DebtorsOdoo = ({ d, currency = "NZD" }) => {
         </Card>
         <Card>
           {title("users", "Overdue by Sales Rep", null, <RangeTag text={`As at ${fmtDay(d.asOf)}`} />)}
-          <BarList switchable rows={d.reps.filter(r => r.overdue > 0).map(r => ({ name: r.rep, value: r.overdue }))} fmt={money} limit={8} />
+          <BarList people rows={d.reps.filter(r => r.overdue > 0).map(r => ({ name: r.rep, value: r.overdue }))} fmt={money} limit={8} />
         </Card>
       </div>
 
@@ -929,7 +929,7 @@ const CreditsOdoo = ({ d, currency = "NZD", rangeLabel = null }) => {
       </div>
       <div style={{ margin: "14px 0" }}>
         {summary(["users", "By Sales Rep", "Sales rep"], d.reps, r => r.rep, r => r.rep,
-          <BarList switchable rows={d.reps.map(r => ({ name: r.rep, value: r.value }))} fmt={money} limit={8} />)}
+          <BarList people rows={d.reps.map(r => ({ name: r.rep, value: r.value }))} fmt={money} limit={8} />)}
       </div>
       <Card style={{ ...card, overflowX: "auto", marginBottom: 14 }}>
         {title("trophy", "Customers With The Most Credits", <RangeTag text={rangeLabel} />)}
@@ -1046,7 +1046,7 @@ const CreditsPanel = ({ source, currency = "NZD", rangeLabel = null }) => {
       {/* By rep - same shape as the Sales by Rep table, with a TOTAL row */}
       <Card style={{ marginBottom: 14 }}>
         <CardHead icon="users" title={<>By Rep{loading && <span style={{ marginLeft: 10, verticalAlign: "middle" }}><Pill>Loading</Pill></span>}</>}><RangeTag text={rangeLabel} /></CardHead>
-        {d?.reps?.length > 0 && <div style={{ marginBottom: 18 }}><BarList rows={d.reps.map(r => ({ name: r.rep, value: r.value }))} fmt={(v) => fmtExact(v, currency)} limit={6} /></div>}
+        {d?.reps?.length > 0 && <div style={{ marginBottom: 18 }}><BarList people rows={d.reps.map(r => ({ name: r.rep, value: r.value }))} fmt={(v) => fmtExact(v, currency)} limit={6} /></div>}
         <div style={{ overflowX: "auto" }}>
           <Paged rows={d?.reps || []}>{(shownReps) => (
           <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 14 }}>
@@ -1245,25 +1245,35 @@ const ForecastCard = ({ cur, prior, currency, fyLabel }) => {
       {!ready ? (
         <div style={{ fontSize: 14.5, color: COLORS.mute, lineHeight: 1.6 }}>Reading last year&apos;s figures. This can take up to a minute the first time.</div>
       ) : (
-        <div className={st.forecast}>
-          <div>
-            <div className={ui.statNum} style={{ color: ORANGE_TEXT, fontSize: "clamp(26px, 3vw, 36px)" }}>{money(projected)}</div>
-            <div className={ui.statLabel}>At this year&apos;s pace</div>
-            <div style={{ marginTop: 4 }}>{onLast(projected / full)}</div>
-            <div style={{ marginTop: 18 }}>
-              <BarList share={false} fmt={money} rows={[
-                { name: "At this year's pace", value: projected },
-                { name: "If the rest matches last year", value: flat },
-                { name: "Last year, full year", value: full },
-                { name: "Sales to date", value: done },
-              ]} />
-            </div>
-          </div>
-          {/* Only what the bars above do not already show (27 Nov 2026: the four figures were printed twice) */}
-          <div>
-            <div className={ui.stat}><div className={ui.statNum} style={{ fontSize: 24 }}>{money(sameSpan)}</div><div className={ui.statLabel}>Same days last year, {fmtDay(`${Number(cur.range.start.slice(0, 4)) - 1}${cur.range.start.slice(4)}`)} to {fmtDay(`${Number(cur.range.end.slice(0, 4)) - 1}${cur.range.end.slice(4)}`)}</div></div>
-          </div>
-        </div>
+        /* Five figures as tiles, then one projection bar (30 Nov 2026: the old layout left half the card empty and gave
+           the forecast lines meaningless initials). Sales to date solid, the projection at this year's pace hatched on from
+           it, and marks for "if the rest matches last year" and last year's full year. */
+        (() => {
+          const lyStart = fmtDay(`${Number(cur.range.start.slice(0, 4)) - 1}${cur.range.start.slice(4)}`);
+          const lyEnd = fmtDay(`${Number(cur.range.end.slice(0, 4)) - 1}${cur.range.end.slice(4)}`);
+          const top = Math.max(projected, flat, full) * 1.04;
+          const at = (v) => `${Math.max(0, Math.min(100, (v / top) * 100))}%`;
+          return (
+            <>
+              <div className={ui.miniTiles}>
+                <div className={`${ui.stat} ${ui.miniTile} ${ui.miniTileLead}`}><div className={ui.statNum}>{money(projected)}</div><div className={ui.statLabel}>At this year&apos;s pace</div><div style={{ marginTop: 6 }}>{onLast(projected / full)}</div></div>
+                <div className={`${ui.stat} ${ui.miniTile}`}><div className={ui.statNum}>{money(flat)}</div><div className={ui.statLabel}>If the rest matches last year</div><div style={{ marginTop: 6 }}>{onLast(flat / full)}</div></div>
+                <div className={`${ui.stat} ${ui.miniTile}`}><div className={ui.statNum}>{money(full)}</div><div className={ui.statLabel}>Last year, full year</div></div>
+                <div className={`${ui.stat} ${ui.miniTile}`}><div className={ui.statNum}>{money(done)}</div><div className={ui.statLabel}>Sales to date, to {fmtDay(cur.range.end)}</div></div>
+                <div className={`${ui.stat} ${ui.miniTile}`}><div className={ui.statNum}>{money(sameSpan)}</div><div className={ui.statLabel}>Same days last year, {lyStart} to {lyEnd}</div></div>
+              </div>
+              <div className={ui.fcWrap} role="img" aria-label={`Sales to date ${money(done)}; at this year's pace ${money(projected)}; if the rest matches last year ${money(flat)}; last year ${money(full)}`}>
+                <div className={ui.fcTrack}>
+                  <i className={ui.fcPace} style={{ width: at(projected) }} title={`At this year's pace: ${money(projected)}`} />
+                  <i className={ui.fcDone} style={{ width: at(done) }} title={`Sales to date: ${money(done)}`} />
+                  <b className={ui.fcMark} style={{ left: at(flat) }} title={`If the rest matches last year: ${money(flat)}`}><span className={ui.fcLabelUp}>If the rest matches last year</span></b>
+                  <b className={`${ui.fcMark} ${ui.fcMarkInk}`} style={{ left: at(full) }} title={`Last year, full year: ${money(full)}`}><span className={ui.fcLabelDown}>Last year</span></b>
+                </div>
+                <div className={ui.fcAxis}><span>{fmtDay(cur.range.start)}</span><span>{fmtDay(cur.range.lastDay)}</span></div>
+              </div>
+            </>
+          );
+        })()
       )}
     </Card>
   );
@@ -3789,7 +3799,7 @@ export default function EcommerceDashboard({ section = "overview" }) {
             {channelTab === "pos" ? (
               <AdvancedTable icon="users" title="Sales by Rep" range={yearRange()} subtitle="POS performance by sales representative" loading={isLoading(selectedYear)} currency={activeStore.currency} data={salespeople} columns={salespersonColumns} aiContext="sales rep performance"
                 aiExtra="Hari+Nayan=Auckland East/West/North Shore. Rubin=South Auckland (Pukekohe/Waiuku/Tuakau). Savan=Waikato+Hawke's Bay. Naitik=Northland/Whangārei. Flag underperformance vs territory size and whether any rep is losing ground to competitors in their area."
-                visual={<BarList rows={salespeople.map(s => ({ name: s.name, value: s.revenue }))} fmt={(v) => fmtK(v, activeStore.currency)} />} />
+                visual={<BarList people rows={salespeople.map(s => ({ name: s.name, value: s.revenue }))} fmt={(v) => fmtK(v, activeStore.currency)} />} />
             ) : (
               <div style={{ fontSize: 14.5, color: COLORS.mute, padding: "20px 0" }}>Online sales aren&apos;t broken down by rep - switch to the POS tab for rep figures.</div>
             )}
@@ -4020,7 +4030,7 @@ export default function EcommerceDashboard({ section = "overview" }) {
               ) : channelTab === "pos" ? (
                 <AdvancedTable icon="users" title="Sales by Rep" range={yearRange()} subtitle="POS performance by sales representative" loading={isLoading(selectedYear)} currency={activeStore.currency} data={salespeople} columns={salespersonColumns} aiContext="sales rep performance"
                   aiExtra="Hari+Nayan=Auckland East/West/North Shore. Rubin=South Auckland (Pukekohe/Waiuku/Tuakau). Savan=Waikato+Hawke's Bay. Naitik=Northland/Whangārei. Flag underperformance vs territory size and whether any rep is losing ground to competitors in their area."
-                  visual={<BarList rows={salespeople.map(s => ({ name: s.name, value: s.revenue }))} fmt={(v) => fmtK(v, activeStore.currency)} />} />
+                  visual={<BarList people rows={salespeople.map(s => ({ name: s.name, value: s.revenue }))} fmt={(v) => fmtK(v, activeStore.currency)} />} />
               ) : (
                 <div style={{ fontSize: 14.5, color: COLORS.mute, padding: "20px 0" }}>Online sales aren&apos;t broken down by rep - switch to the POS tab for rep figures.</div>
               )

@@ -564,6 +564,24 @@ button.check:hover { border-color: var(--ink); }
 .miniTileLead, .miniTileLead:hover { background: var(--orange); border-color: transparent; color: #fff; }
 .miniTileLead .statLabel { color: rgba(255,255,255,.88); }
 
+/* Ranked lists of things that are not people: no initials badge */
+.swRowPlain { grid-template-columns: minmax(90px, 240px) minmax(0, 1fr) auto auto; }
+@media (max-width: 640px) { .swRowPlain { grid-template-columns: minmax(0, 1fr) auto; } }
+
+/* Year-end forecast: one projection bar under the tiles; sales to date solid, the projection at this year's pace hatched,
+   marks for "if the rest matches last year" (dashed) and last year (ink) */
+.fcWrap { margin-top: 26px; padding: 26px 4px 0; }
+.fcTrack { position: relative; height: 26px; border-radius: 999px; background: var(--bar-track); }
+.fcTrack i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 999px; transition: width .6s cubic-bezier(.2,.8,.2,1); }
+.fcPace { background: repeating-linear-gradient(135deg, rgba(255,90,54,.45) 0 6px, rgba(255,90,54,.2) 6px 12px); }
+.fcDone { background: var(--orange); }
+.fcMark { position: absolute; top: -8px; bottom: -8px; width: 0; border-left: 2px dashed var(--ink2); }
+.fcMarkInk { border-left: 2px solid var(--ink); }
+.fcMark span { position: absolute; left: 0; transform: translateX(-50%); white-space: nowrap; font-size: 12px; font-weight: 400; color: var(--ink2); padding: 2px 8px; border-radius: 999px; background: #fff; box-shadow: 0 0 0 1px rgba(20,22,20,.06); }
+.fcLabelUp { bottom: calc(100% + 4px); }
+.fcLabelDown { top: calc(100% + 4px); }
+.fcAxis { display: flex; justify-content: space-between; margin-top: 36px; font-size: 12.5px; color: var(--mute); }
+
 /* Page title in the display face */
 .title { font-family: var(--font-figure); font-weight: var(--title-weight); text-transform: uppercase; letter-spacing: .01em; font-size: var(--title-size); }
 

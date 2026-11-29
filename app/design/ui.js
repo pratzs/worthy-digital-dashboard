@@ -202,7 +202,7 @@ export function Paged({ rows, resetKey = "", step = PAGE, children }) {
    initials riding the top of each bar. Switching makes the items pop into their new places one after another. Any ranked
    list can use it: <BarList switchable ... />. Its look is in app/design/look.css (sw* classes). */
 const initialsOf = (s) => String(s || "?").replace(/[@#]/g, "").split(/[\s._-]+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("") || "?";
-function SwitchBars({ rows, k, fmt, limit, labelKey, share }) {
+function SwitchBars({ rows, k, fmt, limit, labelKey, share, people }) {
   const [view, setView] = useState("list");
   const [gen, setGen] = useState(0);
   const list = rows.slice(0, limit);
@@ -222,8 +222,9 @@ function SwitchBars({ rows, k, fmt, limit, labelKey, share }) {
         {view === "list" ? (
           <div className={u.swList}>
             {list.map((r, i) => (
-              <div key={`${r[labelKey]}-${i}`} className={u.swRow} style={{ animationDelay: `${i * 45}ms` }}>
-                <span className={`${u.swBadge} ${i === 0 ? u.swBadgeTop : ""}`} aria-hidden="true">{initialsOf(r[labelKey])}</span>
+              <div key={`${r[labelKey]}-${i}`} className={`${u.swRow} ${people ? "" : u.swRowPlain}`} style={{ animationDelay: `${i * 45}ms` }}>
+                {/* Initials only for people (30 Nov 2026: "AT", "IT" on forecast lines meant nothing) */}
+                {people && <span className={`${u.swBadge} ${i === 0 ? u.swBadgeTop : ""}`} aria-hidden="true">{initialsOf(r[labelKey])}</span>}
                 <span className={u.swName} title={r[labelKey]}>{r[labelKey]}{r.sub && <small>{r.sub}</small>}</span>
                 {/* A bar across the middle of the row, so a full-width card reads at a glance (30 Nov 2026) */}
                 <span className={u.swBar}><i className={i === 0 ? u.swBarTop : ""} style={{ width: `${Math.max(2, (Math.max(0, r[k] || 0) / max) * 100)}%` }} /></span>
@@ -238,7 +239,7 @@ function SwitchBars({ rows, k, fmt, limit, labelKey, share }) {
               <div key={`${r[labelKey]}-${i}`} className={u.swCol} style={{ animationDelay: `${i * 55}ms` }} title={`${r[labelKey]}: ${fmt(r[k])}`}>
                 <div className={u.swTube}>
                   <div className={`${u.swFill} ${i === 0 ? u.swFillTop : ""}`} style={{ height: `${Math.max(16, (Math.max(0, r[k] || 0) / max) * 100)}%` }}>
-                    <span className={`${u.swBadge} ${i === 0 ? u.swBadgeTop : ""}`} aria-hidden="true">{initialsOf(r[labelKey])}</span>
+                    {people && <span className={`${u.swBadge} ${i === 0 ? u.swBadgeTop : ""}`} aria-hidden="true">{initialsOf(r[labelKey])}</span>}
                   </div>
                 </div>
                 <div className={u.swVal}>{fmt(r[k])}</div>
@@ -254,9 +255,9 @@ function SwitchBars({ rows, k, fmt, limit, labelKey, share }) {
 
 /* Every ranked list gets the List / Chart switch and the row-pill look by default (30 Nov 2026): the same kind of list
    must look the same on every page. Pass switchable={false} only where a plain bar list is truly needed. */
-export function BarList({ rows, k = "value", fmt = n0, limit = 6, caps = false, share = true, labelKey = "name", oneLine = false, switchable = true }) {
+export function BarList({ rows, k = "value", fmt = n0, limit = 6, caps = false, share = true, labelKey = "name", oneLine = false, switchable = true, people = false }) {
   if (!rows?.length) return <Empty />;
-  if (switchable) return <SwitchBars rows={rows} k={k} fmt={fmt} limit={limit} labelKey={labelKey} share={share} />;
+  if (switchable) return <SwitchBars rows={rows} k={k} fmt={fmt} limit={limit} labelKey={labelKey} share={share} people={people} />;
   const list = rows.slice(0, limit);
   const total = rows.reduce((t, r) => t + Math.max(0, r[k] || 0), 0) || 1;
   const max = Math.max(1, ...list.map((r) => Math.max(0, r[k] || 0)));
