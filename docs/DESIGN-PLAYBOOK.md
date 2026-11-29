@@ -23,7 +23,7 @@ Every rule Pratham has set for the Worthy Digital Dashboard and the Command Cent
 
 ## 3. Colour
 
-- Three colours, about 60 / 30 / 10: page off-white `--page #f5f4ef`, ink `--ink #141614` (with `--ink2`, `--mute`), and **iris** accent `--orange #4B5BD6` (the variable name is historical). Iris as text uses `--orange-ink #3D4CC4` (6.6:1). Tint: `--accent-tint #eef0fd`.
+- (Replaced 30 Nov 2026 by the concept's colours, see 4b.) Three colours, about 60 / 30 / 10: page off-white `--page #f5f4ef`, ink `--ink #141614` (with `--ink2`, `--mute`), and **iris** accent `--orange #4B5BD6` (the variable name is historical). Iris as text uses `--orange-ink #3D4CC4` (6.6:1). Tint: `--accent-tint #eef0fd`.
 - Orange is gone (Pratham, 27 Nov 2026). Never add a new hard-coded colour; use the variables (`COLORS` in app/design/ui.js for JS).
 - The accent marks the one thing to look at on a card (latest period, a drop, the main action). Everything else is ink in steps of strength.
 - No emoji, no loud gradients. The only gradients are the faint background washes behind the glass.
@@ -33,15 +33,20 @@ Every rule Pratham has set for the Worthy Digital Dashboard and the Command Cent
 - Cards and headline strips are frosted glass: `background: var(--glass)` (white 58%), `backdrop-filter: blur(20px) saturate(160%)`, `border: 1px solid var(--glass-line)`.
 - The body carries a soft, still wash (`body::before` in app/globals.css). Page wrappers are `background: transparent` so it shows through.
 
-## 4b. Bento look (Pratham, 30 Nov 2026)
+## 4b. The look, and where to change it (Pratham, 30 Nov 2026)
 
-- Big figures, page titles and group titles use the bold condensed display face, Anton (`--font-display`, served from the repo like Outfit). Body text and labels stay Outfit. Page titles are upper case.
-- Headline figures are separate rounded tiles, 14px apart (`.kpis` / `.kpi`), not one strip with dividers.
-- Buttons and toggles are pills; the chosen toggle is a white pill (like the sidebar), never a dark fill. Changes (deltas) are small pills: ink tint when good, iris tint when not.
-- Hover makes things bigger, never moves a whole card: figures scale up, bars thicken, month columns lift, rows and table rows light up, the card's shadow lifts. (A moved card would shift a modal inside it.)
-- The reference's orange, yellow, green and purple are not used: the three colours stay ink, off-white and iris. No dark feature cards.
-- A new figure uses `statNum` / `kpiNum` (never an inline font size alone), so it gets the display face and the hover.
-- All of it lives in the "Bento look" block at the end of app/design/ui.module.css and app/command/command.module.css.
+**Change the look in two files only, never page by page:**
+1. `app/globals.css`, the `:root` tokens: colours, fonts and weights, card shadow, pill radius, hover sizes, month-chart height, bar sizes, and every table value (`--tbl-*`).
+2. `app/design/look.css`: the rules that use those tokens (cards, figures, tiles, pills, deltas, month tubes, ranked bars, rows, tables, page titles).
+`scripts/sync-look.mjs` copies look.css into `app/design/ui.module.css` (dashboard) and `app/command/command.module.css` (Command Center) between the LOOK:START / LOOK:END markers on every build (`npm run build` runs it first). Never edit between the markers. Inline tables in app/Dashboard.js (`thStyle`, `tdStyle`) read the same `--tbl-*` tokens, and one global rule gives every table row the same hover, so all three kinds of table change together.
+
+What the look is (from Pratham's concept):
+- Figures, page titles and group titles: Oswald (`--font-figure`), weight 500 for figures, 600 for titles (Anton was too heavy). Page titles upper case. Body text stays Outfit.
+- Colours by relationship: sales / the main series orange-red `--orange` #FF5A36, orders yellow `--c-yellow`, margin green `--c-green`, profit and order value purple `--c-purple`; the parts of a split take them in that order (`SERIES` in app/design/ui.js). Last year is a dashed grey line. Changes: green pill up (`--up`), red pill down (`--down`).
+- Headline figures are separate rounded tiles 14px apart. Buttons and toggles are pills; the chosen one is a white pill. The sidebar's current page is a white pill.
+- Month charts: tall rounded tubes, bar from the bottom by value, value above, month name as a small pill; every column keeps the same label room.
+- Hover makes things bigger (figures, bars, tubes, tiles), never moves a whole card.
+- A new figure uses `statNum` / `kpiNum`, never an inline font size alone, so it picks up the look.
 
 ## 5. Spacing (the rule broken most often: check it every time)
 
