@@ -124,14 +124,19 @@ function Teams({ d, reload, onPick }) {
             <label className={ui.usField}><span>Their own sales (if they sell)</span>
               <select className={ui.usInput} value={form.self || ""} onChange={(e) => setForm({ ...form, self: e.target.value, members: form.members.filter((x) => x !== e.target.value) })}>
                 <option value="">They do not sell</option>
-                {T.reps.map((r) => <option key={r.key} value={r.key}>{r.label} ({sys(r)})</option>)}
+                {T.reps.filter((r) => r.pickable).map((r) => <option key={r.key} value={r.key}>{r.label} ({sys(r)})</option>)}
               </select></label>
             <div className={ui.usField} style={{ gridColumn: "1 / -1" }}><span>Their team</span>
-              <div className={ui.usPicks}>
-                {T.reps.filter((r) => r.key !== form.self).map((r) => (
-                  <span key={r.key} className={ui.usLabel}><Switch on={form.members.includes(r.key)} onChange={() => toggleMember(r.key)} label={r.label} />{r.label} <small className={ui.usHint} style={{ display: "inline" }}>{sys(r)}</small></span>
-                ))}
-              </div>
+              {[["Field sales", T.reps.filter((r) => r.pickable && r.field)], ["Others who sell in Odoo or Ostendo, last 12 months", T.reps.filter((r) => r.pickable && !r.field && r.recent)], ["No sales in the last 12 months", T.reps.filter((r) => r.pickable && !r.field && !r.recent)]].filter(([, l]) => l.length).map(([title, list]) => (
+                <div key={title}>
+                  <div className={ui.usHint} style={{ margin: "6px 0 2px" }}>{title}</div>
+                  <div className={ui.usPicks}>
+                    {list.filter((r) => r.key !== form.self).map((r) => (
+                      <span key={r.key} className={ui.usLabel}><Switch on={form.members.includes(r.key)} onChange={() => toggleMember(r.key)} label={r.label} />{r.label} <small className={ui.usHint} style={{ display: "inline" }}>{sys(r)}</small></span>
+                    ))}
+                  </div>
+                </div>
+              ))}
             </div>
           </>)}
           <div className={ui.usChecks}>
@@ -179,14 +184,23 @@ function Teams({ d, reload, onPick }) {
             </div>
           ))}
         </div>
-        <div className={ui.usGroupHead} style={{ marginTop: 14 }}>Salespeople · {T.reps.length}</div>
-        <div className={ui.usPicks}>
-          {T.reps.map((r) => (
-            <span key={r.key} className={ui.usLabel}>{r.label} <small className={ui.usHint} style={{ display: "inline" }}>{sys(r)}{r.codes?.length ? ` · ${r.codes.join(", ")}` : ""}</small>
-              {r.added && <button type="button" className={`${ui.btn} ${ui.btnSmall}`} style={{ padding: "2px 8px" }} onClick={() => { setErr(""); setRform({ key: r.key, label: r.label, system: r.system, codes: (r.codes || []).join(", ") }); }}><Icon n="edit" size={12} /></button>}
-            </span>
-          ))}
+        <div className={ui.usLine} style={{ marginTop: 14, padding: 0 }}>
+          <div className={ui.usGroupHead} style={{ margin: 0 }}>Salespeople in Odoo and Ostendo · {T.reps.length}</div>
+          <span className={ui.rowMeta}>{d.teams.readAt ? `Read ${ago(d.teams.readAt)}` : ""}{d.teams.readErrors?.length ? ` · ${d.teams.readErrors.join("; ")}` : ""}
+            <button type="button" className={`${ui.btn} ${ui.btnSmall}`} style={{ marginLeft: 8 }} disabled={busy} onClick={async () => { setBusy(true); await reload("salespeople"); setBusy(false); }}><Icon n="refresh" size={13} />Refresh</button></span>
         </div>
+        {[["Field sales", T.reps.filter((r) => r.field)], ["Others, last 12 months", T.reps.filter((r) => !r.field && r.recent)], ["No sales in the last 12 months", T.reps.filter((r) => !r.field && !r.recent)]].filter(([, l]) => l.length).map(([title, list]) => (
+          <div key={title}>
+            <div className={ui.usHint} style={{ margin: "10px 0 4px" }}>{title} · {list.length}</div>
+            <div className={ui.usPicks}>
+              {list.map((r) => (
+                <span key={r.key} className={ui.usLabel}>{r.label} <small className={ui.usHint} style={{ display: "inline" }}>{r.system === "oceania" ? "Oceania" : sys(r)}{r.codes?.length ? ` · ${r.codes.join(", ")}` : ""}{r.last ? ` · last ${r.last}` : ""}</small>
+                  {r.added && r.setUp && <button type="button" className={`${ui.btn} ${ui.btnSmall}`} style={{ padding: "2px 8px" }} onClick={() => { setErr(""); setRform({ key: r.key, label: r.label, system: r.system, codes: (r.codes || []).join(", ") }); }}><Icon n="edit" size={12} /></button>}
+                </span>
+              ))}
+            </div>
+          </div>
+        ))}
       </>)}
     </Card>
   );
@@ -277,7 +291,7 @@ export default function Users() {
   const [preview, setPreview] = useState(null);
   const [edit, setEdit] = useState(null);
   const [q, setQ] = useState("");
-  const load = () => fetch("/api/users", { cache: "no-store" }).then(async (r) => { const j = await r.json(); if (!r.ok) throw new Error(j.error || r.status); return j; })
+  const load = (refresh) => fetch(`/api/users${refresh ? `?refresh=${refresh}` : ""}`, { cache: "no-store" }).then(async (r) => { const j = await r.json(); if (!r.ok) throw new Error(j.error || r.status); return j; })
     .then((j) => { setD(j); setPick((p) => (p && j.users.some((x) => x.key === p) ? p : j.users[0]?.key)); }).catch((e) => setErr(String(e.message || e)));
   useEffect(() => { load(); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
 

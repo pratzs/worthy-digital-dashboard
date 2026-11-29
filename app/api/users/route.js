@@ -6,6 +6,8 @@ import { aiScopeFor, AI_AREAS, AI_AREA_IDS } from '@/lib/aiScope';
 import { repAreasFor, REP_AREA_IDS } from '@/lib/repScope';
 import { loadTeams, saveTeams, leadDefs, allReps, REPS, emailOnFile } from '@/lib/repAccess';
 import { allLimits, setLimitFor, dailyLimit } from '@/lib/repStore';
+import { salesPeople } from '@/lib/salesPeople';
+import { isFieldRep } from '@/lib/odooReps';
 import { directory, findByKey, findByEmail, effective, addedUsers, saveAddedUsers, newKey } from '@/lib/directory';
 import { credentialOf, clearPassword, issueLink, sendInviteEmail, adoptShared } from '@/lib/credentials';
 
@@ -45,6 +47,36 @@ async function history() {
   return h;
 }
 
+/* Every salesperson in the systems (lib/salesPeople.js: Odoo North and Oceania, every Ostendo rep code), merged with the ones
+   already set up for My Sales. North and South can go on a team; Oceania is listed but has no My Sales figures. A salesperson
+   picked onto a team who is not set up yet is saved when the team is saved. */
+const slug = (x) => String(x).toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 18) || 'rep';
+let spInfo = { at: null, errors: [] };
+async function everySalesperson({ fresh = false } = {}) {
+  const sp = await salesPeople({ fresh }).catch(() => ({ at: null, odoo: [], ostendo: [], errors: ['Could not read the systems'] }));
+  spInfo = { at: sp.at, errors: sp.errors || [] };
+  const list = allReps().map((r) => ({ key: r.key, label: r.label, system: r.system, codes: r.codes || [], added: !REPS.some((x) => x.key === r.key), setUp: true, invoices: null, last: null }));
+  const taken = new Set(list.map((r) => r.key));
+  const freeKey = (name) => { const base = slug(name); let k = base, n = 2; while (taken.has(k)) k = `${base}${n++}`; taken.add(k); return k; };
+  for (const o of sp.odoo || []) {
+    const hit = list.find((r) => r.system === o.system && r.label.toLowerCase() === o.label.toLowerCase());
+    if (hit) { hit.invoices = (hit.invoices || 0) + o.invoices; hit.last = o.last > (hit.last || '') ? o.last : hit.last; continue; }
+    list.push({ key: freeKey(o.label), label: o.label, system: o.system, codes: [], added: true, setUp: false, invoices: o.invoices, last: o.last });
+  }
+  for (const o of sp.ostendo || []) {
+    const hit = list.find((r) => r.system === 'south' && (r.codes || []).some((c) => o.codes.includes(c)));
+    if (hit) { hit.invoices = (hit.invoices || 0) + o.invoices; hit.last = o.last > (hit.last || '') ? o.last : hit.last; continue; }
+    list.push({ key: freeKey(o.label), label: o.label, system: 'south', codes: o.codes, added: true, setUp: false, invoices: o.invoices, last: o.last });
+  }
+  const yearAgo = new Date(Date.now() - 365 * 864e5).toISOString().slice(0, 10);
+  return list.map((r) => ({
+    ...r,
+    pickable: r.system === 'north' || r.system === 'south',
+    field: r.system === 'south' ? !/office|online/i.test(r.label) : r.system === 'north' && isFieldRep(r.label),
+    recent: Boolean(r.last && r.last >= yearAgo),
+  })).sort((x, y) => Number(y.field) - Number(x.field) || Number(y.recent) - Number(x.recent) || x.system.localeCompare(y.system) || x.label.localeCompare(y.label));
+}
+
 export async function GET(request) {
   if (!isMgmt(request)) return bad('Management only', 403);
   const [activity, people, hist, groups, limits] = await Promise.all([recentActivity(2000), directory(), history(), allGroups(), allLimits()]);
@@ -77,7 +109,7 @@ export async function GET(request) {
   const members = (id) => users.filter((x) => x.group === id).length;
   return NextResponse.json({ users, groups: groups.map((g) => ({ ...g, members: members(g.id) })), bases: Object.entries(ROLES).map(([id, r]) => ({ id, label: r.label })), aiAreas: AI_AREAS.map(({ id, label, raw }) => ({ id, label, raw: Boolean(raw) })), lockable: LOCKABLE, defaultLimit: dailyLimit(),
     teams: { leads: leadDefs().map((d) => ({ key: d.key, label: d.label, email: emailOnFile(d.key), role: d.role || 'lead', teamName: d.teamName, self: d.self || null, members: d.members || [], enabled: d.enabled !== false, app: d.app !== false })),
-      reps: allReps().map((r) => ({ key: r.key, label: r.label, system: r.system, codes: r.codes || [], added: !REPS.some((x) => x.key === r.key) })) }, activity: named });
+      reps: await everySalesperson({ fresh: new URL(request.url).searchParams.get('refresh') === 'salespeople' }), readAt: spInfo.at, readErrors: spInfo.errors }, activity: named });
 }
 
 /* The menus a person will see, by name, for the invite email */
@@ -135,6 +167,13 @@ export async function POST(request) {
     const email = String(body.email || '').trim().toLowerCase();
     const role = body.role === 'marketing' ? 'marketing' : 'lead';
     const teamName = String(body.teamName || (role === 'marketing' ? 'Marketing' : '')).trim().slice(0, 40);
+    // Salespeople picked from the Sales tab's list who are not set up yet are saved now
+    const every = await everySalesperson();
+    const newOnes = every.filter((r) => !r.setUp && r.pickable && ([body.self, ...(body.members || [])].map(String).includes(r.key)));
+    if (newOnes.length) {
+      await saveTeams({ leads: leadDefs(), reps: [...teams().reps, ...newOnes.map(({ key, label, system, codes }) => ({ key, label, system, codes, created: new Date().toISOString(), by }))] });
+      teamsCache = await loadTeams({ fresh: true });
+    }
     const repKeys = new Set(allReps().map((r) => r.key));
     const self = role === 'lead' && repKeys.has(String(body.self || '')) ? String(body.self) : null;
     const members = role === 'lead' ? [...new Set((body.members || []).map(String))].filter((k) => repKeys.has(k) && k !== self) : [];
