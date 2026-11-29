@@ -397,3 +397,65 @@ button.check:hover { border-color: var(--ink); }
 
 .pageLink { color: var(--ink); text-decoration: none; opacity: .72; font-size: 12.5px; }
 .pageLink:hover { opacity: 1; text-decoration: underline; }
+
+/* ── Bento look (30 Nov 2026, from Pratham's reference): bold condensed figures, headline figures as separate rounded
+   tiles, pill buttons and toggles, and things that grow on hover. Colours are unchanged: ink, off-white and the iris
+   accent (docs/DESIGN-PLAYBOOK.md). Hover never moves a whole card (a moved card would shift modals inside it); it
+   lifts the card's shadow and enlarges what is inside. Gaps between cards stay 14px. ── */
+.card { transition: box-shadow .25s ease, background .25s ease; }
+.card:hover { background: rgba(255,255,255,.72); box-shadow: 0 1px 0 #fff inset, 0 24px 44px -28px rgba(40,32,20,.38); }
+.cardTitle { font-weight: 500; font-size: 16.5px; }
+
+.kpiNum, .statNum, .chainNum, .mbReadout strong {
+  font-family: var(--font-display), var(--font-outfit), sans-serif; font-weight: 400; letter-spacing: .005em;
+  transition: transform .25s ease; transform-origin: left bottom;
+}
+.statNum { font-size: 30px; }
+.kpi:hover .kpiNum, .stat:hover .statNum, .chainBox:hover .chainNum { transform: scale(1.08); }
+
+/* Headline figures: one rounded tile each, 14px apart, instead of one strip with dividers */
+.kpis { background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; border: 0; box-shadow: none; gap: 14px; }
+.kpi {
+  background: var(--glass, rgba(255,255,255,.58)); backdrop-filter: blur(20px) saturate(160%); -webkit-backdrop-filter: blur(20px) saturate(160%);
+  border: 1px solid var(--glass-line, rgba(255,255,255,.75)); border-radius: var(--radius);
+  box-shadow: 0 1px 0 #fff inset, 0 10px 30px -22px rgba(40,32,20,.25); transition: box-shadow .25s ease, background .25s ease, transform .25s ease;
+}
+.kpi:hover { background: rgba(255,255,255,.78); transform: translateY(-3px); box-shadow: 0 1px 0 #fff inset, 0 24px 44px -28px rgba(40,32,20,.38); }
+.kpi + .kpi::before { display: none; }
+
+/* Changes as small pills: ink tint when good, iris tint when not */
+.delta, .trend { padding: 2px 8px; border-radius: 999px; background: rgba(20,22,20,.06); }
+.deltaBad, .trendDown { background: var(--accent-tint, #eef0fd); }
+.deltaFlat { background: rgba(20,22,20,.04); }
+
+/* Pill buttons and toggles; the chosen toggle is a white pill, like the sidebar */
+.btn { border-radius: 999px; transition: transform .15s ease, background .15s ease, box-shadow .15s ease; }
+.btn:hover { transform: translateY(-1px); box-shadow: 0 8px 18px -12px rgba(40,32,20,.35); }
+.seg button { border-radius: 999px; transition: background .15s ease, box-shadow .15s ease; }
+.seg .segOn, .seg .segOn:hover { background: #fff; border-color: rgba(20,22,20,.06); color: var(--ink); font-weight: 500; box-shadow: 0 0 0 1px rgba(20,22,20,.05), 0 6px 16px -8px rgba(40,32,20,.28); }
+
+/* Month bars: each month a soft rounded column that lifts on hover */
+.monthBars > button, .monthBars > div { background: rgba(255,255,255,.45); border-radius: 16px; padding: 6px 3px; transition: transform .2s ease, background .2s ease, box-shadow .2s ease; }
+.monthBars > button:hover, .monthBars > div:hover { background: #fff; transform: translateY(-3px); box-shadow: 0 12px 22px -16px rgba(40,32,20,.4); }
+.monthBars i { max-width: 30px; border-radius: 10px; }
+.monthBars b { font-family: var(--font-display), var(--font-outfit), sans-serif; font-size: 12.5px; letter-spacing: .01em; }
+
+/* Ranked bars and rows grow and light up on hover */
+.barTrack { height: 10px; transition: height .2s ease; }
+.barRow:hover .barTrack { height: 15px; }
+.barRow:hover > :last-child { font-weight: 600; }
+.row { border-radius: 12px; transition: background .15s ease; }
+.row:hover { background: rgba(255,255,255,.7); }
+.table tbody tr td { transition: background .15s ease; }
+.table tbody tr:hover td { background: rgba(255,255,255,.7); }
+.gauge { transition: transform .2s ease; }
+.gauge:hover { transform: scale(1.07); }
+
+@media (prefers-reduced-motion: reduce) {
+  .card, .kpi, .btn, .monthBars > button, .monthBars > div, .barTrack, .gauge, .kpiNum, .statNum, .chainNum { transition: none; }
+  .kpi:hover, .btn:hover, .monthBars > button:hover, .monthBars > div:hover, .gauge:hover,
+  .kpi:hover .kpiNum, .stat:hover .statNum, .chainBox:hover .chainNum { transform: none; }
+}
+
+/* Page title in the bold condensed display face (30 Nov 2026) */
+.title { font-family: var(--font-display), var(--font-outfit), sans-serif; font-weight: 400; text-transform: uppercase; letter-spacing: .01em; font-size: 38px; }

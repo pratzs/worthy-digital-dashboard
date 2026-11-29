@@ -112,3 +112,7 @@ section.tileStrip { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
 .deeper { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
 .deepTile { display: flex; flex-direction: column; }
 .deepCta { margin-top: 16px; align-self: flex-start; justify-content: space-between; gap: 10px; }
+
+/* Bento look (30 Nov 2026): page titles and group titles in the bold condensed display face */
+.title { font-family: var(--font-display), var(--font-outfit), sans-serif; font-weight: 400; text-transform: uppercase; letter-spacing: .01em; font-size: 38px; }
+.groupTitle { font-family: var(--font-display), var(--font-outfit), sans-serif; font-size: 17px; letter-spacing: .04em; color: var(--ink); }
