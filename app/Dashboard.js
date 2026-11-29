@@ -1371,7 +1371,7 @@ const SalesVsTargetTable = ({ payload, company = "north" }) => {
       <div className={st.targetGauge}>
         <SegGauge value={tot.ytd / tot.target} good={totGood} label={custom ? "of the target for these dates" : "of this year's target"} />
         <div style={{ marginTop: 14 }}>
-          <PillTiles items={[
+          <PillTiles columns={1} items={[
             { label: "Sales to date", value: moneyShort(tot.ytd), pill: tot.pace ? `${totGood ? "+" : ""}${(((tot.ytd - tot.pace) / tot.pace) * 100).toFixed(1)}%` : null, tone: totGood ? "up" : "down" },
             { label: "Budget to date", value: moneyShort(tot.pace), pill: `${Math.round((tot.pace / tot.target) * 100)}% of year`, tone: "flat" },
           ]} />

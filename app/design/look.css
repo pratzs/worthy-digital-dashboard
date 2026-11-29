@@ -188,9 +188,9 @@
 .sgOnBad { fill: var(--down); animation: sgIn .45s ease both; }
 .sgOff { fill: url(#sgHatch); stroke: rgba(20,22,20,.1); stroke-width: 1; }
 @keyframes sgIn { from { opacity: 0; } }
-.sgCentre { position: absolute; left: 0; right: 0; bottom: 8%; display: grid; justify-items: center; gap: 2px; }
+.sgCentre { position: absolute; left: 22%; right: 22%; bottom: 16%; display: grid; justify-items: center; gap: 2px; text-align: center; }
 .sgCentre b { font-family: var(--font-figure); font-weight: var(--figure-weight); font-size: 40px; line-height: 1; }
-.sgCentre span { font-size: 13px; color: var(--mute); }
+.sgCentre span { font-size: 12.5px; color: var(--mute); line-height: 1.25; }
 
 /* PillTiles: label on top with a change pill at the top right, the figure below (from the reference) */
 .ptGrid { display: grid; gap: 10px; }

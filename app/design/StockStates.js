@@ -65,11 +65,11 @@ export default function StockStates({ store = "worthy" }) {
             return (
               <div className={u.gaugeRow}>
                 <div className={u.gaugePanel}>
-                  <SegGauge value={total ? good / total : 0} good label="of stock value is good to sell" />
+                  <SegGauge value={total ? good / total : 0} good label="good to sell" />
                   <div style={{ marginTop: 14 }}>
-                    <PillTiles items={[
+                    <PillTiles columns={1} items={[
                       { label: "Whole warehouse", value: moneyShort(total), pill: `${n0(n?.total?.units)} units`, tone: "flat" },
-                      { label: "Past best-before, damaged, clearance", value: moneyShort(problem), pill: total ? `${((problem / total) * 100).toFixed(1)}%` : null, tone: "down" },
+                      { label: "Past best-before, damaged or clearance", value: moneyShort(problem), pill: total ? `${((problem / total) * 100).toFixed(1)}%` : null, tone: "down" },
                     ]} />
                   </div>
                 </div>

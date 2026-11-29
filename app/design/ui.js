@@ -316,8 +316,8 @@ export function SegGauge({ value = 0, good = true, label = "", segments = 14, si
   const v = Math.max(0, value || 0), filled = Math.round(Math.min(1, v) * segments);
   /* Rounded capsules standing along an arc a little wider than a half circle (as the reference), clear gaps between;
      filled ones in green (on pace) or red (behind), stepping slightly lighter along the arc; the rest hatched with an outline. */
-  const cx = 130, cy = 122, Rm = 92, L = 40, span = Math.PI * 1.12, start = Math.PI + (span - Math.PI) / 2;
-  const step = span / segments, W = Rm * step * 0.74;
+  const cx = 130, cy = 120, Rm = 90, L = 36, span = Math.PI * 1.06, start = Math.PI + (span - Math.PI) / 2;
+  const step = span / segments, W = Rm * step * 0.86;   // wide blocks with small gaps, like the reference
   return (
     <div className={u.sgWrap} style={{ maxWidth: size }}>
       <svg viewBox="0 0 260 150" role="img" aria-label={`${Math.round(v * 100)}% ${label}`}>
@@ -329,7 +329,7 @@ export function SegGauge({ value = 0, good = true, label = "", segments = 14, si
           const x = cx + Rm * Math.cos(a), y = cy - Rm * Math.sin(a);
           const on = i < filled;
           return (
-            <rect key={i} x={x - W / 2} y={y - L / 2} width={W} height={L} rx={W * 0.42}
+            <rect key={i} x={x - W / 2} y={y - L / 2} width={W} height={L} rx={W * 0.3}
               transform={`rotate(${deg.toFixed(2)} ${x.toFixed(2)} ${y.toFixed(2)})`}
               className={on ? (good ? u.sgOnGood : u.sgOnBad) : u.sgOff}
               style={on ? { opacity: 1 - (i / Math.max(1, segments)) * 0.35, animationDelay: `${i * 40}ms` } : undefined} />
