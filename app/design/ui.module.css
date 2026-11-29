@@ -344,14 +344,14 @@
 /* Segmented goal gauge (SegGauge): rounded segments, green on pace, red behind, the rest hatched */
 .sgWrap { position: relative; width: 100%; margin: 0 auto; }
 .sgWrap svg { display: block; width: 100%; height: auto; overflow: visible; }
-.sgWrap path { fill: none; stroke-width: 26; stroke-linecap: round; }
-.sgOnGood { stroke: var(--c-green); animation: sgIn .45s ease both; }
-.sgOnBad { stroke: var(--down); animation: sgIn .45s ease both; }
-.sgOff { opacity: 1; }
+.sgWrap path { stroke-width: 7; stroke-linejoin: round; }
+.sgOnGood { fill: var(--c-green); stroke: var(--c-green); animation: sgIn .45s ease both; }
+.sgOnBad { fill: var(--down); stroke: var(--down); animation: sgIn .45s ease both; }
+.sgOff { fill: url(#sgHatch); stroke: rgba(20,22,20,.05); }
 .sgWrap:hover .sgOnGood, .sgWrap:hover .sgOnBad { filter: brightness(1.06); }
 @keyframes sgIn { from { opacity: 0; } to { opacity: 1; } }
-.sgCentre { position: absolute; left: 0; right: 0; bottom: 4px; display: grid; justify-items: center; gap: 2px; }
-.sgCentre b { font-family: var(--font-figure); font-weight: var(--figure-weight); font-size: 40px; line-height: 1; }
+.sgCentre { position: absolute; left: 0; right: 0; bottom: 0; display: grid; justify-items: center; gap: 2px; }
+.sgCentre b { font-family: var(--font-figure); font-weight: var(--figure-weight); font-size: 36px; line-height: 1; }
 .sgCentre span { font-size: 13px; color: var(--mute); }
 
 /* Page title in the display face */

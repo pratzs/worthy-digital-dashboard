@@ -1370,9 +1370,15 @@ const SalesVsTargetTable = ({ payload, company = "north" }) => {
     {tot.target > 0 && (
       <div className={st.targetGauge}>
         <SegGauge value={tot.ytd / tot.target} good={totGood} label={custom ? "of the target for these dates" : "of this year's target"} />
-        <div className={ui.miniTiles} style={{ gridTemplateColumns: "1fr 1fr", marginTop: 14 }}>
-          <div className={`${ui.stat} ${ui.miniTile}`}><div className={ui.statNum} style={{ fontSize: 20 }}>{fmtK(tot.ytd, "NZD")}</div><div className={ui.statLabel}>Sales to date</div><span className={`${st.targetPct} ${totGood ? st.targetAhead : st.targetBehind}`} style={{ display: "inline-block", marginTop: 6, fontSize: 12.5 }}>{totGood ? "+" : "-"}{fmtK(Math.abs(tot.ytd - tot.pace), "NZD")}</span></div>
-          <div className={`${ui.stat} ${ui.miniTile}`}><div className={ui.statNum} style={{ fontSize: 20 }}>{fmtK(tot.pace, "NZD")}</div><div className={ui.statLabel}>Budget to date</div><span className={st.targetPct} style={{ display: "inline-block", marginTop: 6, fontSize: 12.5, background: "rgba(20,22,20,.06)" }}>of {fmtK(tot.target, "NZD")}</span></div>
+        <div className={ui.miniTiles} style={{ gridTemplateColumns: "1fr", marginTop: 14 }}>
+          <div className={`${ui.stat} ${ui.miniTile}`} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+            <div><div className={ui.statNum} style={{ fontSize: 22 }}>{moneyShort(tot.ytd)}</div><div className={ui.statLabel}>Sales to date</div></div>
+            <span className={`${st.targetPct} ${totGood ? st.targetAhead : st.targetBehind}`}>{totGood ? "+" : "-"}{moneyShort(Math.abs(tot.ytd - tot.pace))}</span>
+          </div>
+          <div className={`${ui.stat} ${ui.miniTile}`} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+            <div><div className={ui.statNum} style={{ fontSize: 22 }}>{moneyShort(tot.pace)}</div><div className={ui.statLabel}>Budget to date</div></div>
+            <span className={st.targetPct} style={{ background: "rgba(20,22,20,.06)" }}>of {moneyShort(tot.target)}</span>
+          </div>
         </div>
       </div>
     )}
