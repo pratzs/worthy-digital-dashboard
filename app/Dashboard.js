@@ -26,6 +26,10 @@ const INK = COLORS.ink;
 const ORANGE = COLORS.accent;
 const ORANGE_TEXT = "var(--orange-ink)";   // the accent as text, readable contrast
 const inkA = (a) => `rgba(20,22,20,${a})`;
+/* One colour per kind of figure, as the concept (30 Nov 2026): sales orange-red, orders yellow, margin green, profit and
+   order value purple. Last year is a dashed grey line. */
+const METRIC_COLOR = { revenue: ORANGE, orders: COLORS.yellow, marginPct: COLORS.green, grossProfit: COLORS.purple, aov: COLORS.purple };
+const metricColor = (m) => METRIC_COLOR[m] || ORANGE;
 
 const STORES = [
   { id: "worthy", name: "Worthy Products North", logo: "products", currency: "NZD", odooCompanyId: 4 },
@@ -3407,7 +3411,7 @@ export default function EcommerceDashboard({ section = "overview" }) {
                 ))}
               </div>
               <div style={{ display: "flex", gap: 16, flexWrap: "wrap", fontSize: 13.5, color: COLORS.mute, margin: "-4px 0 14px" }}>
-                <span style={{ display: "flex", alignItems: "center", gap: 6 }}><span style={{ width: 20, height: 3, borderRadius: 2, background: INK, display: "inline-block" }} />{selectedYear}</span>
+                <span style={{ display: "flex", alignItems: "center", gap: 6 }}><span style={{ width: 20, height: 3, borderRadius: 2, background: metricColor(activeMetric), display: "inline-block" }} />{selectedYear}</span>
                 <span style={{ display: "flex", alignItems: "center", gap: 6 }}><span style={{ width: 20, height: 0, borderTop: `2px dashed ${inkA(0.35)}`, display: "inline-block" }} />{prevLoaded ? `${selectedYear - 1}` : `Loading ${selectedYear - 1}…`}</span>
               </div>
               <ResponsiveContainer width="100%" height={300}>
@@ -3417,7 +3421,7 @@ export default function EcommerceDashboard({ section = "overview" }) {
                   <YAxis tick={{ fontSize: 11.5, fill: COLORS.mute }} axisLine={false} tickLine={false}
                     tickFormatter={activeMetric === "revenue" || activeMetric === "grossProfit" ? v => `$${(v/1000).toFixed(0)}k` : activeMetric === "marginPct" ? v => `${v}%` : v => v >= 1000 ? `${(v/1000).toFixed(1)}k` : v} />
                   <Tooltip content={<CustomTooltip currency={activeStore.currency} />} cursor={{ stroke: inkA(0.15) }} />
-                  <Area type="monotone" dataKey={activeMetric} name={metrics.find(m => m.id === activeMetric)?.label} stroke={INK} strokeWidth={2} fill={INK} fillOpacity={0.05} dot={false} connectNulls={false} activeDot={{ r: 5, fill: ORANGE, stroke: "#fff", strokeWidth: 2 }} />
+                  <Area type="monotone" dataKey={activeMetric} name={metrics.find(m => m.id === activeMetric)?.label} stroke={metricColor(activeMetric)} strokeWidth={2.6} fill={metricColor(activeMetric)} fillOpacity={0.12} dot={false} connectNulls={false} activeDot={{ r: 5, fill: ORANGE, stroke: "#fff", strokeWidth: 2 }} />
                   <Line type="monotone" dataKey={activeMetric === "revenue" ? "prevRevenue" : activeMetric === "orders" ? "prevOrders" : activeMetric === "marginPct" ? "prevMarginPct" : activeMetric} name={`${selectedYear - 1}`} stroke={inkA(0.35)} strokeWidth={1.5} strokeDasharray="4 4" dot={false} connectNulls={false} />
                 </ComposedChart>
               </ResponsiveContainer>
@@ -3558,8 +3562,8 @@ export default function EcommerceDashboard({ section = "overview" }) {
                         <YAxis tick={{ fontSize: 11.5, fill: COLORS.mute }} axisLine={false} tickLine={false}
                           tickFormatter={v => `$${(v / 1000).toFixed(0)}k`} />
                         <Tooltip content={<CustomTooltip currency={activeStore.currency} />} cursor={{ fill: inkA(0.04) }} />
-                        <Bar dataKey="revenue" name="Revenue" fill={INK} radius={[6, 6, 0, 0]} maxBarSize={56}>
-                          {weeklyData.map((w, i) => <Cell key={i} fill={w.week === selectedWeek ? ORANGE : INK} fillOpacity={w.week === selectedWeek ? 1 : 0.2} />)}
+                        <Bar dataKey="revenue" name="Revenue" fill={ORANGE} radius={[12, 12, 12, 12]} maxBarSize={56}>
+                          {weeklyData.map((w, i) => <Cell key={i} fill={ORANGE} fillOpacity={w.week === selectedWeek ? 1 : 0.45} />)}
                         </Bar>
                       </BarChart>
                     </ResponsiveContainer>
@@ -3653,8 +3657,8 @@ export default function EcommerceDashboard({ section = "overview" }) {
                     <XAxis dataKey="year" tick={{ fontSize: 13.5, fill: COLORS.mute }} axisLine={false} tickLine={false} />
                     <YAxis tick={{ fontSize: 11.5, fill: COLORS.mute }} axisLine={false} tickLine={false} tickFormatter={v => `$${(v/1000).toFixed(0)}k`} />
                     <Tooltip content={<CustomTooltip currency={activeStore.currency} />} cursor={{ fill: inkA(0.04) }} />
-                    <Bar dataKey="revenue" name="Revenue" fill={INK} radius={[8, 8, 0, 0]} maxBarSize={64}>
-                      {yoyData.map((yr) => <Cell key={yr.year} fill={yr.year === String(selectedYear) ? ORANGE : INK} fillOpacity={yr.year === String(selectedYear) ? 1 : 0.2} />)}
+                    <Bar dataKey="revenue" name="Revenue" fill={ORANGE} radius={[14, 14, 14, 14]} maxBarSize={64}>
+                      {yoyData.map((yr) => <Cell key={yr.year} fill={ORANGE} fillOpacity={yr.year === String(selectedYear) ? 1 : 0.45} />)}
                     </Bar>
                   </BarChart>
                 </ResponsiveContainer>
@@ -3669,8 +3673,8 @@ export default function EcommerceDashboard({ section = "overview" }) {
                     <YAxis yAxisId="l" tick={{ fontSize: 11.5, fill: COLORS.mute }} axisLine={false} tickLine={false} tickFormatter={v => v >= 1000 ? `${(v/1000).toFixed(0)}k` : v} />
                     <YAxis yAxisId="r" orientation="right" tick={{ fontSize: 11.5, fill: COLORS.mute }} axisLine={false} tickLine={false} tickFormatter={v => `$${v}`} />
                     <Tooltip content={<CustomTooltip currency={activeStore.currency} />} cursor={{ fill: inkA(0.04) }} />
-                    <Bar yAxisId="l" dataKey="orders" name="Orders" fill={inkA(0.18)} radius={[6, 6, 0, 0]} maxBarSize={56} />
-                    <Line yAxisId="r" type="monotone" dataKey="aov" name="AOV" stroke={INK} strokeWidth={2} dot={{ fill: INK, r: 4, stroke: "#fff", strokeWidth: 2 }} />
+                    <Bar yAxisId="l" dataKey="orders" name="Orders" fill={COLORS.yellow} radius={[12, 12, 12, 12]} maxBarSize={56} />
+                    <Line yAxisId="r" type="monotone" dataKey="aov" name="AOV" stroke={COLORS.purple} strokeWidth={2.6} dot={{ fill: COLORS.purple, r: 4, stroke: "#fff", strokeWidth: 2 }} />
                   </ComposedChart>
                 </ResponsiveContainer>
               </Card>
