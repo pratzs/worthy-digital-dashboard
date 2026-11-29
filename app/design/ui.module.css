@@ -361,6 +361,7 @@
 .ptUp { background: #22A45D; color: #fff; }
 .ptDown { background: var(--down); color: #fff; }
 .ptFlat { background: rgba(20,22,20,.07); color: var(--ink2); }
+@media (max-width: 640px) { .ptGrid { grid-template-columns: 1fr !important; } }
 .ptTile b { display: block; margin-top: 8px; font-family: var(--font-figure); font-weight: var(--figure-weight); font-size: 22px; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* A gauge panel beside its detail (Sales vs Target, stock): the gauge and tiles on the left, the rows or table on the right */

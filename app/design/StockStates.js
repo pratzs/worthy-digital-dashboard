@@ -38,11 +38,11 @@ export default function StockStates({ store = "worthy" }) {
       {!d && !err && <Skeleton height={90} />}
       {d && (
         <>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 18 }}>
-            <div className={u.stat}><div className={u.statNum} style={{ fontSize: 30, color: "var(--orange-ink)" }}>{money(s?.total?.value)}</div><div className={u.statLabel}>Value at cost</div></div>
-            <div className={u.stat}><div className={u.statNum} style={{ fontSize: 30 }}>{n0(s?.total?.units)}</div><div className={u.statLabel}>Units</div></div>
-            <div className={u.stat}><div className={u.statNum} style={{ fontSize: 30 }}>{n0(s?.total?.products)}</div><div className={u.statLabel}>Products in stock</div></div>
-          </div>
+          <PillTiles columns={3} items={[
+            { label: "Value at cost", value: moneyShort(s?.total?.value) },
+            { label: "Units", value: n0(s?.total?.units) },
+            { label: "Products in stock", value: n0(s?.total?.products) },
+          ]} />
           <div className={u.was} style={{ marginTop: 14, display: "flex", gap: 6, alignItems: "center" }}><Icon n="refresh" size={11} />Read {new Date(d.generatedAt).toLocaleTimeString("en-NZ", { timeZone: "Pacific/Auckland", hour: "numeric", minute: "2-digit" })}</div>
         </>
       )}

@@ -2,7 +2,7 @@
 /* Short-dated stock, Worthy Products (lib/shortDated.js, /api/short-dated): lots that reach best-before within 90 days,
    what they cost, what they bring in at the clearance price, and whether they sell in time at the current pace. */
 import React, { useEffect, useState } from "react";
-import { Fold, Card, CardHead, Mini, Range, Skeleton, money, dLong, COLORS, ui as u, usePaged } from "@/app/design/ui";
+import { Fold, Card, CardHead, Mini, Range, Skeleton, money, moneyShort, dLong, COLORS, ui as u, usePaged, PillTiles } from "@/app/design/ui";
 import { Icon } from "@/app/design/icons";
 
 const KEY = "wdd-short-dated-v1";
@@ -39,10 +39,13 @@ export default function ShortDated() {
       {!d && !err && <Skeleton height={200} />}
       {d && (
         <>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: 18, marginBottom: 22 }}>
-            <div className={u.stat}><div className={u.statNum} style={{ fontSize: 30 }}>{money(d.totals.cost)}</div><div className={u.statLabel}>Cost of {d.totals.lots} lots, {Math.round(d.totals.units).toLocaleString("en-NZ")} units</div></div>
-            <div className={u.stat}><div className={u.statNum} style={{ fontSize: 30, color: "var(--orange-ink)" }}>{money(d.totals.atRisk)}</div><div className={u.statLabel}>Lost if sold at clearance price</div></div>
-            <div className={u.stat}><div className={u.statNum} style={{ fontSize: 30 }}>{d.totals.wontSellLots}</div><div className={u.statLabel}>Lots that won&apos;t sell in time · {money(d.totals.wontSellCost)}</div></div>
+          {/* Same tile look as the rest of the dashboard: label, figure, pill (30 Nov 2026) */}
+          <div style={{ marginBottom: 22 }}>
+            <PillTiles columns={3} items={[
+              { label: "Short-dated stock at cost", value: moneyShort(d.totals.cost), pill: `${d.totals.lots} lots`, tone: "flat" },
+              { label: "Lost if sold at clearance price", value: moneyShort(d.totals.atRisk), pill: d.totals.cost ? `${Math.round((d.totals.atRisk / d.totals.cost) * 100)}%` : null, tone: "down" },
+              { label: "Lots that won't sell in time", value: Number(d.totals.wontSellLots).toLocaleString("en-NZ"), pill: moneyShort(d.totals.wontSellCost), tone: "down" },
+            ]} />
           </div>
           <Mini icon="calendar">By time left</Mini>
           <div style={{ display: "grid", gap: 10, marginBottom: 22 }}>
