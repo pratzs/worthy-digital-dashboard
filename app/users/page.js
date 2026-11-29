@@ -351,6 +351,20 @@ export default function Users() {
     return r?.ok ? j : null;
   };
   const save = (tag, body) => post(tag, { person: u.key, ...body });
+  const [delivery, setDelivery] = useState(null);
+  const STEP = { requests: "Sent", delivered: "Delivered", opened: "Opened", clicks: "Clicked", softBounces: "Soft bounce", hardBounces: "Bounced", blocked: "Blocked", spam: "Marked as spam", invalid: "Invalid address", deferred: "Delayed", error: "Error", unsubscribed: "Unsubscribed" };
+  const checkDelivery = async () => {
+    setBusy("delivery"); setDelivery(null);
+    const r = await fetch("/api/users", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "email-status" }) }).catch(() => null);
+    const j = await r?.json().catch(() => null);
+    setBusy("");
+    if (!r?.ok) { setDelivery({ key: u.key, text: j?.error || "Could not read Brevo" }); return; }
+    const mine = (j.events || []).filter((e) => u.lastMessageId && e.messageId === u.lastMessageId).sort((a, b) => String(a.date).localeCompare(String(b.date)));
+    const all = j.events || [];
+    const text = mine.length ? mine.map((e) => `${STEP[e.event] || e.event} ${when(e.date)}${e.reason ? ` (${e.reason})` : ""}`).join(" · ")
+      : u.lastMessageId ? "Brevo has no record of it yet" : `This invite was sent before tracking began. Latest invites: ${all.slice(0, 4).map((e) => `${STEP[e.event] || e.event}${e.reason ? ` (${e.reason})` : ""}`).join(", ") || "none"}`;
+    setDelivery({ key: u.key, text });
+  };
   const sendInvite = () => post("invite", { action: "invite", person: u.key }, `Invite emailed to ${u.email}`);
   const showPreview = async () => {
     setBusy("preview"); setNote(null);
@@ -510,7 +524,9 @@ export default function Users() {
                       <input className={ui.usInput} style={{ width: 96, textAlign: "right" }} type="number" min="1" max="1000" key={`${u.key}-${u.qlimit}`} defaultValue={u.qlimit || ""} placeholder={String(d.defaultLimit)} aria-label={`Questions a day for ${u.name}`}
                         onBlur={(e) => { const v = e.target.value.trim(); if (String(u.qlimit || "") !== v) save("qlimit", { qlimit: v === "" ? null : Number(v) }); }} /></div>
                     <div className={`${ui.usLine} ${ui.usSub}`}><span className={ui.usLabel}>Password</span><span className={ui.rowMeta}>{u.passwordSet ? (u.passwordHow === "kept" ? "Kept their current one" : `Changed ${when(u.passwordSet)}`) : u.source === "rep" ? "Their access code" : "Not set yet"}</span></div>
-                    <div className={`${ui.usLine} ${ui.usSub}`}><span className={ui.usLabel}>Invite</span><span className={ui.rowMeta}>{u.invitedAt ? `Sent ${ago(u.invitedAt)}${u.invites > 1 ? ` (${u.invites} times)` : ""}` : "Not sent"}</span></div>
+                    <div className={`${ui.usLine} ${ui.usSub}`}><span className={ui.usLabel}>Invite</span><span className={ui.rowMeta}>{u.invitedAt ? `Sent ${ago(u.invitedAt)}${u.invites > 1 ? ` (${u.invites} times)` : ""}` : "Not sent"}
+                      {u.invitedAt && <button type="button" className={`${ui.btn} ${ui.btnSmall}`} style={{ marginLeft: 8 }} disabled={busy === "delivery"} onClick={checkDelivery}>{busy === "delivery" ? "Checking..." : "Check delivery"}</button>}</span></div>
+                    {delivery && delivery.key === u.key && <div className={`${ui.usLine} ${ui.usSub}`}><span className={ui.usLabel}>Delivery</span><span className={ui.rowMeta}>{delivery.text}</span></div>}
                     <div className={`${ui.usLine} ${ui.usSub}`}><span className={ui.usLabel}>Dashboard last used</span><span className={ui.rowMeta}>{u.lastDash ? when(u.lastDash) : "No record yet"}</span></div>
                     <div className={`${ui.usLine} ${ui.usSub}`}><span className={ui.usLabel}>Connector last used</span><span className={ui.rowMeta}>{u.lastConnector ? when(u.lastConnector) : "No record yet"}</span></div>
                     {u.source === "rep" && <div className={`${ui.usLine} ${ui.usSub}`}><span className={ui.usLabel}>My Sales app last used</span><span className={ui.rowMeta}>{u.lastApp ? when(u.lastApp) : "No record yet"}</span></div>}

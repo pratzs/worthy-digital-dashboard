@@ -116,6 +116,7 @@ export async function GET(request) {
     return {
       ...u, group, groupLabel: eff.groupLabel || 'No group', base: eff.base, dashboard, connector, hidden: a.hide, added: a.show,
       passwordSet: cred?.set || null, passwordHow: cred?.how || null, invitedAt: a.invitedAt || null, invites: a.invites || 0, status,
+      lastMessageId: mine.find((x) => x.kind === 'invite-sent' || x.kind === 'reset-sent')?.messageId || null,
       ai: scope?.areas || [], repAi, chat: Boolean(scope?.chat), qlimit: limits[u.key] || null, app: u.rep ? u.app !== false : null,
       lastSeen, lastDash: seen.dash || null, lastConnector: seen.connector || null, lastApp: seen.app || null,
       menus: LOCKABLE.map((m) => ({ section: m.section, inGroup: inGroup.has(m.section), on: (inGroup.has(m.section) || a.show.includes(m.section)) && !a.hide.includes(m.section) })),
