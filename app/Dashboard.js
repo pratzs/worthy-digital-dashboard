@@ -2740,6 +2740,14 @@ export default function EcommerceDashboard({ section = "overview" }) {
   const yearsForStore = onFYView() && fyFirst
     ? Array.from({ length: thisFY - fyOf(fyFirst) + 1 }, (_, i) => fyOf(fyFirst) + i)
     : ALL_YEARS;
+  /* A year this company has no figures for (an old link with fy=2022 for North, whose Odoo figures start 1 Apr 2025)
+     snaps to the nearest year it does have, instead of drawing $0 as if nothing was sold (30 Nov 2026). */
+  useEffect(() => {
+    if (!onFYView() || !fyFirst || customOn || !yearsForStore.length) return;
+    if (!yearsForStore.includes(selectedYear)) {
+      setSelectedYear(Math.min(Math.max(selectedYear, yearsForStore[0]), yearsForStore[yearsForStore.length - 1]));
+    }
+  }, [fyFirst, selectedYear, activeStore.id, customOn]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const curr       = getMonthly(selectedYear);
   const prev       = getMonthly(selectedYear - 1);
