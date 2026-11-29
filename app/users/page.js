@@ -50,7 +50,7 @@ function AddUser({ groups, onDone, onCancel }) {
     onDone(j);
   };
   return (
-    <Card style={{ marginBottom: 14 }}>
+    <Card>
       <CardHead icon="plus" title="Add a user" />
       <form onSubmit={save} className={`${ui.usForm} ${ui.usFormAdd}`}>
         <label className={ui.usField}><span>Name</span><input className={ui.usInput} value={f.name} onChange={(e) => set("name")(e.target.value)} placeholder="Full name" autoFocus /></label>
@@ -154,7 +154,7 @@ function Teams({ d, reload, onPick }) {
   const sys = (r) => (r.system === "south" ? "South" : "North");
   const toggleMember = (k) => setForm((f) => ({ ...f, members: f.members.includes(k) ? f.members.filter((x) => x !== k) : [...f.members, k] }));
   return (
-    <Card style={{ marginBottom: 14 }}>
+    <Card>
       <CardHead icon="trending" title="Sales teams">
         {!form && !rform && (<>
           <button type="button" className={`${ui.btn} ${ui.btnSmall}`} onClick={() => { setErr(""); setRform({ label: "", system: "north", codes: "" }); }}><Icon n="plus" size={14} />Salesperson</button>
@@ -268,7 +268,7 @@ function Groups({ d, lockable, reload }) {
   const toggle = (id) => setForm((f) => ({ ...f, sections: f.sections.includes(id) ? f.sections.filter((x) => x !== id) : [...f.sections, id] }));
   const menuLabel = (id) => lockable.find((m) => m.section === id)?.label || id;
   return (
-    <Card style={{ marginBottom: 14 }}>
+    <Card>
       <CardHead icon="building" title="Groups">
         {!form && <button type="button" className={`${ui.btn} ${ui.btnSmall}`} onClick={() => { setErr(""); setForm({ label: "", base: "purch", sections: [], ai: {}, connector: false }); }}><Icon n="plus" size={14} />New group</button>}
       </CardHead>
