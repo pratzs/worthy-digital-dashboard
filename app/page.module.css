@@ -122,3 +122,10 @@ section.tileStrip { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
 .marginRow { transition: transform .2s ease; }
 .marginRow:hover { transform: translateX(3px); }
 .marginRow:hover .marginTrack { height: 20px; }
+
+/* Header sync button (30 Nov 2026): a small round icon button next to "Last synced" */
+.syncBtn { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 999px; border: 1px solid var(--tube-line); background: rgba(255,255,255,.75); color: var(--ink2); cursor: pointer; transition: background .15s ease, transform .15s ease; }
+.syncBtn:hover { background: #fff; color: var(--ink); transform: rotate(-30deg); }
+.syncBtn:disabled { cursor: default; opacity: .7; }
+.spin { animation: syncSpin 1s linear infinite; }
+@keyframes syncSpin { to { transform: rotate(360deg); } }

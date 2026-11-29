@@ -2440,10 +2440,10 @@ function SocialTab({ site, start, end, nonce = 0 }) {
                 <div style={{ marginTop: 18 }}>
                   <Mini icon="pie">Share of online sales</Mini>
                   <div className={s.shareBar}>
-                    {shops.map((x, i) => <i key={x.id} style={{ width: `${((x.totals?.revenue?.[0] || 0) / sales[0]) * 100}%`, background: i === 0 ? "var(--orange-ink)" : "var(--ink)" }} title={`${x.name}: ${money(x.totals?.revenue?.[0])}`} />)}
+                    {shops.map((x, i) => <i key={x.id} style={{ width: `${((x.totals?.revenue?.[0] || 0) / sales[0]) * 100}%`, background: SERIES[i] ?? SERIES[SERIES.length - 1] }} title={`${x.name}: ${money(x.totals?.revenue?.[0])}`} />)}
                   </div>
                   <div className={s.shareLegend}>
-                    {shops.map((x, i) => <span key={x.id}><i style={{ background: i === 0 ? "var(--orange-ink)" : "var(--ink)" }} />{x.name} {Math.round(((x.totals?.revenue?.[0] || 0) / sales[0]) * 100)}% · {moneyShort(x.totals?.revenue?.[0])}</span>)}
+                    {shops.map((x, i) => <span key={x.id}><i style={{ background: SERIES[i] ?? SERIES[SERIES.length - 1] }} />{x.name} {Math.round(((x.totals?.revenue?.[0] || 0) / sales[0]) * 100)}% · {moneyShort(x.totals?.revenue?.[0])}</span>)}
                   </div>
                 </div>
               )}
@@ -2460,16 +2460,42 @@ function SocialTab({ site, start, end, nonce = 0 }) {
                 <Mini icon="eye">Views by account</Mini>
                 <BarList rows={accounts.map((a) => ({ name: a.name, views: a.totals?.views?.[0] || 0 }))} k="views" />
               </div>
+              {/* Every account side by side (30 Nov 2026): followers, views, how many engaged and the change, so the card answers
+                  "which account is working" without scrolling to each account's own card below */}
+              <div style={{ marginTop: 20 }}>
+                <Mini icon="users">Accounts</Mini>
+                <div className={s.tableWrap}>
+                  <table className={s.table}>
+                    <thead><tr><th scope="col">Account</th><th scope="col" style={{ textAlign: "right" }}>Followers</th><th scope="col" style={{ textAlign: "right" }}>Views</th><th scope="col" style={{ textAlign: "right" }}>Engaged</th><th scope="col" style={{ textAlign: "right" }}>Change</th></tr></thead>
+                    <tbody>
+                      {accounts.map((a) => {
+                        const v = a.totals?.views, e = a.totals?.engagements;
+                        return (
+                          <tr key={a.platform + a.name}>
+                            <td><div style={{ fontWeight: 500 }}>{a.name}</div><div className={s.rowMeta}>{a.platform}</div></td>
+                            <td style={{ textAlign: "right" }}>{n0(a.followers)}</td>
+                            <td style={{ textAlign: "right" }}>{v ? n0(v[0]) : "-"}</td>
+                            <td style={{ textAlign: "right" }}>{v?.[0] && e ? `${((e[0] / v[0]) * 100).toFixed(1)}%` : "-"}</td>
+                            <td style={{ textAlign: "right" }}>{v ? <Delta now={v[0]} before={v[1]} /> : "-"}</td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
             </section>
           )}
         </div>
 
         {/* 3. each site, then 4. each social account */}
-        <div className={s.grid}>
-          <div className={s.stack}>
-            {sites.map((x) => <WebSiteCard key={x.id} x={x} range={range} end={p?.end || end} />)}
-          </div>
-          <aside className={s.stack}>
+        {/* 3. each site, full width (30 Nov 2026: two stacked columns left the page half empty at the bottom) */}
+        <div className={s.stack} style={{ marginTop: 14 }}>
+          {sites.map((x) => <WebSiteCard key={x.id} x={x} range={range} end={p?.end || end} />)}
+        </div>
+        {/* 4. each social account, in an even grid of columns */}
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 320px), 1fr))", gap: 14, marginTop: 14, alignItems: "stretch" }}>
+          <>
             {cur.meta?.status !== "ok" && <section className={s.card}><T icon="megaphone">Facebook and Instagram</T><div className={s.empty}>{cur.meta?.status === "not_connected" ? "Not connected yet" : `Could not load: ${cur.meta?.error || ""}`}</div></section>}
             {cur.meta?.status === "ok" && accounts.length === 0 && <section className={s.card}><T icon="megaphone">Social media</T><div className={s.empty}>No social accounts for {siteName(site)}</div></section>}
             {accounts.map((a) => <SocialAccount key={a.platform + a.name} a={a} />)}
@@ -2492,7 +2518,7 @@ function SocialTab({ site, start, end, nonce = 0 }) {
                 })}
               </section>
             )}
-          </aside>
+          </>
         </div>
       </>)}
     </div>

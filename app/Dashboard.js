@@ -1817,6 +1817,7 @@ export default function EcommerceDashboard({ section = "overview" }) {
   const isMgmt = me?.role === "mgmt";
   // A minute clock, so an old copy of the Odoo figures is flagged without a reload.
   const [clock, setClock] = useState(0);
+  const [syncing, setSyncing] = useState(false);
   useEffect(() => {
     const tick = () => setClock(Date.now());
     const first = setTimeout(tick, 0), every = setInterval(tick, 60000);
@@ -1977,7 +1978,7 @@ export default function EcommerceDashboard({ section = "overview" }) {
   };
   const fyKey = (storeId, year) => (customOn && year === selectedYear ? `fy:${storeId}:${period.from}_${period.to}` : `fy:${storeId}:${year}`);
 
-  const fetchFYFor = async (storeId, year, { fresh = false } = {}) => {
+  const fetchFYFor = async (storeId, year, { fresh = false, sync = false } = {}) => {
     const key = fyKey(storeId, year);
     if (cacheRef.current[key] || loadingRef.current[key]) return;
     loadingRef.current[key] = true;
@@ -1988,7 +1989,7 @@ export default function EcommerceDashboard({ section = "overview" }) {
       try {
         /* A retry asks the shared copy again; only the "Try again" button goes to Odoo directly (fresh=1), so a busy
            Odoo never gets one heavy read per visitor (26 Nov 2026). */
-        const src = FY_SOURCE[storeId](year) + (customOn && year === selectedYear ? `&from=${period.from}&to=${period.to}` : "") + (fresh && storeId !== "luxe" ? "&fresh=1" : "");
+        const src = FY_SOURCE[storeId](year) + (customOn && year === selectedYear ? `&from=${period.from}&to=${period.to}` : "") + (fresh && storeId !== "luxe" ? "&fresh=1" : "") + (sync && storeId !== "luxe" && !customOn ? "&sync=1" : "");
         const r = await fetch(src, { cache: "no-store" });
         const json = await r.json();
         cacheRef.current[key] = json?.error ? { failed: json.error } : json;
@@ -3152,22 +3153,29 @@ export default function EcommerceDashboard({ section = "overview" }) {
       <div className={st.head} id="main" tabIndex={-1}>
         <div style={{ minWidth: 0 }}>
           <h1 className={st.title}>{activeStore.name}</h1>
+          {/* Only when the figures were last read and a sync button (30 Nov 2026: the source lines are gone). The button
+              reads again safely: one sync at a time for everyone, a copy under 2 minutes old is reused (lib/odooFyCache.js). */}
           <div className={st.sub}>
             <span className={st.liveDot} />
-            <span>{activeStore.id === "worthy" ? "Live Odoo" : activeStore.id === "luxe" ? "Live Ostendo" : "Live Odoo"} · Performance Overview</span>
-            {anyLoading && <Pill>Loading</Pill>}
             {(() => {
-              /* Say when these figures were read, so nobody has to wonder how fresh they are. */
               const fp = fyPayload(selectedYear), at = fp?.generatedAt;
-              if (!at || activeStore.id === "luxe" || !ovLike) return null;
-              const t = new Date(at).toLocaleTimeString("en-NZ", { timeZone: "Pacific/Auckland", hour: "numeric", minute: "2-digit" });
-              // The last good copy (Odoo slow) or figures over 15 minutes old: say so in the accent, one line.
-              // Only figures over 15 minutes old are flagged: the copy refreshes every 5 minutes, so a younger one is normal.
-              const ageMin = clock > 0 ? (clock - Date.parse(at)) / 60000 : 0;
-              const old = ageMin > 15;
+              const t = at ? new Date(at).toLocaleTimeString("en-NZ", { timeZone: "Pacific/Auckland", hour: "numeric", minute: "2-digit" }) : null;
+              const ageMin = at && clock > 0 ? (clock - Date.parse(at)) / 60000 : 0;
               return (<>
-                <span>· Odoo figures as of {t} NZ, refreshed every few minutes</span>
-                {old && <span style={{ color: "var(--orange-ink)", fontWeight: 500, display: "inline-flex", alignItems: "center", gap: 5 }}><Icon n="hourglass" size={12} />{fp.stale ? `Odoo is slow: figures from ${t}, updating` : `Figures from ${t}, over 15 minutes old, updating`}</span>}
+                <span>{syncing || anyLoading ? "Syncing" : t ? `Last synced ${t}` : "Syncing"}</span>
+                <button type="button" className={st.syncBtn} aria-label="Sync now" title="Sync now" disabled={syncing}
+                  onClick={async () => {
+                    setSyncing(true);
+                    const key = fyKey(activeStore.id, selectedYear);
+                    const keep = cacheRef.current[key];
+                    delete cacheRef.current[key];
+                    await fetchFYFor(activeStore.id, selectedYear, { sync: true });
+                    if (cacheRef.current[key]?.failed && keep) cacheRef.current[key] = keep;   // a failed sync keeps the figures on screen
+                    setSyncing(false); forceUpdate();
+                  }}>
+                  <Icon n="refresh" size={14} className={syncing ? st.spin : ""} />
+                </button>
+                {at && ageMin > 15 && !syncing && <span style={{ color: "var(--orange-ink)", fontWeight: 500, display: "inline-flex", alignItems: "center", gap: 5 }}><Icon n="hourglass" size={12} />{fp.stale ? "Odoo is slow, updating" : "Over 15 minutes old"}</span>}
               </>);
             })()}
           </div>
@@ -3192,19 +3200,7 @@ export default function EcommerceDashboard({ section = "overview" }) {
         </div>
       </div>
 
-      {/* CHANNEL SUB-TABS, shown for Worthy North (Odoo/Online/POS) and Nova (Odoo only) */}
-      {(activeStore.id === "worthy" || activeStore.id === "nova") && (
-        <div className={st.channelRow}>
-          {/* North is Odoo sales only for now: the Online and POS channels are not shown. Their
-              code is still here, switched off, in case they come back. */}
-          {/* One channel only (Odoo), so no button to press: just say where the figures come from */}
-          <span className={st.channelNote}>
-            {channelTab === "odoo"   ? "Odoo ERP invoices · ex-tax revenue" :
-             channelTab === "pos"    ? "In-person POS orders only" :
-                                      "Online store orders · includes sessions & conv rate"}
-          </span>
-        </div>
-      )}
+      {/* The channel line ("Odoo ERP invoices · ex-tax revenue") is gone (30 Nov 2026): North and Oceania show Odoo sales only. */}
 
       <div className={st.body}>
         {ovLike && (<>
