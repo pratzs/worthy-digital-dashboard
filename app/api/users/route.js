@@ -7,6 +7,7 @@ import { repAreasFor, REP_AREA_IDS } from '@/lib/repScope';
 import { loadTeams, saveTeams, leadDefs, allReps, REPS, emailOnFile } from '@/lib/repAccess';
 import { allLimits, setLimitFor, dailyLimit } from '@/lib/repStore';
 import { salesPeople } from '@/lib/salesPeople';
+import { brevoRead } from '@/lib/brevo';
 import { isFieldRep } from '@/lib/odooReps';
 import { directory, findByKey, findByEmail, effective, addedUsers, saveAddedUsers, newKey } from '@/lib/directory';
 import { credentialOf, clearPassword, issueLink, sendInviteEmail, adoptShared } from '@/lib/credentials';
@@ -148,7 +149,7 @@ async function invite(u, by, { dryRun = false } = {}) {
   if (!dryRun) {
     const a = await accessFor(u.key, { fresh: true });
     await setAccess(u.key, { ...a, invitedAt: new Date().toISOString(), invites: (a.invites || 0) + 1 });
-    await logActivity({ kind: 'invite-sent', by, person: u.key, dashboard, connector });
+    await logActivity({ kind: 'invite-sent', by, person: u.key, dashboard, connector, messageId: r.messageId || null, from: r.from || null });
   }
   return r;
 }
@@ -178,6 +179,12 @@ export async function POST(request) {
     return NextResponse.json({ ok: true, person: key, invited: Boolean(sent), sendError });
   }
 
+  if (body.action === 'email-status') {
+    // What Brevo did with the invite and password emails of the last 7 days: delivered, opened, bounced, blocked, spam
+    const r = await brevoRead('worthy', '/smtp/statistics/events?limit=200&days=7&tags=worthy-dashboard-invite&sort=desc').catch((e) => ({ error: String(e.message || e) }));
+    if (r?.error) return bad(`Brevo: ${r.error}`, 502);
+    return NextResponse.json({ ok: true, events: (r.events || []).map((e) => ({ event: e.event, date: e.date, messageId: e.messageId, reason: e.reason })) });
+  }
   if (body.action === 'lead-save') {
     teamsCache = await loadTeams({ fresh: true });
     const leads = leadDefs();
