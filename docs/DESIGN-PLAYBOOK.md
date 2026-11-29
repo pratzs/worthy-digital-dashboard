@@ -84,6 +84,7 @@ Cards side by side share a top, so a negative or equal value between columns is 
 
 - Left sidebar, open by default, collapsible to icons (remembered), labelled groups with clear icons; the Command Center's tabs live inside it under "Ecommerce and Marketing" (no second menu bar). On a phone it opens from a menu button.
 - Every page keeps a Back button and a trail.
+- The page (and Command Center tab) you are on is a white pill with a soft lift, like the account pill: no black fill, no iris bar (Pratham, 30 Nov 2026). Every sidebar item is pill-shaped.
 
 ## 10. Speed and Odoo
 
