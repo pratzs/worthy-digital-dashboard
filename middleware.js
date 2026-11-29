@@ -19,6 +19,16 @@ const PUBLIC_PATHS = [
   '/favicon.ico',
 ];
 
+/* One "opened" entry per person and page a minute: a page load also fetches its own data and route chunks, which
+   would otherwise be logged several times in the same second (30 Nov 2026). */
+const recent = new Map();
+function seenRecently(k) {
+  const now = Date.now(), last = recent.get(k);
+  recent.set(k, now);
+  if (recent.size > 500) for (const [x, t] of recent) if (now - t > 60000) recent.delete(x);
+  return Boolean(last && now - last < 60000);
+}
+
 export async function middleware(request, event) {
   const { pathname } = request.nextUrl;
 
@@ -63,7 +73,10 @@ export async function middleware(request, event) {
     }
     if (pageAllowed(role, pathname) && !pageHidden(hide, pathname)) {
       // A page opened (a real visit, not a background prefetch)
-      if (!/\.[a-z0-9]+$/i.test(pathname) && (request.headers.get('sec-fetch-dest') === 'document' || (!request.headers.get('rsc') && !request.headers.get('next-router-prefetch')))) log({ kind: 'view', path: pathname });
+      // A page opened: a full load or a click-through, never a background prefetch, and once a minute per page
+      const h = request.headers;
+      const prefetch = h.get('next-router-prefetch') || h.get('purpose') === 'prefetch' || h.get('sec-purpose')?.includes('prefetch') || h.get('x-middleware-prefetch');
+      if (!prefetch && !/\.[a-z0-9]+$/i.test(pathname) && seenRecently(`${person}|${pathname}`) === false) log({ kind: 'view', path: pathname });
       return pass(role, person);
     }
     if (pageHidden(hide, pathname)) log({ kind: 'blocked', path: pathname });
