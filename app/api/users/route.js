@@ -31,7 +31,9 @@ export async function GET(request) {
     const inGroup = new Set(group ? ROLES[group].sections : []);
     const mine = activity.filter((x) => x.person === u.key);
     const lastSignin = mine.find((x) => x.kind === 'signin' || x.kind === 'connector-signin')?.t || null;
-    const status = lastSignin ? 'active' : cred ? 'password' : a.invitedAt ? 'invited' : (dashboard || connector) ? 'not-invited' : 'off';
+    // Before 30 Nov everyone signed in with their department's password (or, for My Sales app users, an access code)
+    const status = lastSignin ? 'active' : cred ? 'password' : a.invitedAt ? 'invited' : !(dashboard || connector) ? 'off'
+      : u.source === 'code' ? 'shared' : u.source === 'rep' && connector ? 'code' : 'not-invited';
     return {
       ...u, group, groupLabel: group ? ROLES[group].label : 'No group', dashboard, connector, hidden: a.hide, added: a.show,
       passwordSet: cred?.set || null, invitedAt: a.invitedAt || null, invites: a.invites || 0, status, lastSignin,

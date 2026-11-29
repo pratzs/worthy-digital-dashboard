@@ -24,6 +24,8 @@ const STATUS = {
   password: { label: "Password set", cls: "usStActive" },
   invited: { label: "Invited", cls: "usStWait" },
   "not-invited": { label: "Not invited", cls: "usStNone" },
+  shared: { label: "Department password", cls: "usStWait" },
+  code: { label: "Access code", cls: "usStWait" },
   off: { label: "No access", cls: "usStNone" },
 };
 const SOURCE = { code: "Set up in the dashboard", rep: "My Sales app user", added: "Added here" };
@@ -151,7 +153,7 @@ export default function Users() {
     </button>
   );
 
-  const pending = d?.users.filter((x) => x.status === "invited" || x.status === "not-invited") || [];
+  const pending = d?.users.filter((x) => (x.dashboard || x.connector) && !x.passwordSet) || [];
   return (
     <div className={css.page}>
       <SiteNav current="users" />
@@ -171,7 +173,7 @@ export default function Users() {
           <PillTiles columns={4} items={[
             { label: "Dashboard access", value: String(d.users.filter((x) => x.dashboard).length) },
             { label: "Connector (MCP) access", value: String(d.users.filter((x) => x.connector).length) },
-            { label: "Not signed in yet", value: String(pending.length), tone: pending.length ? "flat" : "up" },
+            { label: "Own password not set yet", value: String(pending.length), tone: pending.length ? "flat" : "up" },
             { label: "Blocked attempts logged", value: String((d.activity || []).filter((a) => a.kind === "blocked").length), tone: "down" },
           ]} />
 
