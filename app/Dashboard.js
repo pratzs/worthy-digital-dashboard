@@ -3392,6 +3392,8 @@ export default function EcommerceDashboard({ section = "overview" }) {
         })()}
 
         {/* SALES DETAIL: the month, week and year tables (Sales) */}
+        {/* 14px under the headline tiles: the sister card used to give this gap before it moved to the end (30 Nov 2026) */}
+        {isSales && <div aria-hidden="true" style={{ height: 14 }} />}
         {!isSales ? null : view === "monthly" ? (
           <>
             {/* Trend chart: this year in ink, last year faint and dashed */}
