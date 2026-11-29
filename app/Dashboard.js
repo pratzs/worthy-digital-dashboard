@@ -3342,39 +3342,11 @@ export default function EcommerceDashboard({ section = "overview" }) {
           {isMgmt && <KPICard label={(kpiHasCost || partCost) && kpiGPMargin !== null ? `Gross Profit · ${kpiGPMargin}% margin` : "Gross Profit"} value={(kpiHasCost || partCost) ? kpiGP : null} growth={kpiGPGrowth} icon="wallet" sub="currency" animated={animated} currency={activeStore.currency} exact={exactAmounts} compareText={cmpGP} range={kpiRange()} />}
         </section>
 
-        {/* 2. HOW THE HEADLINE FIGURES RELATE, and the year by month (Overview) */}
-        {isOv && <div className={ui.grid} style={{ marginBottom: 14 }}>
-          <Card>
-            <CardHead icon="bars" title={customOn ? "Sales by month, chosen dates" : `Sales by month, ${onFYView() ? `FY${String(selectedYear).slice(2)}` : selectedYear}`}><RangeTag text={yearRange()} /></CardHead>
-            {monthBars.length > 0 ? <MonthBars rows={monthBars} fmt={moneyShort} partialTo={barsPartialTo} /> : <div className={ui.empty}>{anyLoading ? "Loading" : "No sales recorded yet"}</div>}
-          </Card>
-          <Card className={st.chainFit}>
-            {/* Not a repeat of the headline strip: how the margin moved month by month (management), or orders by month */}
-            <CardHead icon={isMgmt ? "percent" : "bag"} title={isMgmt ? "Margin by month" : "Orders by month"} />
-            {(() => {
-              const ms = (fyPayload(selectedYear)?.months || []).filter((m) => m.started);
-              if (!ms.length) return <div className={ui.empty}>{anyLoading ? "Loading" : "No sales yet"}</div>;
-              const rows = isMgmt ? ms.filter((m) => m.marginPct != null).map((m) => ({ name: m.label, value: m.marginPct, extra: m.grossProfit }))
-                                  : ms.map((m) => ({ name: m.label, value: m.invoices || 0 }));
-              const max = Math.max(...rows.map((r) => r.value), 1), avg = rows.reduce((t, r) => t + r.value, 0) / (rows.length || 1);
-              return (
-                <div className={st.marginList}>
-                  {rows.map((r) => (
-                    <div key={r.name} className={st.marginRow}>
-                      <span className={st.marginName}>{r.name}</span>
-                      <div className={st.marginTrack}><i style={{ width: `${Math.max(2, (r.value / max) * 100)}%`, background: isMgmt && r.value < avg - 1 ? "var(--orange-ink)" : "var(--ink)" }} /></div>
-                      <span className={st.marginVal}>{isMgmt ? `${r.value.toFixed(1)}%` : r.value.toLocaleString("en-NZ")}</span>
-                    </div>
-                  ))}
-                </div>
-              );
-            })()}
-          </Card>
-        </div>}
+        {/* 2. THE YEAR BY MONTH for the company picked at the top: this year against last year, Sales / Margin / Orders
+            (30 Nov 2026; replaces the "Sales by month" + "Margin by month" pair, which showed the same months twice) */}
+        {isOv && <GroupCompare months={fyPayload(selectedYear)?.months || []} company={activeStore.id} name={activeStore.name} range={yearRange()} loading={anyLoading} isMgmt={isMgmt} style={{ marginBottom: 14 }} />}
 
         {/* 3. WHAT NEEDS ATTENTION: weekly summary for management, all three businesses (Overview) */}
-        {/* The three companies side by side, month by month (management, financial year view) */}
-        {isOv && isMgmt && onFYView() && !customOn && <GroupCompare fy={selectedYear} active={activeStore.id} style={{ marginBottom: 14 }} />}
         {isOv && isMgmt && <WeeklySummary style={{ marginBottom: 14 }} business={activeStore.id === "luxe" ? "Dutch Rusk" : activeStore.id === "nova" ? "Worthy Oceania" : "Worthy Products"} />}
 
         {/* 4. WHERE WE ARE HEADING (Overview) */}

@@ -1,69 +1,67 @@
 "use client";
-/* Monthly figures by company (30 Nov 2026, from Pratham's Dribbble reference "monthly value by platform"): the three
-   businesses side by side each month. Pick a company and the card takes its colour: a side panel with its monthly
-   averages, its bar in each month highlighted with its value, the other two in grey; hover any bar for its value.
-   Sales, Margin and Orders switch the measure. Each company keeps the colour it has everywhere (sister company split):
-   North orange-red, South (Dutch Rusk) yellow, Oceania green.
-   Reads the same year figures the Overview reads (/api/odoo/fy and /api/ostendo/fy: shared saved copies, never a new
-   Odoo read per viewer). Look: app/design/look.css (gc* classes). */
-import { useEffect, useMemo, useState } from "react";
+/* The year by month for the company picked at the top (30 Nov 2026). Inspired by Pratham's Dribbble reference ("monthly
+   value by platform"), but every card follows the picked company and shows only its own figures, so the comparison is
+   this financial year against last year, month by month, never against the other companies.
+   - The card takes the company's colour (North orange-red, South yellow, Oceania green): a side panel with its monthly
+     averages and how they compare with last year.
+   - Each month: this year's bar in the company colour with its value, last year's in grey; hover any bar for its value.
+   - Sales, Margin (management only) and Orders switch the measure.
+   Uses the year figures the page has already loaded (months[].prior is the same months a year earlier): no extra reads.
+   Look: app/design/look.css (gc* classes). Replaces the old "Sales by month" + "Margin by month" pair (no repeated numbers). */
+import { useState } from "react";
 import { Card, ui as u, moneyShort, money } from "@/app/design/ui";
 
-const COMPANIES = [
-  { id: "worthy", name: "Worthy Products North", short: "North", initials: "N", color: "var(--orange)", text: "#fff", src: (fy) => `/api/odoo/fy?fy=${fy}&company=4` },
-  { id: "luxe", name: "Worthy Products South", short: "South", initials: "S", color: "var(--c-yellow)", text: "var(--ink)", src: (fy) => `/api/ostendo/fy?fy=${fy}` },
-  { id: "nova", name: "Worthy Oceania", short: "Oceania", initials: "O", color: "var(--c-green)", text: "#fff", src: (fy) => `/api/odoo/fy?fy=${fy}&company=1` },
-];
+const COLOUR = {
+  worthy: { color: "var(--orange)", text: "#fff", initials: "N" },
+  luxe: { color: "var(--c-yellow)", text: "var(--ink)", initials: "S" },
+  nova: { color: "var(--c-green)", text: "#fff", initials: "O" },
+};
+const pctFmt = (v) => (v == null ? "-" : `${Number(v).toFixed(1)}%`);
+const intFmt = (v) => (v == null ? "-" : Math.round(v).toLocaleString("en-NZ"));
 const METRICS = [
   { id: "revenue", label: "Sales", fmt: moneyShort, full: money },
-  { id: "marginPct", label: "Margin", fmt: (v) => (v == null ? "-" : `${Number(v).toFixed(1)}%`), full: (v) => (v == null ? "-" : `${Number(v).toFixed(1)}%`) },
-  { id: "invoices", label: "Orders", fmt: (v) => (v == null ? "-" : Math.round(v).toLocaleString("en-NZ")), full: (v) => (v == null ? "-" : Math.round(v).toLocaleString("en-NZ")) },
+  { id: "marginPct", label: "Margin", fmt: pctFmt, full: pctFmt, mgmt: true },
+  { id: "invoices", label: "Orders", fmt: intFmt, full: intFmt },
 ];
 
-export default function GroupCompare({ fy, active = "worthy", style }) {
-  const [data, setData] = useState({});
-  const [pick, setPick] = useState(COMPANIES.some((c) => c.id === active) ? active : "worthy");
+export default function GroupCompare({ months = [], company = "worthy", name = "", range, loading = false, isMgmt = true, style }) {
   const [metric, setMetric] = useState("revenue");
   const [hover, setHover] = useState(null);
-  useEffect(() => { if (COMPANIES.some((c) => c.id === active)) setPick(active); }, [active]);
-  useEffect(() => {
-    let stop = false;
-    COMPANIES.forEach((c) => {
-      fetch(c.src(fy), { cache: "no-store" }).then((r) => r.json()).then((j) => { if (!stop && j?.months) setData((d) => ({ ...d, [c.id]: j })); }).catch(() => {});
-    });
-    return () => { stop = true; };
-  }, [fy]);
-
-  const co = COMPANIES.find((c) => c.id === pick);
-  const m = METRICS.find((x) => x.id === metric);
-  const months = useMemo(() => {
-    const base = (data.worthy || data.luxe || data.nova)?.months || [];
-    return base.filter((x) => x.started !== false).map((x) => ({
-      key: x.key, label: x.label, partial: x.complete === false,
-      vals: COMPANIES.map((c) => (data[c.id]?.months || []).find((y) => y.key === x.key)?.[metric] ?? null),
-    }));
-  }, [data, metric]);
-  const max = Math.max(1, ...months.flatMap((x) => x.vals.filter((v) => v != null)));
-  const mine = (data[pick]?.months || []).filter((x) => x.started !== false && x.complete !== false);   // full months for averages
-  const avg = (k) => (mine.length ? mine.reduce((t, x) => t + (x[k] || 0), 0) / mine.length : null);
-  const avgMargin = (() => { const r = mine.reduce((t, x) => t + (x.revenue || 0), 0), g = mine.reduce((t, x) => t + (x.grossProfit || 0), 0); return r > 0 ? (g / r) * 100 : null; })();
-  const idx = COMPANIES.findIndex((c) => c.id === pick);
-  const loaded = Object.keys(data).length;
+  const c = COLOUR[company] || COLOUR.worthy;
+  const metrics = METRICS.filter((m) => isMgmt || !m.mgmt);
+  const m = metrics.find((x) => x.id === metric) || metrics[0];
+  const rows = months.filter((x) => x.started !== false).map((x) => ({
+    key: x.key, label: x.label, partial: x.complete === false,
+    now: x[m.id] ?? null, before: x.prior?.[m.id] ?? null,
+  }));
+  const max = Math.max(1, ...rows.flatMap((r) => [r.now, r.before].filter((v) => v != null && v > 0)));
+  const full = months.filter((x) => x.started !== false && x.complete !== false);
+  const sum = (arr, f) => arr.reduce((t, x) => t + (f(x) || 0), 0);
+  const avg = (f) => (full.length ? sum(full, f) / full.length : null);
+  const mg = (arr, rev, gp) => { const r = sum(arr, rev); return r > 0 ? (sum(arr, gp) / r) * 100 : null; };
+  const panel = [
+    { label: "Sales", now: avg((x) => x.revenue), before: avg((x) => x.prior?.revenue), fmt: moneyShort },
+    ...(isMgmt ? [{ label: "Margin", now: mg(full, (x) => x.revenue, (x) => x.grossProfit), before: mg(full, (x) => x.prior?.revenue, (x) => x.prior?.grossProfit), fmt: pctFmt, pts: true }] : []),
+    { label: "Orders", now: avg((x) => x.invoices), before: avg((x) => x.prior?.invoices), fmt: intFmt },
+  ];
+  const change = (p) => {
+    if (p.now == null || !p.before) return null;
+    const d = p.pts ? p.now - p.before : ((p.now - p.before) / p.before) * 100;
+    return { up: d >= 0, text: p.pts ? `${Math.abs(d).toFixed(1)} pts` : `${Math.abs(d).toFixed(1)}%` };
+  };
 
   return (
-    <Card style={{ ...style, "--gc": co.color, "--gc-text": co.text }} aria-label="Monthly figures by company">
+    <Card style={{ ...style, "--gc": c.color, "--gc-text": c.text }} aria-label={`${name}: ${m.label.toLowerCase()} by month, this year and last`}>
       <div className={u.gcHead}>
         <div className={u.gcWho}>
-          <span className={u.gcBadge}>{co.initials}</span>
+          <span className={u.gcBadge}>{c.initials}</span>
           <div style={{ minWidth: 0 }}>
-            <div className={u.gcKicker}>Monthly {m.label.toLowerCase()} by company</div>
-            <div className={u.seg} role="group" aria-label="Company">
-              {COMPANIES.map((c) => <button key={c.id} type="button" className={pick === c.id ? u.segOn : ""} aria-pressed={pick === c.id} onClick={() => setPick(c.id)}>{c.short}</button>)}
-            </div>
+            <div className={u.cardTitle}>{m.label} by month</div>
+            <div className={u.gcKicker} style={{ margin: "4px 0 0" }}>{range}</div>
           </div>
         </div>
         <div className={u.seg} role="group" aria-label="Measure">
-          {METRICS.map((x) => <button key={x.id} type="button" className={metric === x.id ? u.segOn : ""} aria-pressed={metric === x.id} onClick={() => setMetric(x.id)}>{x.label}</button>)}
+          {metrics.map((x) => <button key={x.id} type="button" className={m.id === x.id ? u.segOn : ""} aria-pressed={m.id === x.id} onClick={() => setMetric(x.id)}>{x.label}</button>)}
         </div>
       </div>
 
@@ -71,37 +69,37 @@ export default function GroupCompare({ fy, active = "worthy", style }) {
         <aside className={u.gcPanel}>
           <div className={u.gcPanelLabel}>Average a month</div>
           <div className={u.gcPanelRows}>
-            <div><span>Sales</span><b>{moneyShort(avg("revenue"))}</b></div>
-            <div><span>Margin</span><b>{avgMargin == null ? "-" : `${avgMargin.toFixed(1)}%`}</b></div>
-            <div><span>Orders</span><b>{avg("invoices") == null ? "-" : Math.round(avg("invoices")).toLocaleString("en-NZ")}</b></div>
+            {panel.map((p) => { const ch = change(p); return (
+              <div key={p.label}><span>{p.label}</span><b>{p.fmt(p.now)}</b>{ch && <em className={u.gcChange}>{ch.up ? "▲" : "▼"} {ch.text} on last year</em>}</div>
+            ); })}
           </div>
-          <div className={u.gcPanelFoot}>{co.name} · {mine.length} full {mine.length === 1 ? "month" : "months"}</div>
+          <div className={u.gcPanelFoot}>{full.length} full {full.length === 1 ? "month" : "months"}</div>
         </aside>
 
-        <div className={u.gcChart} role="img" aria-label={`${m.label} by month for the three companies`} onMouseLeave={() => setHover(null)}>
-          {loaded === 0 && <div className={u.empty}>Reading the three companies</div>}
-          {months.map((x) => (
-            <div key={x.key} className={u.gcMonth}>
+        <div className={u.gcChart} role="img" aria-label={`${m.label} by month, this year against last year`} onMouseLeave={() => setHover(null)}>
+          {!rows.length && <div className={u.empty}>{loading ? "Loading" : "No sales yet"}</div>}
+          {rows.map((r) => (
+            <div key={r.key} className={u.gcMonth}>
               <div className={u.gcBars}>
-                {x.vals.map((v, i) => {
-                  const on = i === idx, h = v == null ? 0 : Math.max(4, (Math.max(0, v) / max) * 100);
-                  const show = on || hover === `${x.key}-${i}`;
+                {[["now", r.now], ["before", r.before]].map(([w, v]) => {
+                  const on = w === "now", h = v == null ? 0 : Math.max(4, (Math.max(0, v) / max) * 100);
+                  const show = on || hover === `${r.key}-${w}`;
                   return (
-                    <div key={i} className={`${u.gcBar} ${on ? u.gcBarOn : ""}`} style={{ height: `${h}%` }}
-                      onMouseEnter={() => setHover(`${x.key}-${i}`)} title={`${COMPANIES[i].name}, ${x.label}: ${m.full(v)}`}>
+                    <div key={w} className={`${u.gcBar} ${on ? u.gcBarOn : ""}`} style={{ height: `${h}%` }}
+                      onMouseEnter={() => setHover(`${r.key}-${w}`)} title={`${r.label}, ${on ? "this year" : "last year"}: ${m.full(v)}`}>
                       {show && v != null && <span className={`${u.gcTip} ${on ? u.gcTipOn : ""}`}>{m.fmt(v)}</span>}
-                      <span className={u.gcDot} style={{ background: COMPANIES[i].color, color: COMPANIES[i].text }}>{COMPANIES[i].initials}</span>
                     </div>
                   );
                 })}
               </div>
-              <div className={u.gcLabel}>{x.label}{x.partial && <em> so far</em>}</div>
+              <div className={u.gcLabel}>{r.label}{r.partial && <em> so far</em>}</div>
             </div>
           ))}
         </div>
       </div>
       <div className={u.gcLegend}>
-        {COMPANIES.map((c) => <span key={c.id}><i style={{ background: c.color }} />{c.name}</span>)}
+        <span><i style={{ background: c.color }} />This year</span>
+        <span><i style={{ background: "rgba(20,22,20,.14)" }} />Last year, same months</span>
       </div>
     </Card>
   );
