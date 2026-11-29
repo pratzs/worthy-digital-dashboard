@@ -27,7 +27,7 @@ import { setOidcToken } from '@/lib/ga4';
 import { NextResponse } from 'next/server';
 import { DATA_TOOLS, runDataTool } from '@/lib/mcpTools';
 import { toolListFor, runForRole, NAME_AND_BASIS_RULES, SAVED_COPY_RULE } from '@/lib/mcpRoles';
-import { personFor } from '@/lib/people';
+import { personByKey } from '@/lib/people';
 import { takeQuestion, refundQuestion, logUsage } from '@/lib/repStore';
 import { addUsage, chatWho, costUsd } from '@/lib/aiCost';
 import { cachedRequest } from '@/lib/aiRequest';
@@ -216,7 +216,8 @@ export async function POST(request) {
   const role = request.headers.get('x-worthy-role') || '';
   const personKey = request.headers.get('x-worthy-person') || '';
   if (!CHAT_ROLES.includes(role)) return NextResponse.json({ error: 'The chat is not available to your department.' }, { status: 403 });
-  const person = personFor(personKey, role, 'dashboard');
+  // The middleware has already checked the person and their CURRENT group (lib/auth.js verifySession, Users page settings)
+  const person = personKey ? (personByKey(personKey) || { key: personKey, name: personKey }) : null;
   if (!person) return NextResponse.json({ error: 'Please sign out and sign in again with your work email to use the chat.' }, { status: 401 });
   const who = chatWho(person.key);
   setOidcToken(request.headers.get('x-vercel-oidc-token'));   // keyless Google Analytics sign-in (lib/ga4.js)

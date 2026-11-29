@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 import { signSession, homeFor } from '@/lib/auth';
 import { personByEmail } from '@/lib/people';
-import { logActivity } from '@/lib/access';
+import { logActivity, accessFor } from '@/lib/access';
+import { activePrincipals, emailOnFile } from '@/lib/repAccess';
 
 export const dynamic = 'force-dynamic';
 
@@ -31,8 +32,18 @@ export async function POST(request) {
   };
   // A named person (lib/people.js) and THEIR department's password. Anyone else, or a right password for another
   // department, gets the same answer, so the reply never says which half was wrong.
-  const who = personByEmail(body?.email);
-  const want = who && who.dashboard ? expected[who.dept] : '';
+  /* Who: a person in lib/people.js, or a My Sales app user (lib/repAccess.js) given dashboard access on the Users page.
+     Their group (and so which password) is the one set on the Users page, otherwise their department (30 Nov 2026). */
+  const email = String(body?.email || '').trim().toLowerCase();
+  let who = personByEmail(email);
+  if (!who && email) {
+    const p = activePrincipals().find((x) => (emailOnFile(x.key) || '').trim().toLowerCase() === email);
+    if (p) who = { key: p.key, name: p.label, email, dept: null, dashboard: false };
+  }
+  const acc = who ? await accessFor(who.key, { fresh: true }) : null;
+  const group = who ? acc.group || who.dept : null;
+  const canDash = who ? acc.dashboard ?? who.dashboard === true : false;
+  const want = who && canDash && group ? expected[group] : '';
   const good = Boolean(want) && same(submitted, want);
   if (!good) {
     // A failed sign-in is recorded against the person only if the email is one of ours (never the password)
@@ -40,7 +51,7 @@ export async function POST(request) {
     await new Promise((r) => setTimeout(r, 1200));   // slow down guessing
     return NextResponse.json({ error: 'Incorrect email or password' }, { status: 401 });
   }
-  const role = who.dept;
+  const role = group;
   await logActivity({ kind: 'signin', person: who.key, role });
 
   const res = NextResponse.json({ ok: true, role, name: who.name, home: homeFor(role) });

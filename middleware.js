@@ -60,18 +60,18 @@ export async function middleware(request, event) {
   }
 
   const session = await verifySession(request.cookies.get('worthy_auth')?.value);
-  const role = session?.role, person = session?.person;
+  const role = session?.role, person = session?.person, show = session?.show || [];
   if (role) {
     /* Per-person switches from the Users page (lib/access.js, 30 Nov 2026): on top of the department rules, a menu or a
        card management has switched off for this person is refused here, on the server. */
-    const hide = await hiddenFor(person);
+    const hide = session?.hide || await hiddenFor(person);
     const log = (entry) => { try { event?.waitUntil?.(logActivity({ person, role, ...entry })); } catch { /* never block */ } };
     if (pathname.startsWith('/api/')) {
-      if (!apiAllowed(role, pathname)) return NextResponse.json({ error: 'Not available to your department' }, { status: 403 });
+      if (!apiAllowed(role, pathname, show)) return NextResponse.json({ error: 'Not available to your department' }, { status: 403 });
       if (apiHidden(hide, pathname)) { log({ kind: 'blocked', path: pathname }); return NextResponse.json({ error: 'Locked by an admin', locked: true }, { status: 403 }); }
       return pass(role, person);
     }
-    if (pageAllowed(role, pathname) && !pageHidden(hide, pathname)) {
+    if (pageAllowed(role, pathname, show) && !pageHidden(hide, pathname)) {
       // A page opened (a real visit, not a background prefetch)
       // A page opened: a full load or a click-through, never a background prefetch, and once a minute per page
       const h = request.headers;
@@ -81,7 +81,7 @@ export async function middleware(request, event) {
     }
     if (pageHidden(hide, pathname)) log({ kind: 'blocked', path: pathname });
     // Home is the first page this person can still open (their department's first may be switched off for them)
-    const open = ROLES[role].sections.find((id) => !hide.includes(id) && !pageHidden(hide, sectionPath(id)));
+    const open = [...ROLES[role].sections, ...show].find((id) => !hide.includes(id) && !pageHidden(hide, sectionPath(id)));
     const to = open ? sectionPath(open) : homeFor(role);
     if (to === pathname) return pass(role, person);   // never loop
     return NextResponse.redirect(new URL(to, request.url));

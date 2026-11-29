@@ -400,6 +400,9 @@
 .usLabel { display: inline-flex; align-items: center; gap: 8px; font-size: 14.5px; color: var(--ink); min-width: 0; }
 .usSub .usLabel { color: var(--ink2); font-size: 14px; }
 .usLabel em { font-style: normal; font-size: 11.5px; padding: 1px 8px; border-radius: 999px; background: var(--down-bg); color: var(--down); }
+.usLabel em.usAdd { background: var(--up-bg); color: var(--up); }
+.usGroupHead { font-size: 11.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--ink3, var(--ink2)); margin: 4px 0 8px; }
+.usGroupHead ~ .usGroupHead { margin-top: 14px; }
 
 /* Page title in the display face */
 .title { font-family: var(--font-figure); font-weight: var(--title-weight); text-transform: uppercase; letter-spacing: .01em; font-size: var(--title-size); }
