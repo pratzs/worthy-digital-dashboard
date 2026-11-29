@@ -142,7 +142,7 @@ const CustomTooltip = ({ active, payload, label, currency = "NZD" }) => {
 };
 
 /* One cell of the headline strip (the design kit's KpiStrip look), with the count-up kept. */
-const KPICard = ({ label, value, growth, icon, sub, animated, currency = "NZD", exact = false, compareText = null, growthUnit = "%" }) => {
+const KPICard = ({ label, value, growth, icon, sub, animated, currency = "NZD", exact = false, compareText = null, growthUnit = "%", range = null }) => {
   const [display, setDisplay] = useState(0);
   useEffect(() => {
     const t = value || 0;
@@ -169,6 +169,8 @@ const KPICard = ({ label, value, growth, icon, sub, animated, currency = "NZD", 
       </div>
       <div className={ui.kpiLabel}>{label} {value === null ? null : growth === null ? <span className={ui.was}>No comparison</span> : <Delta value={growth} unit={growthUnit} />}</div>
       {compareText && <div className={ui.statLabel} style={{ marginTop: 8 }}>{compareText}</div>}
+      {/* The dates this figure covers, at the foot of the tile (30 Nov 2026) */}
+      {range && <div className={ui.kpiRange}><Icon n="calendar" size={11} />{range}</div>}
     </div>
   );
 };
@@ -2564,6 +2566,15 @@ export default function EcommerceDashboard({ section = "overview" }) {
     const end = `${y}-${mm}-${String(last).padStart(2, "0")}`;
     return `${fmtDay(`${y}-${mm}-01`)} to ${fmtDay(end > _todayStr ? _todayStr : end)}`;
   };
+  /* The dates the headline figures cover, for the foot of each tile (30 Nov 2026) */
+  const kpiRange = () => {
+    const fp = fyPayload(selectedYear);
+    if (customOn) return `${fmtDay(period.from)} to ${fmtDay(fp?.range?.end || period.to)}`;
+    if (view === "weekly") return `Week ${selectedWeek} · ${weekDateRange(selectedYear, weeklyMonth, selectedWeek)}`;
+    if (view === "yoy") return yearRange();
+    const lm = [...(fp?.months || [])].reverse().find((m) => m.started);
+    return lm ? `${fmtDay(`${lm.key}-01`)} to ${fmtDay(lm.through || `${lm.key}-${String(lm.daysInMonth || 28).padStart(2, "0")}`)}` : null;
+  };
   /* The whole year the monthly table lists. */
   const yearRange = () => {
     if (onFYView()) {
@@ -3321,12 +3332,12 @@ export default function EcommerceDashboard({ section = "overview" }) {
           </Notice>
         )}
 
-        {/* 1. HEADLINE FIGURES */}
-        <section className={`${ui.kpis} ${isMgmt ? "" : st.kpis2}`}>
-          <KPICard label="Total Revenue"  value={curLoading && !kpiRev ? null : kpiRev} growth={kpiGrowth}    icon="dollar"  sub="currency" animated={animated} currency={activeStore.currency} exact={exactAmounts} compareText={cmpRev} />
-          <KPICard label="Total Orders"   value={curLoading && !kpiOrd ? null : kpiOrd} growth={kpiOrdGrowth} icon="bag"     sub="count"    animated={animated} currency={activeStore.currency} compareText={cmpOrd} />
-          {isMgmt && <KPICard label="Gross Margin %" value={kpiGPMargin} growth={kpiMarginGrowth} growthUnit=" pts" icon="percent" sub="pct" animated={animated} currency={activeStore.currency} compareText={cmpMgn} />}
-          {isMgmt && <KPICard label={(kpiHasCost || partCost) && kpiGPMargin !== null ? `Gross Profit · ${kpiGPMargin}% margin` : "Gross Profit"} value={(kpiHasCost || partCost) ? kpiGP : null} growth={kpiGPGrowth} icon="wallet" sub="currency" animated={animated} currency={activeStore.currency} exact={exactAmounts} compareText={cmpGP} />}
+        {/* 1. HEADLINE FIGURES, each with the dates it covers (month, week, financial year or chosen dates) */}
+                <section className={`${ui.kpis} ${isMgmt ? "" : st.kpis2}`}>
+          <KPICard label="Total Revenue"  value={curLoading && !kpiRev ? null : kpiRev} growth={kpiGrowth}    icon="dollar"  sub="currency" animated={animated} currency={activeStore.currency} exact={exactAmounts} compareText={cmpRev} range={kpiRange()} />
+          <KPICard label="Total Orders"   value={curLoading && !kpiOrd ? null : kpiOrd} growth={kpiOrdGrowth} icon="bag"     sub="count"    animated={animated} currency={activeStore.currency} compareText={cmpOrd} range={kpiRange()} />
+          {isMgmt && <KPICard label="Gross Margin %" value={kpiGPMargin} growth={kpiMarginGrowth} growthUnit=" pts" icon="percent" sub="pct" animated={animated} currency={activeStore.currency} compareText={cmpMgn} range={kpiRange()} />}
+          {isMgmt && <KPICard label={(kpiHasCost || partCost) && kpiGPMargin !== null ? `Gross Profit · ${kpiGPMargin}% margin` : "Gross Profit"} value={(kpiHasCost || partCost) ? kpiGP : null} growth={kpiGPGrowth} icon="wallet" sub="currency" animated={animated} currency={activeStore.currency} exact={exactAmounts} compareText={cmpGP} range={kpiRange()} />}
         </section>
 
         {/* 2. HOW THE HEADLINE FIGURES RELATE, and the year by month (Overview) */}
