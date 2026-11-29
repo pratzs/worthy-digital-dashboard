@@ -61,7 +61,7 @@ export async function GET(request) {
     const repAi = u.rep ? await repAreasFor(u.key, u.role) : [];
     const seen = hist[u.key] || {};
     const lastSeen = [seen.dash, seen.connector, seen.app].filter(Boolean).sort().pop() || null;
-    const status = !(dashboard || connector) ? 'off' : cred || lastSeen ? 'active' : a.invitedAt ? 'invited' : u.source === 'rep' && connector ? 'active' : 'not-invited';
+    const status = !(dashboard || connector) ? 'off' : cred || lastSeen ? 'active' : a.invitedAt ? 'invited' : u.source === 'rep' && connector && u.hasCode ? 'active' : 'not-invited';
     return {
       ...u, group, groupLabel: eff.groupLabel || 'No group', base: eff.base, dashboard, connector, hidden: a.hide, added: a.show,
       passwordSet: cred?.set || null, passwordHow: cred?.how || null, invitedAt: a.invitedAt || null, invites: a.invites || 0, status,
@@ -169,6 +169,8 @@ export async function POST(request) {
     }
     await saveTeams({ leads: leads.filter((x) => x.key !== d.key), reps: teams().reps });
     await clearPassword(d.key);
+    await clearAccess(d.key);
+    await setLimitFor(d.key, null);
     await logActivity({ kind: 'lead-removed', by, person: d.key, label: d.label });
     return NextResponse.json({ ok: true });
   }
