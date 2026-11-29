@@ -2,6 +2,7 @@
 /* Customer margin (27 Nov 2026), all three businesses: which customers make or lose money once their discounts are
    counted, on exactly the headline's basis (/api/customer-margin). Management only: the route turns everyone else away
    and then this card shows nothing. Follows the page's chosen dates when they are set. */
+import { Lockable } from "@/app/design/Access";
 import React, { useEffect, useMemo, useState } from "react";
 import { Card, CardHead, Range, Skeleton, money, dLong, COLORS, ui as u, usePaged, PullBars, Mini } from "@/app/design/ui";
 import { Icon } from "@/app/design/icons";
@@ -19,7 +20,7 @@ const SORTS = [
 const MIN_FOR_LOW = 1000;   // "Lowest margin" leaves out customers under $1,000 of sales, where one line swings the margin
 
 /** company: 4, 1 or "south"; month "YYYY-MM"; fy; range {from,to} when the page has chosen dates. */
-export default function CustomerMargin({ company = 4, month, fy, range = null }) {
+function CustomerMarginInner({ company = 4, month, fy, range = null }) {
   const [mode, setMode] = useState("month");
   const period = range ? `${range.from}:${range.to}` : mode === "month" ? month : `fy:${fy}`;
   const key = `wdd-cust-v1:${company}:${period}`;
@@ -112,4 +113,9 @@ export default function CustomerMargin({ company = 4, month, fy, range = null })
       )}
     </Card>
   );
+}
+
+/* Locked for this person by management (Users page): title only, under a frosted lock (app/design/Access.js) */
+export default function CustomerMargin(props) {
+  return <Lockable id="margin.customers" title="Customer margin" icon="building" style={{ marginTop: 14 }}><CustomerMarginInner {...props} /></Lockable>;
 }

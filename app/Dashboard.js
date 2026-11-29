@@ -1,5 +1,6 @@
 "use client";
 
+import { Lockable } from "@/app/design/Access";
 import SiteNav from "@/app/design/SiteNav";
 import MarginMix from "@/app/design/MarginMix";
 import ShortDated from "@/app/design/ShortDated";
@@ -1109,7 +1110,9 @@ const CreditsPanel = ({ source, currency = "NZD", rangeLabel = null }) => {
 /* Worthy Products only: sales to the sister companies (Dutch Rusk, Worthy Oceania), kept out of every figure above and
    reconciled back to everything invoiced. Same basis as the Sunday email and the chat (docs/SALES-BASIS.md). */
 const dateInputStyle = { font: "inherit", fontSize: 14, padding: "6px 9px", borderRadius: 10, border: `1px solid ${COLORS.line}`, background: "#fff", color: COLORS.ink };
-const SisterSalesCard = ({ cur, week, weekWp, currency, companyName = "Worthy Products" }) => {
+/* Locked for this person by management (Users page): title only, under a frosted lock */
+const SisterSalesCard = (props) => <Lockable id="reps.sister" title="Sister company sales" icon="building" style={{}}><SisterSalesCardInner {...props} /></Lockable>;
+const SisterSalesCardInner = ({ cur, week, weekWp, currency, companyName = "Worthy Products" }) => {
   // Margin to two decimals from the figures themselves, so it reads exactly like the Sunday email.
   const m2 = (costed, cost) => (costed > 0 && cost != null ? Math.round(((costed - cost) / costed) * 10000) / 100 : null);
   /* Any dates (Worthy Products only, management only: /api/sister-sales). The chosen dates are kept in this browser. */
@@ -1222,7 +1225,9 @@ const SisterSalesCard = ({ cur, week, weekWp, currency, companyName = "Worthy Pr
   );
 };
 
-const ForecastCard = ({ cur, prior, currency, fyLabel }) => {
+/* Locked for this person by management (Users page): title only, under a frosted lock */
+const ForecastCard = (props) => <Lockable id="overview.forecast" title="Year-end forecast" icon="forecast" style={{ marginBottom: 14 }}><ForecastCardInner {...props} /></Lockable>;
+const ForecastCardInner = ({ cur, prior, currency, fyLabel }) => {
   const t = cur?.totals;
   if (!cur || !t || cur.range?.complete || !t.priorComparable) return null;
   const lastYear = prior?.totals;
@@ -1300,7 +1305,9 @@ const GroupTitle = ({ text }) => (
    always agree. "vs pace" compares sales with what the budget says should have been
    sold by now: every finished month in full, plus the part of the current month
    that has passed. */
-const SalesVsTargetTable = ({ payload, company = "north" }) => {
+/* Locked for this person by management (Users page): title only, under a frosted lock */
+const SalesVsTargetTable = (props) => <Lockable id="reps.target" title="Sales vs Target" icon="target" style={{ marginBottom: 14 }}><SalesVsTargetTableInner {...props} /></Lockable>;
+const SalesVsTargetTableInner = ({ payload, company = "north" }) => {
   const year = payload?.fy;
   // Targets are private: loaded from the dashboard-login-only /api/targets, never built into the page's JavaScript.
   const [allTargets, setAllTargets] = useState([]);
@@ -1429,7 +1436,9 @@ const SalesVsTargetTable = ({ payload, company = "north" }) => {
 };
 
 // ── Sales Rep Breakdown - ONE table with annual/monthly/weekly toggle ─────────
-const SalesRepBreakdown = ({ weekRangeOf = () => "", salespeople, salespeopleMonthly, salespeopleWeekly, repMargins, loading, currency, weeklyMonth, onWeeklyMonthChange, fyMonths = null, rangeLabel = null, monthRangeLabel = null, T, exact = false, partialMonth = null }) => {
+/* Locked for this person by management (Users page): title only, under a frosted lock */
+const SalesRepBreakdown = (props) => <Lockable id="reps.byRep" title="Sales by Rep" icon="users" style={{}}><SalesRepBreakdownInner {...props} /></Lockable>;
+const SalesRepBreakdownInner = ({ weekRangeOf = () => "", salespeople, salespeopleMonthly, salespeopleWeekly, repMargins, loading, currency, weeklyMonth, onWeeklyMonthChange, fyMonths = null, rangeLabel = null, monthRangeLabel = null, T, exact = false, partialMonth = null }) => {
   // Merge margin numbers (cost, GP, marginPct) onto each rep by name
   const marginByName = {};
   for (const m of (repMargins || [])) marginByName[m.name] = m;
@@ -3433,7 +3442,7 @@ export default function EcommerceDashboard({ section = "overview" }) {
         {/* SALES DETAIL: the month, week and year tables (Sales) */}
         {/* 14px under the headline tiles: the sister card used to give this gap before it moved to the end (30 Nov 2026) */}
         {isSales && <div aria-hidden="true" style={{ height: 14 }} />}
-        {!isSales ? null : view === "monthly" ? (
+        {!isSales ? null : <Lockable id="reps.detail" title="Monthly revenue and breakdown" icon="bars" style={{ marginBottom: 14 }}>{view === "monthly" ? (
           <>
             {/* Trend chart: this year in ink, last year faint and dashed */}
             <Card style={{ marginBottom: 14 }}>
@@ -3759,7 +3768,7 @@ export default function EcommerceDashboard({ section = "overview" }) {
               </div>
             </Card>
           </>
-        )}
+        )}</Lockable>}
         </>)}
 
         {/* SALES BY REP on the Overview page, for North, Oceania and South. The same table as
@@ -3873,7 +3882,7 @@ export default function EcommerceDashboard({ section = "overview" }) {
             )}
 
             {showGroup("products") && isAnalytics && <GroupTitle text="Categories & Products" />}
-            {showGroup("products") && (
+            {showGroup("products") && (<Lockable id={["products", "products.categories"]} title="Top categories and products" icon="award" style={{ marginBottom: 14 }}>
               <>
                 <Notice style={{ marginBottom: 14 }}>{INTERCOMPANY_NOTE}</Notice>
                 <div className={st.tableGrid}>
@@ -3907,11 +3916,11 @@ export default function EcommerceDashboard({ section = "overview" }) {
                   />
                 </div>
               </>
-            )}
+            </Lockable>)}
 
             {showGroup("movers") && isAnalytics && <GroupTitle text="Fast & Slow Movers" />}
             {showGroup("movers") && activeStore.id === "worthy" && <><StockStates /><ShortDated /></>}
-            {showGroup("movers") && (
+            {showGroup("movers") && (<Lockable id={["movers", "movers.lists"]} title="Fast and slow moving products" icon="zap" style={{ marginBottom: 14 }}>
               <div className={st.tableGrid}>
                 <AdvancedTable icon="zap" title="Fast-Moving SKUs" range={tableRange()} subtitle="Highest velocity, keep stocked & push wider"
                   loading={isLoading(selectedYear)} currency={activeStore.currency} data={getOdooFastMoving().slice(0, 20)}
@@ -3941,7 +3950,7 @@ export default function EcommerceDashboard({ section = "overview" }) {
                   aiExtra="Top 3 by capital tied, recommend specific clearance pricing or rep push. Anything with an expiry risk?"
                 />
               </div>
-            )}
+            </Lockable>)}
 
             {showGroup("customers") && isAnalytics && <GroupTitle text="Customers" />}
             {showGroup("customers") && isAnalytics && activeStore.id === "worthy" && (
@@ -3949,7 +3958,7 @@ export default function EcommerceDashboard({ section = "overview" }) {
                 Worthy Products South (Dutch Rusk) and Worthy Oceania are inter-company customers of North and appear in this list.
               </Notice>
             )}
-            {showGroup("customers") && (
+            {showGroup("customers") && (<Lockable id={["customers", "customers.lists"]} title="Top, at-risk and lapsed customers" icon="users" style={{ marginBottom: 14 }}>
               <div className={st.tableGrid}>
                 <AdvancedTable icon="trophy" title="Top Customers" range={tableRange()} subtitle="Ranked by net invoice revenue (customers only, suppliers excluded)"
                   loading={isLoading(selectedYear)} currency={activeStore.currency} data={getOdooCustomers().slice(0, 20)}
@@ -3979,7 +3988,7 @@ export default function EcommerceDashboard({ section = "overview" }) {
                   aiExtra="Likely lost to DKSH, Gilmours, or Stock4Shop. Recommend a visit + offer for the top 5 by revenue."
                 />
               </div>
-            )}
+            </Lockable>)}
 
             {advTab === "credits" && (
               <CreditsPanel source={`/api/odoo/credits?company=${activeStore.odooCompanyId}`} currency={activeStore.currency} rangeLabel={yearRange()} />
@@ -4054,7 +4063,7 @@ export default function EcommerceDashboard({ section = "overview" }) {
             )}
 
             {showGroup("products") && isAnalytics && <GroupTitle text="Categories & Products" />}
-            {showGroup("products") && (
+            {showGroup("products") && (<Lockable id={["products", "products.categories"]} title="Top categories and products" icon="award" style={{ marginBottom: 14 }}>
               <>
                 <Notice style={{ marginBottom: 14 }}>{INTERCOMPANY_NOTE}</Notice>
                 <div className={st.tableGrid}>
@@ -4068,11 +4077,11 @@ export default function EcommerceDashboard({ section = "overview" }) {
                     aiExtra="Note any imported products in the top list, these need healthy stock levels given import lead times. Flag anything that could be pushed harder online." />
                 </div>
               </>
-            )}
+            </Lockable>)}
 
             {showGroup("movers") && isAnalytics && <GroupTitle text="Fast & Slow Movers" />}
             {showGroup("movers") && activeStore.id === "luxe" && <StockStates store="luxe" />}
-            {showGroup("movers") && (
+            {showGroup("movers") && (<Lockable id={["movers", "movers.lists"]} title="Fast and slow moving products" icon="zap" style={{ marginBottom: 14 }}>
               <div className={st.tableGrid}>
                 <AdvancedTable icon="zap" title="Fast-Moving SKUs" range={tableRange()} subtitle="Highest velocity by units sold, keep stocked & push wider"
                   loading={advLoading} currency={activeStore.currency}
@@ -4096,10 +4105,10 @@ export default function EcommerceDashboard({ section = "overview" }) {
                   visual={<BarList rows={(advancedData.curr?.slowMoving || []).map(p => ({ name: p.name, value: p.lockedCapital }))} fmt={(v) => fmtK(v, activeStore.currency)} share={false} />}
                   aiExtra="Pay special attention to imported products, slow-moving imports tie up capital for months and risk obsolescence. Suggest clearance pricing, bundle deals, or targeted rep push for specific territories." />
               </div>
-            )}
+            </Lockable>)}
 
             {showGroup("customers") && isAnalytics && <GroupTitle text="Customers" />}
-            {showGroup("customers") && (
+            {showGroup("customers") && (<Lockable id={["customers", "customers.lists"]} title="Top, at-risk and lapsed customers" icon="users" style={{ marginBottom: 14 }}>
               <>
                 <div className={st.tableGrid} style={{ marginBottom: 14 }}>
                   <AdvancedTable icon="trophy" title="Top Customers" range={tableRange()}   subtitle="Loyalty & Spend" loading={advLoading} currency={activeStore.currency} data={displayCustomers}  columns={customerColumns} aiContext="top customers by spend"
@@ -4113,7 +4122,7 @@ export default function EcommerceDashboard({ section = "overview" }) {
                   <AdvancedTable icon="gem" title="Customer Lifetime Value" range={tableRange("lifetime")} subtitle="Top accounts by total spend" loading={advLoading} currency={activeStore.currency} data={displayCLV} columns={clvColumns} aiContext="customer lifetime value" />
                 </div>
               </>
-            )}
+            </Lockable>)}
 
             {advTab === "credits" && activeStore.id === "luxe" && (
               <CreditsPanel source="/api/ostendo/credits" currency={activeStore.currency} rangeLabel={yearRange()} />

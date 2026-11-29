@@ -2,6 +2,7 @@
 /* Weekly summary for management (lib/weeklySummary.js, /api/summary), the same card as on the Command Center, built from
    the dashboard kit so it sits in the Overview with the page's own spacing (14px gaps). A draft to copy or open as an
    email; nothing is sent from here. Management only: the route turns everyone else away and the card then shows nothing. */
+import { Lockable } from "@/app/design/Access";
 import React, { useEffect, useState } from "react";
 import { Win, Card, CardHead, Mini, Range, Skeleton, money, dShort, dLong, ui as u } from "@/app/design/ui";
 import { Icon } from "@/app/design/icons";
@@ -13,7 +14,7 @@ const pctT = (v) => (v == null ? "-" : `${Number(v).toFixed(1)}%`);
 
 /** business: "Worthy Products", "Worthy Oceania" or "Dutch Rusk" shows only that company (the Overview follows the company
  *  picked at the top); left out, all three (the Command Center, the company-wide view). */
-export default function WeeklySummary({ style, business = null }) {
+function WeeklySummaryInner({ style, business = null }) {
   const [d, setD] = useState(() => (typeof window !== "undefined" ? cacheGet() : null));
   const [err, setErr] = useState("");
   const [hidden, setHidden] = useState(false);
@@ -104,4 +105,9 @@ export default function WeeklySummary({ style, business = null }) {
       {open && <pre style={{ whiteSpace: "pre-wrap", font: "inherit", fontSize: 14.5, marginTop: 18, padding: 16, borderRadius: 14, background: "rgba(0,0,0,.03)" }}>{text}</pre>}
     </Card>
   );
+}
+
+/* Locked for this person by management (Users page): title only, under a frosted lock (app/design/Access.js) */
+export default function WeeklySummary(props) {
+  return <Lockable id="overview.summary" title="Weekly summary" icon="mail" style={props.style}><WeeklySummaryInner {...props} /></Lockable>;
 }

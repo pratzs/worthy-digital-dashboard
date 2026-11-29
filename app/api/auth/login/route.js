@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { signSession, homeFor } from '@/lib/auth';
 import { personByEmail } from '@/lib/people';
+import { logActivity } from '@/lib/access';
 
 export const dynamic = 'force-dynamic';
 
@@ -34,10 +35,13 @@ export async function POST(request) {
   const want = who && who.dashboard ? expected[who.dept] : '';
   const good = Boolean(want) && same(submitted, want);
   if (!good) {
+    // A failed sign-in is recorded against the person only if the email is one of ours (never the password)
+    await logActivity({ kind: 'signin-failed', person: who?.key || null, email: who ? undefined : String(body?.email || '').slice(0, 80) });
     await new Promise((r) => setTimeout(r, 1200));   // slow down guessing
     return NextResponse.json({ error: 'Incorrect email or password' }, { status: 401 });
   }
   const role = who.dept;
+  await logActivity({ kind: 'signin', person: who.key, role });
 
   const res = NextResponse.json({ ok: true, role, name: who.name, home: homeFor(role) });
   res.cookies.set('worthy_auth', await signSession(role, who.key), {

@@ -8,6 +8,7 @@
    - Sales, Margin (management only) and Orders switch the measure.
    Uses the year figures the page has already loaded (months[].prior is the same months a year earlier): no extra reads.
    Look: app/design/look.css (gc* classes). Replaces the old "Sales by month" + "Margin by month" pair (no repeated numbers). */
+import { Lockable } from "@/app/design/Access";
 import { useState } from "react";
 import { Card, ui as u, moneyShort, money } from "@/app/design/ui";
 
@@ -25,7 +26,7 @@ const METRICS = [
   { id: "invoices", label: "Orders", fmt: intFmt, full: intFmt },
 ];
 
-export default function GroupCompare({ months = [], company = "worthy", name = "", range, loading = false, isMgmt = true, style }) {
+function GroupCompareInner({ months = [], company = "worthy", name = "", range, loading = false, isMgmt = true, style }) {
   const [metric, setMetric] = useState("revenue");
   const [hover, setHover] = useState(null);
   const c = COLOUR[company] || COLOUR.worthy;
@@ -104,4 +105,9 @@ export default function GroupCompare({ months = [], company = "worthy", name = "
       </div>
     </Card>
   );
+}
+
+/* Locked for this person by management (Users page): title only, under a frosted lock (app/design/Access.js) */
+export default function GroupCompare(props) {
+  return <Lockable id="overview.year" title="Sales by month" icon="bars" style={props.style || { margin: "14px 0" }}><GroupCompareInner {...props} /></Lockable>;
 }

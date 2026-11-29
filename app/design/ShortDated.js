@@ -1,6 +1,7 @@
 "use client";
 /* Short-dated stock, Worthy Products (lib/shortDated.js, /api/short-dated): lots that reach best-before within 90 days,
    what they cost, what they bring in at the clearance price, and whether they sell in time at the current pace. */
+import { Lockable } from "@/app/design/Access";
 import React, { useEffect, useState } from "react";
 import { Fold, Card, CardHead, Mini, Range, Skeleton, money, moneyShort, dLong, COLORS, ui as u, usePaged, PillTiles } from "@/app/design/ui";
 import { Icon } from "@/app/design/icons";
@@ -9,7 +10,7 @@ const KEY = "wdd-short-dated-v1";
 const cacheGet = () => { try { const v = JSON.parse(localStorage.getItem(KEY) || "null"); return v && Date.now() - v.t < 30 * 60000 ? v.d : null; } catch { return null; } };
 const cacheSet = (d) => { try { localStorage.setItem(KEY, JSON.stringify({ t: Date.now(), d })); } catch { /* private window */ } };
 
-export default function ShortDated() {
+function ShortDatedInner() {
   const [d, setD] = useState(() => (typeof window !== "undefined" ? cacheGet() : null));
   const [err, setErr] = useState("");
   const [hidden, setHidden] = useState(false);
@@ -85,4 +86,9 @@ export default function ShortDated() {
       )}
     </Card>
   );
+}
+
+/* Locked for this person by management (Users page): title only, under a frosted lock (app/design/Access.js) */
+export default function ShortDated(props) {
+  return <Lockable id={["movers", "movers.short"]} title="Short-dated stock" icon="hourglass" style={{ marginBottom: 14 }}><ShortDatedInner {...props} /></Lockable>;
 }

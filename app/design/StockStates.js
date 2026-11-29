@@ -2,6 +2,7 @@
 /* Clearance and expired stock, with the warehouse total (lib/stockStates.js, /api/stock-states). Worthy Products North
    split by state; Worthy Products South (Dutch Rusk, Ostendo) shows its total only, as Ostendo keeps no best-before
    dates or clearance location. */
+import { Lockable } from "@/app/design/Access";
 import React, { useEffect, useState } from "react";
 import { Fold, Card, CardHead, Mini, Range, Skeleton, money, moneyShort, dLong, ui as u, usePaged, SegGauge, PillTiles } from "@/app/design/ui";
 import { Icon } from "@/app/design/icons";
@@ -11,7 +12,7 @@ const cacheGet = () => { try { const v = JSON.parse(localStorage.getItem(KEY) ||
 const cacheSet = (d) => { try { localStorage.setItem(KEY, JSON.stringify({ t: Date.now(), d })); } catch { /* private window */ } };
 const n0 = (v) => Math.round(v || 0).toLocaleString("en-NZ");
 
-export default function StockStates({ store = "worthy" }) {
+function StockStatesInner({ store = "worthy" }) {
   const [d, setD] = useState(() => (typeof window !== "undefined" ? cacheGet() : null));
   const [err, setErr] = useState("");
   const [hidden, setHidden] = useState(false);
@@ -130,4 +131,9 @@ export default function StockStates({ store = "worthy" }) {
       )}
     </Card>
   );
+}
+
+/* Locked for this person by management (Users page): title only, under a frosted lock (app/design/Access.js) */
+export default function StockStates(props) {
+  return <Lockable id={["movers", "movers.stock"]} title="Clearance and expired stock" icon="wallet" style={{ marginBottom: 14 }}><StockStatesInner {...props} /></Lockable>;
 }

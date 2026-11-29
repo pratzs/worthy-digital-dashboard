@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
-import { verifySession, apiAllowed, pageAllowed, homeFor } from '@/lib/auth';
+import { verifySession, apiAllowed, pageAllowed, homeFor, ROLES, sectionPath } from '@/lib/auth';
+import { hiddenFor, pageHidden, apiHidden, logActivity } from '@/lib/access';
 
 // Routes that don't require auth (the login screen itself, login API,
 // static assets the login page needs, and Next.js internals).
@@ -18,7 +19,7 @@ const PUBLIC_PATHS = [
   '/favicon.ico',
 ];
 
-export async function middleware(request) {
+export async function middleware(request, event) {
   const { pathname } = request.nextUrl;
 
   // The department the data routes filter by (lib/roleResponse.js). Set only from the verified sign-in cookie; a value sent by the caller is always discarded.
@@ -51,12 +52,26 @@ export async function middleware(request) {
   const session = await verifySession(request.cookies.get('worthy_auth')?.value);
   const role = session?.role, person = session?.person;
   if (role) {
+    /* Per-person switches from the Users page (lib/access.js, 30 Nov 2026): on top of the department rules, a menu or a
+       card management has switched off for this person is refused here, on the server. */
+    const hide = await hiddenFor(person);
+    const log = (entry) => { try { event?.waitUntil?.(logActivity({ person, role, ...entry })); } catch { /* never block */ } };
     if (pathname.startsWith('/api/')) {
-      if (apiAllowed(role, pathname)) return pass(role, person);
-      return NextResponse.json({ error: 'Not available to your department' }, { status: 403 });
+      if (!apiAllowed(role, pathname)) return NextResponse.json({ error: 'Not available to your department' }, { status: 403 });
+      if (apiHidden(hide, pathname)) { log({ kind: 'blocked', path: pathname }); return NextResponse.json({ error: 'Locked by an admin', locked: true }, { status: 403 }); }
+      return pass(role, person);
     }
-    if (pageAllowed(role, pathname)) return pass(role, person);
-    return NextResponse.redirect(new URL(homeFor(role), request.url));
+    if (pageAllowed(role, pathname) && !pageHidden(hide, pathname)) {
+      // A page opened (a real visit, not a background prefetch)
+      if (!/\.[a-z0-9]+$/i.test(pathname) && (request.headers.get('sec-fetch-dest') === 'document' || (!request.headers.get('rsc') && !request.headers.get('next-router-prefetch')))) log({ kind: 'view', path: pathname });
+      return pass(role, person);
+    }
+    if (pageHidden(hide, pathname)) log({ kind: 'blocked', path: pathname });
+    // Home is the first page this person can still open (their department's first may be switched off for them)
+    const open = ROLES[role].sections.find((id) => !hide.includes(id) && !pageHidden(hide, sectionPath(id)));
+    const to = open ? sectionPath(open) : homeFor(role);
+    if (to === pathname) return pass(role, person);   // never loop
+    return NextResponse.redirect(new URL(to, request.url));
   }
 
   // For API calls, return 401 instead of an HTML redirect so client fetches

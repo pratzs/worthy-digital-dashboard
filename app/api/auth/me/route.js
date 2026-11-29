@@ -4,6 +4,7 @@ import { personByKey } from '@/lib/people';
 import { quotaNow } from '@/lib/repStore';
 import { nzToday } from '@/lib/ostendo';
 import { chatWho } from '@/lib/aiCost';
+import { hiddenFor } from '@/lib/access';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,6 +15,8 @@ export async function GET(request) {
   // How many chat questions this person has left right now (only for departments that have the chat).
   const quota = ROLES[role].sections.includes('chat') ? await quotaNow(chatWho(person), nzToday()).catch(() => null) : null;
   const allowed = ROLES[role].sections;
-  return NextResponse.json({ ok: true, role, label: ROLES[role].label, name: personByKey(person)?.name || null, quota,
-    sections: SECTIONS.filter((s) => allowed.includes(s.id)) });
+  // Menus and cards management has switched off for this person (lib/access.js): menus leave the sidebar, cards show locked
+  const hidden = await hiddenFor(person, { fresh: true });
+  return NextResponse.json({ ok: true, role, person, label: ROLES[role].label, name: personByKey(person)?.name || null, quota, hidden,
+    sections: SECTIONS.filter((s) => allowed.includes(s.id) && !hidden.includes(s.id)) });
 }

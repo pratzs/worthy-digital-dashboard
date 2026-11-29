@@ -13,9 +13,9 @@ import Link from "next/link";
 import n from "./nav.module.css";
 import { Icon } from "./icons";
 
-export const SECTION_ICONS = { overview: "grid", reps: "trending", margin: "percent", analytics: "bag", credits: "receipt", debtors: "wallet", command: "compass", socialweb: "globe", chat: "sparkle", repusage: "users", products: "bag", movers: "zap", customers: "trophy" };
+export const SECTION_ICONS = { overview: "grid", reps: "trending", margin: "percent", analytics: "bag", credits: "receipt", debtors: "wallet", command: "compass", socialweb: "globe", chat: "sparkle", repusage: "users", users: "user", products: "bag", movers: "zap", customers: "trophy" };
 const GROUP = ["products", "movers", "customers"];   // Categories & Products, Fast & Slow Movers and Customers are one "Analytics" page
-const SHORT = { overview: "Overview", reps: "Sales", margin: "Margin", analytics: "Analytics", credits: "Credit notes", debtors: "Debtors", command: "Command Center", socialweb: "Social and web", chat: "Ask a question", repusage: "AI usage" };
+const SHORT = { overview: "Overview", reps: "Sales", margin: "Margin", analytics: "Analytics", credits: "Credit notes", debtors: "Debtors", command: "Command Center", socialweb: "Social and web", chat: "Ask a question", repusage: "AI usage", users: "Users" };
 /* The Command Center's tabs (app/command/page.js TABS), reached by /command#<tab> */
 const CC_TABS = [
   { id: "dashboard", label: "Dashboard", icon: "home" },
@@ -34,6 +34,7 @@ const GROUPS = [
   { label: "Money owed", ids: ["credits", "debtors"] },
   { label: "Ecommerce and Marketing", ids: ["command"] },   // Social and web is the Command Center tab; the old /social-web page sends you there
   { label: "Help", ids: ["chat", "repusage"] },
+  { label: "Admin", ids: ["users"] },   // management only (lib/auth.js)
 ];
 
 /** The pages a department sees, as flat tabs (Analytics standing in for its three parts). */
@@ -111,7 +112,7 @@ export default function SiteNav({ current, sub = null, trail = [], keep = "", me
                   </Link>
                   {t.id === "command" && wide && (
                     <div className={n.subList}>
-                      {CC_TABS.map((c) => {
+                      {CC_TABS.filter((c) => !(me?.hidden || []).includes(`command.${c.id}`)).map((c) => {
                         const subOn = current === "command" && (sub || "dashboard") === c.id;
                         return (
                           /* A plain link (not next/link): on the Command Center the browser then fires hashchange and the tab

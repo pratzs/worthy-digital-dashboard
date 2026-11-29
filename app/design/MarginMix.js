@@ -2,6 +2,7 @@
 /* What sets the margin, Worthy Products North (lib/marginMix.js, /api/margin-mix). Management only: the route turns
    everyone else away, and then this card shows nothing. Same sales and cost as the headline, split by kind of sale and by
    person, so the reader can see what pulls the company margin down and by how much. */
+import { Lockable } from "@/app/design/Access";
 import React, { useEffect, useState } from "react";
 import { Fold, Card, CardHead, Mini, Range, Skeleton, money, dLong, COLORS, PullBars, ui as u } from "@/app/design/ui";
 import { Icon } from "@/app/design/icons";
@@ -13,7 +14,7 @@ const pctTxt = (v) => (v === null || v === undefined ? "-" : `${v}%`);
 const pts = (v) => (v === null || v === undefined || v === 0 ? "-" : `${v > 0 ? "" : "+"}${(-v).toFixed(1)} pts`);   // what it does to the company margin
 
 /** month: "YYYY-MM" the dashboard has selected; fy: the financial year (April start). */
-export default function MarginMix({ month, fy, company = 4, range = null }) {
+function MarginMixInner({ month, fy, company = 4, range = null }) {
   const [mode, setMode] = useState("month");
   // Chosen dates are kept in this browser
   const [pick, setPick] = useState(() => { try { return JSON.parse(localStorage.getItem("wdd-mix-range-v1") || "null") || { from: "", to: "" }; } catch { return { from: "", to: "" }; } });
@@ -190,4 +191,9 @@ export default function MarginMix({ month, fy, company = 4, range = null }) {
       )}
     </Card>
   );
+}
+
+/* Locked for this person by management (Users page): title only, under a frosted lock (app/design/Access.js) */
+export default function MarginMix(props) {
+  return <Lockable id="margin.mix" title="What sets the margin" icon="percent" style={{ marginTop: 14 }}><MarginMixInner {...props} /></Lockable>;
 }

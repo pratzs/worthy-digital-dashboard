@@ -610,6 +610,38 @@ button.check:hover { border-color: var(--ink); }
 .gaugePanel { padding: 16px; border-radius: 22px; background: var(--tube-bg); border: 1px solid var(--tube-line); }
 @media (max-width: 900px) { .gaugeRow { grid-template-columns: 1fr; } }
 
+/* A card switched off for this person (Lockable / LockedCard, app/design/Access.js): the title stays, the body is
+   placeholder shapes faded under frosted glass, with a lock; "Ask an admin if you should see this" on hover or focus */
+.lkBody { position: relative; border-radius: 18px; overflow: hidden; outline: none; }
+.lkGhost { position: absolute; inset: 0; padding: 18px; display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: auto 1fr; gap: 12px; opacity: .55; }
+.lkGhost i { height: 54px; border-radius: 14px; background: var(--tube-bg); border: 1px solid var(--tube-line); }
+.lkGhost b { grid-column: span 4; height: 14px; border-radius: 999px; background: rgba(20,22,20,.07); }
+.lkGhost b:nth-of-type(2) { width: 70%; }
+.lkGhost b:nth-of-type(3) { width: 45%; }
+.lkGlass { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; gap: 10px; background: rgba(255,255,255,.42); backdrop-filter: blur(14px) saturate(140%); -webkit-backdrop-filter: blur(14px) saturate(140%); }
+.lkLock { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 22px; color: var(--ink); background: rgba(255,255,255,.85); box-shadow: 0 0 0 1px rgba(20,22,20,.06), 0 14px 30px -16px rgba(40,32,20,.45); transition: transform .25s ease; }
+.lkTip { font-size: 13.5px; color: var(--ink); padding: 6px 12px; border-radius: 999px; background: #fff; box-shadow: 0 0 0 1px rgba(20,22,20,.06), 0 8px 18px -12px rgba(40,32,20,.4); opacity: 0; transform: translateY(4px); transition: opacity .2s ease, transform .2s ease; }
+.lkBody:hover .lkTip, .lkBody:focus-visible .lkTip { opacity: 1; transform: none; }
+.lkBody:hover .lkLock, .lkBody:focus-visible .lkLock { transform: scale(1.06); }
+
+/* Switches on the Users page */
+.swch { position: relative; display: inline-flex; width: 44px; height: 26px; flex: none; border-radius: 999px; border: 0; padding: 0; cursor: pointer; background: rgba(20,22,20,.16); transition: background .2s ease; }
+.swch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 999px; background: #fff; box-shadow: 0 2px 6px rgba(20,22,20,.25); transition: transform .2s ease; }
+.swchOn { background: #22A45D; }
+.swchOn::after { transform: translateX(18px); }
+.swch:disabled { opacity: .45; cursor: default; }
+
+/* Users page: people as row pills (buttons), each menu with its cards nested under it, a switch on every line */
+.usPerson { width: 100%; font: inherit; color: inherit; text-align: left; cursor: pointer; grid-template-columns: 30px minmax(0, 1fr) auto; }
+.usOn { background: #fff; box-shadow: var(--pill-on-shadow); }
+.usMenus { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 10px; align-items: start; }
+.usMenu { border: 1px solid var(--tube-line); border-radius: 16px; padding: 4px 14px; background: var(--tube-bg); }
+.usLine { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 9px 0; }
+.usSub { padding-left: 22px; border-top: 1px dashed var(--line); }
+.usLabel { display: inline-flex; align-items: center; gap: 8px; font-size: 14.5px; color: var(--ink); min-width: 0; }
+.usSub .usLabel { color: var(--ink2); font-size: 14px; }
+.usLabel em { font-style: normal; font-size: 11.5px; padding: 1px 8px; border-radius: 999px; background: var(--down-bg); color: var(--down); }
+
 /* Page title in the display face */
 .title { font-family: var(--font-figure); font-weight: var(--title-weight); text-transform: uppercase; letter-spacing: .01em; font-size: var(--title-size); }
 

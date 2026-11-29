@@ -5,6 +5,7 @@
  * team's own pipeline, outreach, listings and Thursday meeting actions, for worthy.nz, worthyproducts.nz and
  * dutchrusk.co.nz. Data: app/api/command (lib/command.js).
  */
+import { useAccess, LockedCard } from "@/app/design/Access";
 import SiteNav from "@/app/design/SiteNav";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
@@ -364,6 +365,9 @@ function Editor({ item, onClose, onSave, onDelete, busy, error }) {
 // ── page ────────────────────────────────────────────────────────────────────────────────────────────
 export default function CommandCenter() {
   const [tab, setTab] = useState("dashboard");
+  // A tab management has switched off for this person (Users page) shows locked, with no figures (app/design/Access.js)
+  const { isLocked } = useAccess();
+  const ccLocked = isLocked(`command.${tab}`);
   const [site, setSite] = useState("all");
   const [data, setData] = useState(null);
   const [live, setLive] = useState(null);
@@ -597,7 +601,8 @@ export default function CommandCenter() {
         <Freshness data={data} liveAt={liveAt} todayNow={todayNow} asana={asana} clickup={clickup} meeting={meeting} now={now} />
         {failed && !data && <div className={s.card}><div className={s.err}>Could not load: {failed}</div></div>}
 
-        {tab === "dashboard" && (
+        {ccLocked && <LockedCard title={TABS.find((t) => t.id === tab)?.label || "This tab"} icon={TABS.find((t) => t.id === tab)?.icon || "grid"} style={{ marginTop: 14 }} height={320} />}
+        {!ccLocked && tab === "dashboard" && (
           <div className={s.fade}>
             {/* KPI strip */}
             <section className={s.kpis}>
@@ -732,13 +737,13 @@ export default function CommandCenter() {
           </div>
         )}
 
-        {tab === "search" && <SearchTab data={rangeSearch ? { ...data, search: rangeSearch } : data} site={site} items={items} start={rStart} end={rEnd} today={today} onEdit={(x) => { setSaveErr(""); setEditing(x); }} onAdd={newItem} />}
-        {tab === "social" && <SocialTab site={site} start={rStart} end={rEnd} nonce={nonce} />}
-        {tab === "email" && <EmailTab site={site} start={rStart} end={rEnd} nonce={nonce} />}
-        {tab === "outreach" && <BoardTab kind="outreach" items={items} site={site} today={today} onEdit={(x) => { setSaveErr(""); setEditing(x); }} onAdd={newItem} onMove={quickStatus} />}
-        {tab === "listings" && <BoardTab kind="listing" items={items} site={site} today={today} onEdit={(x) => { setSaveErr(""); setEditing(x); }} onAdd={newItem} onMove={quickStatus} />}
-        {tab === "pipeline" && <BoardTab kind="pipeline" onExt={ext} items={[...items, ...external]} site={site} today={today} onEdit={(x) => { setSaveErr(""); setEditing(x); }} onAdd={newItem} onMove={quickStatus} />}
-        {tab === "meeting" && (
+        {!ccLocked && tab === "search" && <SearchTab data={rangeSearch ? { ...data, search: rangeSearch } : data} site={site} items={items} start={rStart} end={rEnd} today={today} onEdit={(x) => { setSaveErr(""); setEditing(x); }} onAdd={newItem} />}
+        {!ccLocked && tab === "social" && <SocialTab site={site} start={rStart} end={rEnd} nonce={nonce} />}
+        {!ccLocked && tab === "email" && <EmailTab site={site} start={rStart} end={rEnd} nonce={nonce} />}
+        {!ccLocked && tab === "outreach" && <BoardTab kind="outreach" items={items} site={site} today={today} onEdit={(x) => { setSaveErr(""); setEditing(x); }} onAdd={newItem} onMove={quickStatus} />}
+        {!ccLocked && tab === "listings" && <BoardTab kind="listing" items={items} site={site} today={today} onEdit={(x) => { setSaveErr(""); setEditing(x); }} onAdd={newItem} onMove={quickStatus} />}
+        {!ccLocked && tab === "pipeline" && <BoardTab kind="pipeline" onExt={ext} items={[...items, ...external]} site={site} today={today} onEdit={(x) => { setSaveErr(""); setEditing(x); }} onAdd={newItem} onMove={quickStatus} />}
+        {!ccLocked && tab === "meeting" && (
           <MeetingTab todayNow={todayNow} data={data} onEvents={openEvents} onExt={ext} external={external} asanaTasks={asanaTasks} asana={asana} site={site} items={items} today={today} w30={w30} start={rStart} end={rEnd} daily={daily} nbClicks={nbClicks} searchRange={searchRange} liveNow={liveNow}
             onEdit={(x) => { setSaveErr(""); setEditing(x); }} onAdd={newItem} onDone={(x) => quickStatus(x, "done")} saving={saving} />
         )}
