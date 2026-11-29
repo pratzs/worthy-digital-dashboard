@@ -32,7 +32,7 @@ export async function POST(request) {
   await setPassword(hit.u.key, String(b.password));
   await logActivity({ kind: 'password-set', person: hit.u.key, how: hit.x.kind });
 
-  const { group, dashboard, connector } = hit.e;
+  const { base: group, dashboard, connector } = hit.e;
   const res = NextResponse.json({ ok: true, dashboard: Boolean(dashboard && group), connector, rep: hit.u.rep, home: dashboard && group ? homeFor(group) : null });
   if (dashboard && group) {
     await logActivity({ kind: 'signin', person: hit.u.key, role: group });

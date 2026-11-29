@@ -149,7 +149,7 @@ export default function SiteNav({ current, sub = null, trail = [], keep = "", me
         </div>
         {list}
         <div className={n.sideFoot}>
-          {me && <span className={n.me} title={me.label}><span className={n.avatar} aria-hidden="true">{initials}</span><span className={n.itemLabel}>{me.name || me.label}</span></span>}
+          {me && <a href="/settings" className={`${n.me} ${current === "settings" ? n.active || "" : ""}`} title={`${me.label} · Settings`} style={{ color: "inherit", textDecoration: "none" }}><span className={n.avatar} aria-hidden="true">{initials}</span><span className={n.itemLabel}>{me.name || me.label}<small style={{ display: "block", fontSize: 11.5, color: "var(--mute)" }}>Settings</small></span></a>}
           <button type="button" className={n.out} title={wide ? undefined : "Sign out"} onClick={async () => { await fetch("/api/auth/login", { method: "DELETE" }); window.location.href = "/login"; }}>
             <Icon n="out" size={16} /><span className={n.itemLabel}>Sign out</span>
           </button>

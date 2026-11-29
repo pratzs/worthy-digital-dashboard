@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { verifySession, apiAllowed, pageAllowed, homeFor, ROLES, sectionPath } from '@/lib/auth';
-import { hiddenFor, pageHidden, apiHidden, logActivity } from '@/lib/access';
+import { hiddenFor, pageHidden, apiHidden, logActivity, noteSeen } from '@/lib/access';
 
 // Routes that don't require auth (the login screen itself, login API,
 // static assets the login page needs, and Next.js internals).
@@ -69,6 +69,7 @@ export async function middleware(request, event) {
        card management has switched off for this person is refused here, on the server. */
     const hide = session?.hide || await hiddenFor(person);
     const log = (entry) => { try { event?.waitUntil?.(logActivity({ person, role, ...entry })); } catch { /* never block */ } };
+    try { event?.waitUntil?.(noteSeen(person, 'dash')); } catch { /* last seen on the dashboard, at most every 5 minutes */ }
     if (pathname.startsWith('/api/')) {
       if (!apiAllowed(role, pathname, show)) return NextResponse.json({ error: 'Not available to your department' }, { status: 403 });
       if (apiHidden(hide, pathname)) { log({ kind: 'blocked', path: pathname }); return NextResponse.json({ error: 'Locked by an admin', locked: true }, { status: 403 }); }

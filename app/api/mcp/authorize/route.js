@@ -106,7 +106,7 @@ export async function POST(request) {
      shared password (lib/credentials.js). Every refusal reads the same, so the page never says which part was wrong. */
   const who = await findByEmail(form.get('email'));
   const eff = who && !who.rep ? await effective(who) : null;
-  const role = eff?.connector && eff.group && ROLES[eff.group] ? eff.group : null;
+  const role = eff?.connector && eff.base && ROLES[eff.base] ? eff.base : null;
   if (!role || !(await passwordOk(who.key, role, form.get('password')))) {
     await logActivity({ kind: 'signin-failed', via: 'connector', person: who?.key || null });
     await new Promise((r) => setTimeout(r, 1500));   // slow down password guessing

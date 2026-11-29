@@ -7,7 +7,7 @@ import { NextResponse } from 'next/server';
 import { clientRedirectUris, issueCode, redirectAllowed } from '@/lib/repOauth';
 import { repForCode, principalByKey, currentVer } from '@/lib/repAccess';
 import { findByEmail, repConnectorOn } from '@/lib/directory';
-import { credentialOf, passwordOk } from '@/lib/credentials';
+import { credentialOf, passwordOk, setPassword } from '@/lib/credentials';
 import { logSignin, signinBlocked, noteSigninFail } from '@/lib/repStore';
 import { clientInfo } from '@/lib/repClient';
 
@@ -81,6 +81,8 @@ export async function POST(request) {
     if (u?.rep && currentVer(u.key) > 0 && (await credentialOf(u.key)) && (await passwordOk(u.key, null, form.get('access_code')))) hit = { rep: principalByKey(u.key), ver: currentVer(u.key) };
   }
   if (hit && !(await repConnectorOn(hit.rep.key))) hit = null;
+  // Their access code becomes their own password the first time it works, so Settings and Forgot password work for them too
+  if (hit && !(await credentialOf(hit.rep.key))) await setPassword(hit.rep.key, String(form.get('access_code') || ''), 'kept');
   const ua = request.headers.get('user-agent') || '';
   if (await signinBlocked(email)) {
     await new Promise((r) => setTimeout(r, 1500));

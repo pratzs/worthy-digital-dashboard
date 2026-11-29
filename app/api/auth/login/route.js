@@ -20,7 +20,7 @@ export async function POST(request) {
      until they set one, their group's shared password (lib/credentials.js). Every refusal reads the same. */
   const who = await findByEmail(body?.email);
   const eff = who ? await effective(who) : null;
-  const group = eff?.group || null;
+  const group = eff?.base || null;   // a made group signs in as its base (lib/auth.js groupDef)
   const good = Boolean(who && eff.dashboard && group) && await passwordOk(who.key, group, submitted);
   if (!good) {
     // A failed sign-in is recorded against the person only if the email is one of ours (never the password)

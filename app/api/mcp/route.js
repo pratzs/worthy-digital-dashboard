@@ -11,6 +11,7 @@ import { checkAccessToken } from '@/lib/oauth';
 import { toolListFor, runForRole, instructionsFor } from '@/lib/mcpRoles';
 import { ROLES } from '@/lib/auth';
 import { connectorAllowed } from '@/lib/directory';
+import { noteSeen } from '@/lib/access';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -99,6 +100,7 @@ export async function POST(request) {
   if (!Object.prototype.hasOwnProperty.call(ROLES, role)) return unauthorized(request);
   // A token issued to a named person stops working the moment that person is taken off the list (or loses connector access).
   if (session.person && !(await connectorAllowed(session.person, role))) return unauthorized(request);   // Users page switch or group change: stops at once
+  if (session.person) await noteSeen(session.person, 'connector');   // last connector use, for the Users page
 
   const sse = wantsEventStream(request);
 

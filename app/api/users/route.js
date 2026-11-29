@@ -1,8 +1,9 @@
 import { NextResponse } from 'next/server';
-import { ROLES, SECTIONS } from '@/lib/auth';
-import { LOCKABLE, LOCK_IDS, GRANTABLE, accessFor, setAccess, clearAccess, logActivity, recentActivity, labelOf } from '@/lib/access';
+import { ROLES, groupDef, allGroups } from '@/lib/auth';
+import { LOCKABLE, LOCK_IDS, GRANTABLE, accessFor, setAccess, clearAccess, logActivity, recentActivity, labelOf, customGroups, saveCustomGroups, seenAll } from '@/lib/access';
+import { recentUsage, recentSignins } from '@/lib/repStore';
 import { directory, findByKey, findByEmail, effective, addedUsers, saveAddedUsers, newKey } from '@/lib/directory';
-import { credentialOf, clearPassword, issueLink, sendInviteEmail } from '@/lib/credentials';
+import { credentialOf, clearPassword, issueLink, sendInviteEmail, adoptShared } from '@/lib/credentials';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,44 +18,65 @@ export const dynamic = 'force-dynamic';
      { action: 'remove', person }                  people added here only
      { action: 'invite', person } | { action: 'preview', person } */
 const isMgmt = (request) => request.headers.get('x-worthy-role') === 'mgmt';
-const GROUPS = Object.entries(ROLES).map(([id, r]) => ({ id, label: r.label }));
 const bad = (error, status = 400) => NextResponse.json({ error }, { status });
 const EMAIL = /^[^\s@<>]+@[^\s@<>]+\.[a-z]{2,}$/i;
+const MENU_IDS = new Set(LOCKABLE.map((m) => m.section));
+
+/* When each person was last seen, from every record there is (30 Nov 2026): dashboard visits and connector calls
+   (seen:v1, from 30 Nov), the access log (activity:v1, from 30 Nov), the dashboard chat and My Sales app question log
+   (rep:usage, "d.<person>" for dashboard people) and the My Sales app / rep connector sign-ins (rep:signins). */
+async function history() {
+  const [seen, act, usage, signins] = await Promise.all([seenAll(), recentActivity(3000), recentUsage(5000).catch(() => []), recentSignins(1000).catch(() => [])]);
+  const h = {};
+  const note = (person, how, t) => { if (!person || !t) return; const x = (h[person] ||= {}); if (!x[how] || t > x[how]) x[how] = t; };
+  for (const [k, t] of Object.entries(seen)) { const [p, how] = k.split('|'); note(p, how === 'connector' ? 'connector' : 'dash', t); }
+  for (const x of act) {
+    if (x.kind === 'view' || x.kind === 'signin') note(x.person, 'dash', x.t);
+    if (x.kind === 'connector-signin') note(x.person, 'connector', x.t);
+  }
+  for (const x of usage) { const r = String(x.rep || ''); if (r.startsWith('d.')) note(r.slice(2), 'dash', x.t); else note(r, 'app', x.t); }
+  for (const x of signins) if (x.ok && x.rep) note(x.rep, x.how === 'connector' ? 'connector' : 'app', x.t);
+  return h;
+}
 
 export async function GET(request) {
   if (!isMgmt(request)) return bad('Management only', 403);
-  const [activity, people] = await Promise.all([recentActivity(2000), directory()]);
+  const [activity, people, hist, groups] = await Promise.all([recentActivity(2000), directory(), history(), allGroups()]);
   const users = await Promise.all(people.map(async (u) => {
     const a = await accessFor(u.key, { fresh: true });
-    const { group, dashboard, connector } = await effective(u, a);
+    const eff = await effective(u, a);
+    const { group, dashboard, connector } = eff;
+    // People already set up keep the password they use today as their own (Pratham, 30 Nov 2026)
+    if (u.source === 'code' && (dashboard || connector) && eff.base) await adoptShared(u.key, eff.base).catch(() => false);
     const cred = await credentialOf(u.key);
-    const inGroup = new Set(group ? ROLES[group].sections : []);
+    const inGroup = new Set(eff.sections);
     const mine = activity.filter((x) => x.person === u.key);
-    const lastSignin = mine.find((x) => x.kind === 'signin' || x.kind === 'connector-signin')?.t || null;
-    // Before 30 Nov everyone signed in with their department's password (or, for My Sales app users, an access code)
-    const status = lastSignin ? 'active' : cred ? 'password' : a.invitedAt ? 'invited' : !(dashboard || connector) ? 'off'
-      : u.source === 'code' ? 'shared' : u.source === 'rep' && connector ? 'code' : 'not-invited';
+    const seen = hist[u.key] || {};
+    const lastSeen = [seen.dash, seen.connector, seen.app].filter(Boolean).sort().pop() || null;
+    const status = !(dashboard || connector) ? 'off' : cred || lastSeen ? 'active' : a.invitedAt ? 'invited' : u.source === 'rep' && connector ? 'active' : 'not-invited';
     return {
-      ...u, group, groupLabel: group ? ROLES[group].label : 'No group', dashboard, connector, hidden: a.hide, added: a.show,
-      passwordSet: cred?.set || null, invitedAt: a.invitedAt || null, invites: a.invites || 0, status, lastSignin,
+      ...u, group, groupLabel: eff.groupLabel || 'No group', base: eff.base, dashboard, connector, hidden: a.hide, added: a.show,
+      passwordSet: cred?.set || null, passwordHow: cred?.how || null, invitedAt: a.invitedAt || null, invites: a.invites || 0, status,
+      lastSeen, lastDash: seen.dash || null, lastConnector: seen.connector || null, lastApp: seen.app || null,
       menus: LOCKABLE.map((m) => ({ section: m.section, inGroup: inGroup.has(m.section), on: (inGroup.has(m.section) || a.show.includes(m.section)) && !a.hide.includes(m.section) })),
-      lastSeen: mine.find((x) => ['view', 'signin', 'connector-signin'].includes(x.kind))?.t || null,
       signins: mine.filter((x) => x.kind === 'signin' || x.kind === 'connector-signin').length, views: mine.filter((x) => x.kind === 'view').length,
     };
   }));
   const names = new Map(people.map((p) => [p.key, p.name]));
-  const named = activity.slice(0, 500).map((x) => ({ ...x, who: x.person ? names.get(x.person) || x.person : x.email || 'Unknown', byName: x.by ? names.get(x.by) || x.by : undefined, what: x.id ? labelOf(x.id) : undefined }));
-  return NextResponse.json({ users, groups: GROUPS, lockable: LOCKABLE, sections: SECTIONS.map((s) => ({ id: s.id, label: s.label })), activity: named });
+  const gl = new Map(groups.map((g) => [g.id, g.label]));
+  const named = activity.slice(0, 500).map((x) => ({ ...x, who: x.person ? names.get(x.person) || x.person : x.email || 'Unknown', byName: x.by ? names.get(x.by) || x.by : undefined, what: x.id ? labelOf(x.id) : undefined, groupLabel: x.group ? gl.get(x.group) || x.label || x.group : undefined }));
+  const members = (id) => users.filter((x) => x.group === id).length;
+  return NextResponse.json({ users, groups: groups.map((g) => ({ ...g, members: members(g.id) })), bases: Object.entries(ROLES).map(([id, r]) => ({ id, label: r.label })), lockable: LOCKABLE, activity: named });
 }
 
 async function invite(u, by, { dryRun = false } = {}) {
   if (!u.email) throw new Error('No email on file for them');
-  const { group, dashboard, connector } = await effective(u);
+  const { group, groupLabel, dashboard, connector } = await effective(u);
   if (!dashboard && !connector) throw new Error('Switch on dashboard or connector access first');
   if (dashboard && !group) throw new Error('Choose a group first');
   const inviter = (await findByKey(by))?.name || '';
   const setLink = dryRun ? 'https://worthy-digital-dashboard.vercel.app/welcome?t=preview-only-link' : await issueLink(u.key, 'invite');
-  const r = await sendInviteEmail({ to: u.email, name: u.name, inviter, kind: 'invite', setLink, dashboard: dashboard ? { group } : null, connector: connector ? { rep: u.rep } : null, dryRun });
+  const r = await sendInviteEmail({ to: u.email, name: u.name, inviter, kind: 'invite', setLink, dashboard: dashboard ? { group, label: groupLabel } : null, connector: connector ? { rep: u.rep } : null, dryRun });
   if (!dryRun) {
     const a = await accessFor(u.key, { fresh: true });
     await setAccess(u.key, { ...a, invitedAt: new Date().toISOString(), invites: (a.invites || 0) + 1 });
@@ -75,7 +97,7 @@ export async function POST(request) {
     const group = String(body.group || '');
     if (!name) return bad('Enter their name');
     if (!EMAIL.test(email)) return bad('Enter a valid email');
-    if (!ROLES[group]) return bad('Choose a group');
+    if (!(await groupDef(group))) return bad('Choose a group');
     if (await findByEmail(email)) return bad('Someone with that email is already listed');
     if (!body.dashboard && !body.connector) return bad('Give them dashboard or connector access, or both');
     const key = await newKey(name, email);
@@ -85,6 +107,39 @@ export async function POST(request) {
     let sent = null, sendError = null;
     if (body.invite) { try { sent = await invite(await findByKey(key), by); } catch (e) { sendError = String(e.message || e); } }
     return NextResponse.json({ ok: true, person: key, invited: Boolean(sent), sendError });
+  }
+
+  if (body.action === 'group-save') {
+    const label = String(body.label || '').trim().slice(0, 40);
+    const base = String(body.base || '');
+    const sections = [...new Set((body.sections || []).map(String))].filter((x) => MENU_IDS.has(x));
+    if (!label) return bad('Name the group');
+    if (!ROLES[base]) return bad('Choose which figures the group may see');
+    if (!sections.length) return bad('Give the group at least one menu');
+    const list = await customGroups({ fresh: true });
+    const all = await allGroups();
+    if (all.some((g) => g.label.toLowerCase() === label.toLowerCase() && g.id !== body.id)) return bad('A group with that name already exists');
+    if (body.id) {
+      if (!list.some((g) => g.id === body.id)) return bad('Built-in groups cannot be changed here');
+      await saveCustomGroups(list.map((g) => (g.id === body.id ? { ...g, label, base, sections } : g)));
+    } else {
+      const slug = label.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 16) || 'group';
+      let id = `g_${slug}`, n = 2;
+      while (all.some((g) => g.id === id)) id = `g_${slug}${n++}`;
+      await saveCustomGroups([...list, { id, label, base, sections, created: new Date().toISOString(), by }]);
+      body.id = id;
+    }
+    await logActivity({ kind: 'group-saved', by, group: body.id, label });
+    return NextResponse.json({ ok: true, id: body.id });
+  }
+  if (body.action === 'group-delete') {
+    const list = await customGroups({ fresh: true });
+    const g = list.find((x) => x.id === body.id);
+    if (!g) return bad('Built-in groups cannot be deleted');
+    for (const p of await directory()) { const e = await effective(p); if (e.group === g.id) return bad(`Move ${p.name} to another group first`); }
+    await saveCustomGroups(list.filter((x) => x.id !== g.id));
+    await logActivity({ kind: 'group-deleted', by, group: g.id, label: g.label });
+    return NextResponse.json({ ok: true });
   }
 
   const u = await findByKey(String(body.person || ''));
@@ -124,8 +179,9 @@ export async function POST(request) {
   let what;
   if ('group' in body) {
     const g = String(body.group || '');
-    if (!ROLES[g]) return bad('Unknown group');
-    if (u.key === by && g !== 'mgmt') return bad('You cannot take yourself out of Management');
+    const def = await groupDef(g);
+    if (!def) return bad('Unknown group');
+    if (u.key === by && (def.base !== 'mgmt' || (def.custom && !def.sections.includes('users')))) return bad('You cannot move yourself out of Management');
     next.group = g; what = { kind: 'group', group: g };
   } else if ('dashboard' in body) {
     const on = body.dashboard === true;
@@ -143,7 +199,7 @@ export async function POST(request) {
     const id = String(body.id || '');
     if (!LOCK_IDS.has(id)) return bad('Unknown menu or card');
     const on = body.on !== false;
-    const inGroup = Boolean(cur.group && ROLES[cur.group].sections.includes(id));
+    const inGroup = cur.sections.includes(id);
     if (GRANTABLE.has(id)) {
       // A menu: inside their group, on/off is "not hidden / hidden"; outside it, on/off is "added / not added"
       next.hide = on ? next.hide.filter((x) => x !== id) : inGroup ? [...new Set([...next.hide, id])] : next.hide.filter((x) => x !== id);

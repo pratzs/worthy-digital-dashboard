@@ -19,6 +19,7 @@ const initials = (n) => String(n || "?").split(/\s+/).slice(0, 2).map((w) => w[0
 const PAGE = { "/": "Overview", "/reps": "Sales", "/margin": "Margin", "/products": "Analytics", "/movers": "Analytics", "/customers": "Analytics", "/credits": "Credit notes", "/debtors": "Debtors", "/command": "Command Center", "/chat": "Ask a question", "/rep-usage": "AI usage", "/users": "Users" };
 const pageName = (p) => PAGE[p] || p;
 const SHORT = { mgmt: "Management", bdm: "Business Development", purch: "Purchasing" };
+const gName = (g) => (g ? SHORT[g.id] || g.label : "No group");
 const STATUS = {
   active: { label: "Active", cls: "usStActive" },
   password: { label: "Password set", cls: "usStActive" },
@@ -56,7 +57,7 @@ function AddUser({ groups, onDone, onCancel }) {
         <label className={ui.usField}><span>Work email</span><input className={ui.usInput} type="email" value={f.email} onChange={(e) => set("email")(e.target.value)} placeholder="name@worthy.nz" /></label>
         <div className={`${ui.usField} ${ui.usFieldWide}`}><span>Group</span>
           <div className={ui.seg} role="group" aria-label="Group" style={{ flexWrap: "wrap", width: "fit-content" }}>
-            {groups.map((g) => <button key={g.id} type="button" title={g.label} className={f.group === g.id ? ui.segOn : ""} aria-pressed={f.group === g.id} onClick={() => set("group")(g.id)}>{SHORT[g.id] || g.label}</button>)}
+            {groups.map((g) => <button key={g.id} type="button" title={g.label} className={f.group === g.id ? ui.segOn : ""} aria-pressed={f.group === g.id} onClick={() => set("group")(g.id)}>{gName(g)}</button>)}
           </div>
         </div>
         <div className={ui.usChecks}>
@@ -70,6 +71,72 @@ function AddUser({ groups, onDone, onCancel }) {
           <button type="submit" className={`${ui.btn} ${ui.btnSmall} ${ui.btnDark}`} disabled={busy || !f.name.trim() || !f.email.trim()}>{busy ? "Saving..." : f.invite ? "Add and send invite" : "Add user"}</button>
         </div>
       </form>
+    </Card>
+  );
+}
+
+/* Groups: the three built in, and any made here. A made group: a name, which figures it may read (like Management, Business
+   Development or Purchasing: that decides the data rules) and its menus. */
+function Groups({ d, lockable, reload }) {
+  const [form, setForm] = useState(null);   // { id?, label, base, sections }
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  const send = async (body) => {
+    setBusy(true); setErr("");
+    const r = await fetch("/api/users", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
+    const j = await r?.json().catch(() => ({}));
+    setBusy(false);
+    if (!r?.ok) { setErr(j?.error || "That did not save"); return false; }
+    await reload(); return true;
+  };
+  const toggle = (id) => setForm((f) => ({ ...f, sections: f.sections.includes(id) ? f.sections.filter((x) => x !== id) : [...f.sections, id] }));
+  const menuLabel = (id) => lockable.find((m) => m.section === id)?.label || id;
+  return (
+    <Card style={{ marginBottom: 14 }}>
+      <CardHead icon="building" title="Groups">
+        {!form && <button type="button" className={`${ui.btn} ${ui.btnSmall}`} onClick={() => { setErr(""); setForm({ label: "", base: "purch", sections: [] }); }}><Icon n="plus" size={14} />New group</button>}
+      </CardHead>
+      {form ? (
+        <form className={ui.usForm} onSubmit={async (e) => { e.preventDefault(); if (await send({ action: "group-save", ...form })) setForm(null); }}>
+          <label className={ui.usField}><span>Group name</span><input className={ui.usInput} value={form.label} onChange={(e) => setForm({ ...form, label: e.target.value })} placeholder="e.g. Sales Admin" autoFocus /></label>
+          <div className={ui.usField}><span>Sees figures like</span>
+            <div className={ui.seg} role="group" aria-label="Sees figures like" style={{ flexWrap: "wrap", width: "fit-content" }}>
+              {d.bases.map((b) => <button key={b.id} type="button" title={b.label} className={form.base === b.id ? ui.segOn : ""} aria-pressed={form.base === b.id} onClick={() => setForm({ ...form, base: b.id })}>{SHORT[b.id]}</button>)}
+            </div>
+          </div>
+          <div className={ui.usField} style={{ gridColumn: "1 / -1" }}><span>Menus</span>
+            <div className={ui.usPicks}>
+              {lockable.map((m) => (
+                <span key={m.section} className={ui.usLabel}><Switch on={form.sections.includes(m.section)} onChange={() => toggle(m.section)} label={m.label} />{m.label}</span>
+              ))}
+            </div>
+          </div>
+          {err && <div className={css.warn} style={{ gridColumn: "1 / -1" }}><Icon n="alert" size={16} />{err}</div>}
+          <div className={ui.usActions}>
+            {form.id && <button type="button" className={`${ui.btn} ${ui.btnSmall} ${ui.usDanger}`} disabled={busy} onClick={async () => { if (window.confirm(`Delete the group ${form.label}?`) && await send({ action: "group-delete", id: form.id })) setForm(null); }}><Icon n="trash" size={14} />Delete group</button>}
+            <button type="button" className={`${ui.btn} ${ui.btnSmall}`} onClick={() => setForm(null)}>Cancel</button>
+            <button type="submit" className={`${ui.btn} ${ui.btnSmall} ${ui.btnDark}`} disabled={busy || !form.label.trim() || !form.sections.length}>{busy ? "Saving..." : form.id ? "Save group" : "Create group"}</button>
+          </div>
+        </form>
+      ) : (
+        <div className={ui.usMenus}>
+          {d.groups.map((g) => (
+            <div key={g.id} className={ui.usMenu}>
+              <div className={ui.usLine}>
+                <span className={ui.usLabel}><Icon n="users" size={14} />{g.label}{g.custom && <em className={ui.usAdd}>Made here</em>}</span>
+                <span className={ui.swPct}>{g.members} {g.members === 1 ? "person" : "people"}</span>
+              </div>
+              <div className={`${ui.usLine} ${ui.usSub}`}><span className={ui.rowMeta}>{g.sections.map(menuLabel).join(", ")}</span></div>
+              {g.custom && (
+                <div className={`${ui.usLine} ${ui.usSub}`}>
+                  <span className={ui.rowMeta}>Figures like {SHORT[g.base]}</span>
+                  <button type="button" className={`${ui.btn} ${ui.btnSmall}`} onClick={() => { setErr(""); setForm({ id: g.id, label: g.label, base: g.base, sections: g.sections }); }}><Icon n="edit" size={14} />Edit</button>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
     </Card>
   );
 }
@@ -124,13 +191,16 @@ export default function Users() {
       case "view": return `Opened ${pageName(a.path)}`;
       case "blocked": return `Blocked: ${a.path?.startsWith("/api/") ? "locked card" : pageName(a.path)}`;
       case "access": return `${a.on ? "Turned on" : "Turned off"} ${a.what} for ${a.who}`;
-      case "group": return `Moved ${a.who} to ${SHORT[a.group] || "no group"}`;
+      case "group": return `Moved ${a.who} to ${SHORT[a.group] || a.groupLabel || "another group"}`;
+      case "group-saved": return `Saved the group ${a.label || a.groupLabel}`;
+      case "group-deleted": return `Deleted the group ${a.label}`;
+      case "own-details": return `${a.who} updated their details`;
       case "dashboard": return `${a.on ? "Gave" : "Removed"} dashboard access ${a.on ? "to" : "from"} ${a.who}`;
       case "connector": return `${a.on ? "Gave" : "Removed"} connector access ${a.on ? "to" : "from"} ${a.who}`;
       case "invite-sent": return `Emailed an invite to ${a.who}`;
       case "reset-sent": return `Password reset link emailed to ${a.who}`;
-      case "password-set": return `${a.who} set their password`;
-      case "user-added": return `Added ${a.who} (${SHORT[a.group] || "no group"})`;
+      case "password-set": return a.how === "settings" ? `${a.who} changed their password` : `${a.who} set their password`;
+      case "user-added": return `Added ${a.who} (${SHORT[a.group] || a.groupLabel || "no group"})`;
       case "user-edited": return `Edited ${a.who}'s details`;
       case "user-removed": return `Removed ${a.name || a.who}`;
       case "email-failed": return `Email to ${a.who} failed`;
@@ -148,12 +218,12 @@ export default function Users() {
   const personRow = (x) => (
     <button key={x.key} type="button" className={`${ui.swRow} ${ui.usPerson} ${pick === x.key ? ui.usOn : ""}`} onClick={() => { setPick(x.key); setNote(null); setEdit(null); }} aria-pressed={pick === x.key}>
       <span className={`${ui.swBadge} ${pick === x.key ? ui.swBadgeTop : ""}`} aria-hidden="true">{initials(x.name)}</span>
-      <span className={ui.swName}>{x.name}<small>{x.group ? SHORT[x.group] : "No group"}{x.connector ? " · Connector" : ""} · {x.lastSeen ? `seen ${ago(x.lastSeen)}` : "not signed in yet"}</small></span>
+      <span className={ui.swName}>{x.name}<small>{x.group ? SHORT[x.group] || x.groupLabel : "No group"}{x.connector ? " · Connector" : ""} · {x.lastSeen ? `seen ${ago(x.lastSeen)}` : "not seen yet"}</small></span>
       <Status s={x.status} />
     </button>
   );
 
-  const pending = d?.users.filter((x) => (x.dashboard || x.connector) && !x.passwordSet) || [];
+  const pending = d?.users.filter((x) => x.status === "invited" || x.status === "not-invited") || [];
   return (
     <div className={css.page}>
       <SiteNav current="users" />
@@ -173,7 +243,7 @@ export default function Users() {
           <PillTiles columns={4} items={[
             { label: "Dashboard access", value: String(d.users.filter((x) => x.dashboard).length) },
             { label: "Connector (MCP) access", value: String(d.users.filter((x) => x.connector).length) },
-            { label: "Own password not set yet", value: String(pending.length), tone: pending.length ? "flat" : "up" },
+            { label: "Waiting to set up", value: String(pending.length), tone: pending.length ? "flat" : "up" },
             { label: "Blocked attempts logged", value: String((d.activity || []).filter((a) => a.kind === "blocked").length), tone: "down" },
           ]} />
 
@@ -216,22 +286,24 @@ export default function Users() {
                     <div className={`${ui.usLine} ${ui.usSub}`}><span className={ui.usLabel}><Icon n="sparkle" size={14} />Connector (MCP) in Claude or ChatGPT</span>
                       <Switch on={u.connector} disabled={busy === "connector"} label={`Connector access for ${u.name}`} onChange={(on) => save("connector", { connector: on })} /></div>
                     <div className={`${ui.usLine} ${ui.usSub}`}><span className={ui.usLabel}>Group</span>
-                      <div className={ui.seg} role="group" aria-label={`Group for ${u.name}`}>
+                      <div className={ui.seg} role="group" aria-label={`Group for ${u.name}`} style={{ flexWrap: "wrap", justifyContent: "flex-end" }}>
                         {d.groups.map((g) => (
                           <button key={g.id} type="button" disabled={busy === "group"} className={u.group === g.id ? ui.segOn : ""} aria-pressed={u.group === g.id} title={g.label}
-                            onClick={() => u.group !== g.id && save("group", { group: g.id })}>{SHORT[g.id] || g.label}</button>
+                            onClick={() => u.group !== g.id && save("group", { group: g.id })}>{gName(g)}</button>
                         ))}
                       </div></div>
                   </div>
                   <div className={ui.usMenu}>
                     <div className={ui.usLine}><span className={ui.usLabel}><Icon n="user" size={14} />Sign-in</span><Status s={u.status} /></div>
-                    <div className={`${ui.usLine} ${ui.usSub}`}><span className={ui.usLabel}>Own password</span><span className={ui.rowMeta}>{u.passwordSet ? `Set ${when(u.passwordSet)}` : "Not set yet"}</span></div>
+                    <div className={`${ui.usLine} ${ui.usSub}`}><span className={ui.usLabel}>Password</span><span className={ui.rowMeta}>{u.passwordSet ? (u.passwordHow === "kept" ? "Kept their current one" : `Changed ${when(u.passwordSet)}`) : u.source === "rep" ? "Their access code" : "Not set yet"}</span></div>
                     <div className={`${ui.usLine} ${ui.usSub}`}><span className={ui.usLabel}>Invite</span><span className={ui.rowMeta}>{u.invitedAt ? `Sent ${ago(u.invitedAt)}${u.invites > 1 ? ` (${u.invites} times)` : ""}` : "Not sent"}</span></div>
-                    <div className={`${ui.usLine} ${ui.usSub}`}><span className={ui.usLabel}>Last sign-in</span><span className={ui.rowMeta}>{u.lastSignin ? `${when(u.lastSignin)} · ${u.signins} in the log` : "Never"}</span></div>
+                    <div className={`${ui.usLine} ${ui.usSub}`}><span className={ui.usLabel}>Dashboard last used</span><span className={ui.rowMeta}>{u.lastDash ? when(u.lastDash) : "No record yet"}</span></div>
+                    <div className={`${ui.usLine} ${ui.usSub}`}><span className={ui.usLabel}>Connector last used</span><span className={ui.rowMeta}>{u.lastConnector ? when(u.lastConnector) : "No record yet"}</span></div>
+                    {u.source === "rep" && <div className={`${ui.usLine} ${ui.usSub}`}><span className={ui.usLabel}>My Sales app last used</span><span className={ui.rowMeta}>{u.lastApp ? when(u.lastApp) : "No record yet"}</span></div>}
                     <div className={ui.usActions} style={{ padding: "10px 0 8px" }}>
                       <button type="button" className={`${ui.btn} ${ui.btnSmall}`} disabled={busy === "preview" || (!u.dashboard && !u.connector)} onClick={showPreview}><Icon n="eye" size={14} />Preview email</button>
                       <button type="button" className={`${ui.btn} ${ui.btnSmall} ${ui.btnDark}`} disabled={busy === "invite" || !u.email || (!u.dashboard && !u.connector)} onClick={sendInvite}>
-                        <Icon n="mail" size={14} />{busy === "invite" ? "Sending..." : u.passwordSet || u.lastSignin ? "Send password reset and setup" : u.invitedAt ? "Resend invite" : "Send invite"}</button>
+                        <Icon n="mail" size={14} />{busy === "invite" ? "Sending..." : u.status === "active" ? "Send password reset and setup" : u.invitedAt ? "Resend invite" : "Send invite"}</button>
                     </div>
                   </div>
                 </div>
@@ -270,6 +342,8 @@ export default function Users() {
               </Card>
             )}
           </div>
+
+          <Groups d={d} lockable={d.lockable} reload={load} />
 
           <Card>
             <CardHead icon="calendar" title="Activity">
