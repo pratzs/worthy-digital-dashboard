@@ -13,6 +13,7 @@ Every rule Pratham has set for the Worthy Digital Dashboard and the Command Cent
 - **No false or inferred figures.** Every number comes from a source system (Odoo, Ostendo, Shopify, GA4, Meta) on the agreed basis (docs/SALES-BASIS.md).
 - Never divide one thing by another that it did not cause. Ads show only what the ad platform tracked (visits, tracked sales); never all sales divided by ad spend.
 - New figures are checked against the headline to the cent before they ship (month by month where they can be).
+- A figure appears only once everything it rests on has loaded; a dash until then, never a provisional number (week margin read 13.0% before the true 15.1%, 30 Nov 2026).
 - Free-in, free-out merchandise ($0 sale and $0 cost) never appears in report lists.
 - No explanation paragraphs under figures. Labels only; the method goes in docs.
 - **Online sales** = every sales channel of Worthy Products and Dutch Rusk except Point of Sale: the online store, B2B Wholesale Hub, Miko B2B and draft orders once they become orders (Pratham, 27 Nov 2026). The conversion rate stays website visits that bought.
