@@ -565,7 +565,7 @@ const DebtorsOdoo = ({ d, currency = "NZD" }) => {
       <div className={st.sectionHead}>
         <div>
           <SectionTitle icon="wallet">Debtors</SectionTitle>
-          <div className={st.sectionSub}>What customers owe us, how late it is, who to chase and whose customers they are. Amounts include GST. Lateness is counted from the due date</div>
+          <div className={st.sectionSub}>Amounts include GST</div>
         </div>
         <RangeTag text={`As at ${fmtDay(d.asOf)}`} />
       </div>
@@ -596,7 +596,7 @@ const DebtorsOdoo = ({ d, currency = "NZD" }) => {
         </Card>
         <Card>
           {title("users", "Overdue by Sales Rep", null, <RangeTag text={`As at ${fmtDay(d.asOf)}`} />)}
-          <BarList people rows={d.reps.filter(r => r.overdue > 0).map(r => ({ name: r.rep, value: r.overdue }))} fmt={money} limit={8} />
+          <BarList people rows={d.reps.filter(r => r.overdue > 0).map(r => ({ name: r.rep, value: r.overdue }))} fmt={money} limit={5} />
         </Card>
       </div>
 
@@ -758,7 +758,7 @@ const DebtorsPanel = ({ source, currency = "NZD" }) => {
       <div className={st.sectionHead}>
         <div>
           <SectionTitle icon="wallet">Debtors</SectionTitle>
-          <div className={st.sectionSub}>What customers owe us, and how late it is. Amounts include GST. Lateness is counted from the due date</div>
+          <div className={st.sectionSub}>Amounts include GST</div>
         </div>
         <RangeTag text={asAt} />
       </div>
@@ -910,19 +910,22 @@ const CreditsOdoo = ({ d, currency = "NZD", rangeLabel = null }) => {
         <Tile icon="wallet" label="Total credited" value={money(d.totals.value)} note="The two above together: the full value of every credit note" hot />
       </TileStrip>
 
-      {d.totals.value > 0 && (
-        <Card style={{ marginTop: 14 }}>
-          <CardHead icon="pie" title="Product Credits and Other Credits"><RangeTag text={rangeLabel} /></CardHead>
-          <ShareBar parts={[{ name: "Returns & product credits", value: d.totals.productValue }, { name: d.otherLabel || "Discounts, rebates & adjustments", value: d.totals.otherValue }]} fmt={money} />
-        </Card>
-      )}
 
       {/* Placed by relationship (30 Nov 2026): the month trend on the left; what the credits were for and who raised them
           (both about the credit notes themselves) stacked on the right, so the two columns end together; the long sales rep
           list gets the full width below. */}
       <div className={ui.grid2} style={{ marginTop: 14 }}>
-        {summary(["calendar", "By Month", "Month"], d.months, r => r.month, r => monthLabel(r.month),
-          <MonthBars rows={d.months.map(m => ({ month: m.month, value: m.value }))} fmt={moneyShort} partialTo={partOfMonth(d.months[d.months.length - 1]?.month, d.range?.end)} />)}
+        {/* left: the month trend with the product / other split under it, so the two columns end together */}
+        <div style={{ display: "grid", gap: 14, alignContent: "start", minWidth: 0 }}>
+          {summary(["calendar", "By Month", "Month"], d.months, r => r.month, r => monthLabel(r.month),
+            <MonthBars rows={d.months.map(m => ({ month: m.month, value: m.value }))} fmt={moneyShort} partialTo={partOfMonth(d.months[d.months.length - 1]?.month, d.range?.end)} />)}
+          {d.totals.value > 0 && (
+          <Card>
+            <CardHead icon="pie" title="Product Credits and Other Credits"><RangeTag text={rangeLabel} /></CardHead>
+            <ShareBar parts={[{ name: "Returns & product credits", value: d.totals.productValue }, { name: d.otherLabel || "Discounts, rebates & adjustments", value: d.totals.otherValue }]} fmt={money} />
+          </Card>
+          )}
+        </div>
         <div style={{ display: "grid", gap: 14, alignContent: "start", minWidth: 0 }}>
           {summary(["receipt", "What The Credits Were For", "Type", "Product credits are returns and corrections to product sales. The rest carry no product. Each credit note is counted once, under its main type."], d.kinds, r => r.kind, r => r.kind,
           <Ring rows={d.kinds.map(k => ({ name: k.kind, value: k.value }))} fmt={money} />)}
