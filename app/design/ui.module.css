@@ -431,7 +431,10 @@ div + div > .usGroupHead { margin-top: 14px; }
    its trend line bottom right; then last year's figure and the dates. */
 .kpiHead { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 26px; }
 .kpiName { font-size: 14.5px; font-weight: 500; color: var(--ink); display: inline-flex; align-items: center; gap: 7px; min-width: 0; }
-.kpiBody { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; margin-top: 16px; min-width: 0; }
+.kpi { container-type: inline-size; }
+.kpiBody { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 10px 12px; margin-top: 16px; min-width: 0; }
+.kpiBody .kpiNum { white-space: nowrap; }
+.kpiBody .sparkLine { margin-left: auto; }   /* on its own line under a long figure, it stays at the right */
 .kpiBody > :first-child { min-width: 0; }
 .sparkLine { flex: none; display: block; overflow: visible; transition: transform var(--hover-time, .2s) ease; }
 .kpi:hover .sparkLine { transform: scale(var(--hover-scale)); }

@@ -163,6 +163,9 @@ const KPICard = ({ label, value, growth, icon, sub, animated, currency = "NZD", 
     document.addEventListener('visibilitychange', settle);
     return () => { clearInterval(timer); document.removeEventListener('visibilitychange', settle); };
   }, [value, animated]);
+  const shown = value === null ? "-" : sub === "currency" ? (exact ? fmtExact(display, currency) : fmtK(display, currency)) : sub === "pct" ? `${Number(display).toFixed(1)}%` : display.toLocaleString();
+  // size for the final figure (not the counting-up one), so the size does not jump while it counts
+  const finalLen = value === null ? 1 : (sub === "currency" ? (exact ? fmtExact(value, currency) : fmtK(value, currency)) : sub === "pct" ? `${Number(value).toFixed(1)}%` : Number(value).toLocaleString()).length;
   return (
     <div className={ui.kpi}>
       <div className={ui.kpiHead}>
@@ -170,9 +173,8 @@ const KPICard = ({ label, value, growth, icon, sub, animated, currency = "NZD", 
         {value === null ? null : growth === null ? <span className={ui.was}>No comparison</span> : <Delta value={growth} unit={growthUnit} />}
       </div>
       <div className={ui.kpiBody}>
-        <div className={ui.kpiNum} style={{ fontSize: "clamp(24px, 2.3vw, 34px)", overflowWrap: "anywhere" }}>
-          {value === null ? "-" : sub === "currency" ? (exact ? fmtExact(display, currency) : fmtK(display, currency)) : sub === "pct" ? `${Number(display).toFixed(1)}%` : display.toLocaleString()}
-        </div>
+        {/* Never breaks onto two lines: the figure's size follows the card's width and its length (30 Nov 2026) */}
+        <div className={ui.kpiNum} style={{ fontSize: `min(34px, ${(150 / Math.max(6, finalLen)).toFixed(2)}cqi)`, whiteSpace: "nowrap" }}>{shown}</div>
         {value !== null && <SparkLine values={spark} label={spark ? `${label} by month` : undefined} />}
       </div>
       {compareText && <div className={ui.statLabel} style={{ marginTop: 10 }}>{compareText}</div>}
