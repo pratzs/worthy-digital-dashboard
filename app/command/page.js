@@ -2518,7 +2518,7 @@ function TradeTab({ nonce = 0 }) {
     weeks.push(d.applicants.filter((r) => r.applied <= z).length);
   }
   const list = d.applicants.filter((r) => show === "all" || (show === "waiting" ? !r.setUp : r.site === show));
-  const SETUP = { new: ["New account", s.pillGreen], existing: ["Already a customer", s.pillInk] };
+  const SETUP = { new: [d => `New account in ${d}`, s.pillGreen], existing: [d => `Already in ${d}`, s.pillInk] };
   const Logo = ({ id, size = 18 }) => <img src={TRADE_SITE[id].logo} alt="" width={size} height={size} style={{ borderRadius: 999, objectFit: "contain", background: "#fff", flex: "none" }} />;
   return (
     <div className={s.fade}>
@@ -2584,9 +2584,9 @@ function TradeTab({ nonce = 0 }) {
           <div className={s.tableWrap}>
             <table className={s.table}>
               <caption className="sr-only">Every web application</caption>
-              <thead><tr><th scope="col">Applied</th><th scope="col">Site</th><th scope="col">Business</th><th scope="col">Set up</th><th scope="col">On</th><th scope="col">Account</th><th scope="col">First order</th><th scope="col" style={{ textAlign: "right" }}>Orders</th></tr></thead>
+              <thead><tr><th scope="col">Applied</th><th scope="col">Site</th><th scope="col">Customer</th><th scope="col">Set up in system</th><th scope="col">Set up on</th><th scope="col">Account in our system</th><th scope="col" style={{ textAlign: "right" }}>Orders</th><th scope="col" style={{ textAlign: "right" }}>Invoiced, ex GST</th></tr></thead>
               <tbody>{list.map((r) => {
-                const [label, cls] = SETUP[r.setUp] || ["Not yet", s.pillGrey];
+                const [lf, cls] = SETUP[r.setUp] || [() => "Not yet", s.pillGrey]; const label = lf(TRADE_SITE[r.site]?.system);
                 return (
                   <tr key={r.id}>
                     <td style={{ whiteSpace: "nowrap" }}>{dShort(r.applied)}</td>
@@ -2595,8 +2595,8 @@ function TradeTab({ nonce = 0 }) {
                     <td style={{ whiteSpace: "nowrap" }}><span className={`${s.pill} ${cls}`}>{label}</span></td>
                     <td style={{ whiteSpace: "nowrap" }}>{r.setUpOn ? dShort(r.setUpOn) : "-"}</td>
                     <td>{r.account || "-"}</td>
-                    <td style={{ whiteSpace: "nowrap" }}>{r.firstOrder ? dShort(r.firstOrder) : "-"}</td>
                     <td style={{ textAlign: "right", fontWeight: r.orders ? 600 : 400 }}>{r.orders || "-"}</td>
+                    <td style={{ textAlign: "right", fontWeight: r.invoiced ? 600 : 400, whiteSpace: "nowrap" }}>{r.invoiced ? money(r.invoiced) : "-"}</td>
                   </tr>
                 );
               })}</tbody>
