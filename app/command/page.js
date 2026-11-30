@@ -2636,7 +2636,7 @@ function TradeTab({ nonce = 0, onRead, from, to }) {
           <div className={s.tableWrap}>
             <table className={s.table}>
               <caption className="sr-only">Web applications, newest first</caption>
-              <thead><tr><th scope="col">Applied</th><th scope="col">Site</th><th scope="col">Customer</th><th scope="col">Set up in system</th><th scope="col">Set up on</th><th scope="col">Account in our system</th><th scope="col" style={R}>Orders</th><th scope="col" style={R}>Invoiced, ex GST</th></tr></thead>
+              <thead><tr><th scope="col">Applied</th><th scope="col">Site</th><th scope="col">Customer</th><th scope="col">Location</th><th scope="col">Set up in system</th><th scope="col">Set up on</th><th scope="col">Account in our system</th><th scope="col" style={R}>Orders</th><th scope="col" style={R}>Invoiced, ex GST</th></tr></thead>
               <tbody>{list.map((r) => {
                 const [label, cls] = status(r);
                 const first = r.dupOf && byId[r.dupOf];
@@ -2645,6 +2645,7 @@ function TradeTab({ nonce = 0, onRead, from, to }) {
                     <td style={{ whiteSpace: "nowrap" }}>{dShort(r.applied)}</td>
                     <td><SiteName id={r.site} /></td>
                     <td style={{ fontWeight: 500 }}>{tidy(r.business)}</td>
+                    <td style={{ whiteSpace: "nowrap" }}>{r.location || none}</td>
                     <td style={{ whiteSpace: "nowrap" }}><span className={`${s.pill} ${cls}`}>{label}</span></td>
                     <td style={{ whiteSpace: "nowrap" }}>{r.setUpOn ? dShort(r.setUpOn) : none}</td>
                     <td>

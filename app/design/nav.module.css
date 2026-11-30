@@ -53,16 +53,24 @@
 .phoneBar { display: none; }
 .scrim { position: fixed; inset: 0; z-index: 39; border: 0; background: rgba(20, 22, 20, .28); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); cursor: pointer; }
 
-/* ── back and trail ── */
-.trailRow { display: flex; align-items: center; gap: 12px; margin: 0 0 4px; flex-wrap: wrap; }
-.backBtn { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; font: inherit; font-size: 14px; color: var(--ink); background: rgba(255,255,255,.75); border: 1px solid rgba(255,255,255,.95); border-radius: 999px; padding: 6px 14px 6px 10px; cursor: pointer; }
-.backBtn:hover { background: #fff; }
-.trail ol { list-style: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; padding: 0; font-size: 14px; color: var(--mute); }
-.trail li { display: inline-flex; align-items: center; gap: 6px; }
-.trail li + li::before { content: '/'; color: var(--mute); opacity: .6; }
-.trail a { color: var(--ink2); text-decoration: none; border-radius: 6px; padding: 2px; }
-.trail a:hover { color: var(--ink); text-decoration: underline; }
-.trail span[aria-current] { color: var(--ink); }
+/* ── where you are: one pill with a round back button, home, section, page, tab (30 Nov 2026) ── */
+.trailRow { display: flex; align-items: center; margin: 0 0 6px; min-width: 0; }
+.crumbs { display: inline-flex; align-items: center; gap: 4px; min-height: 40px; max-width: 100%; padding: 4px 14px 4px 4px; border-radius: 999px;
+  background: rgba(255,255,255,.72); border: 1px solid rgba(255,255,255,.95); box-shadow: 0 1px 2px rgba(20,22,20,.04);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.crumbBack, .crumbHome { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 999px; border: 0; padding: 0;
+  color: var(--ink2); background: transparent; cursor: pointer; text-decoration: none; transition: background .15s ease, color .15s ease; }
+.crumbBack { background: #fff; box-shadow: 0 1px 3px rgba(20,22,20,.08); color: var(--ink); }
+.crumbBack:hover, .crumbHome:hover { background: rgba(20,22,20,.07); color: var(--ink); }
+.crumbs ol { list-style: none; display: flex; align-items: center; gap: 2px; margin: 0; padding: 0; min-width: 0; font-size: 13.5px; color: var(--mute); white-space: nowrap; }
+.crumbs li { display: inline-flex; align-items: center; gap: 2px; min-width: 0; }
+.crumbs li + li::before { content: ''; width: 6px; height: 6px; margin: 0 6px 0 4px; border-top: 1.5px solid currentColor; border-right: 1.5px solid currentColor; transform: rotate(45deg); opacity: .45; flex: none; }
+.crumbs a { color: var(--ink2); text-decoration: none; border-radius: 999px; padding: 5px 8px; transition: background .15s ease, color .15s ease; }
+.crumbs a:hover { background: rgba(20,22,20,.06); color: var(--ink); }
+.crumbs li > span { padding: 5px 4px; overflow: hidden; text-overflow: ellipsis; }
+.crumbs span[aria-current] { color: var(--ink); font-weight: 500; }
+.crumbs a:focus-visible, .crumbBack:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+@media (max-width: 640px) { .crumbSection { display: none !important; } .crumbs li:nth-child(2)::before { display: none; } }
 
 @media (max-width: 900px) {
   .side { transform: translateX(calc(-100% - 24px)); transition: transform .22s ease; width: 264px; }

@@ -91,7 +91,9 @@ export default function SiteNav({ current, sub = null, trail = [], keep = "", me
     try { if (document.referrer && new URL(document.referrer).origin === window.location.origin && window.history.length > 1) { window.history.back(); return; } } catch { /* fall through */ }
     window.location.href = home;
   };
-  const steps = [{ label: "Dashboard", href: home }, ...(here && here.path !== home ? [{ label: SHORT[here.id] || here.label, href: here.path }] : []), ...trail];
+  // Where you are, by the sidebar's own hierarchy: section, page, then the page's own tab (30 Nov 2026)
+  const group = here ? GROUPS.find((g) => g.ids.includes(here.id))?.label : null;
+  const steps = [...(group ? [{ label: group, section: true }] : []), ...(here ? [{ label: SHORT[here.id] || here.label, href: here.path }] : []), ...trail];
   const hrefOf = (t) => `${t.path}${["overview", "reps", "margin", "analytics", "credits", "debtors"].includes(t.id) && keep ? `#${keep}` : ""}`;
   const wide = open || drawer;
 
@@ -169,14 +171,18 @@ export default function SiteNav({ current, sub = null, trail = [], keep = "", me
       </div>
 
       <div className={n.trailRow}>
-        <button type="button" className={n.backBtn} onClick={back} aria-label="Go back"><Icon n="move" size={15} style={{ transform: "rotate(180deg)" }} />Back</button>
-        <nav aria-label="You are here" className={n.trail}>
+        <nav aria-label="You are here" className={n.crumbs}>
+          <button type="button" className={n.crumbBack} onClick={back} aria-label="Go back"><Icon n="move" size={15} style={{ transform: "rotate(180deg)" }} /></button>
           <ol>
-            {steps.map((s, i) => (
-              <li key={`${s.label}-${i}`}>
-                {i < steps.length - 1 && s.href ? <Link href={s.href}>{s.label}</Link> : <span aria-current={i === steps.length - 1 ? "page" : undefined}>{s.label}</span>}
-              </li>
-            ))}
+            <li><Link href={home} className={n.crumbHome} aria-label="Dashboard home"><Icon n="home" size={15} /></Link></li>
+            {steps.map((st, i) => {
+              const last = i === steps.length - 1;
+              return (
+                <li key={`${st.label}-${i}`} className={st.section ? n.crumbSection : undefined}>
+                  {last ? <span aria-current="page">{st.label}</span> : st.href ? <Link href={st.href}>{st.label}</Link> : <span>{st.label}</span>}
+                </li>
+              );
+            })}
           </ol>
         </nav>
       </div>
