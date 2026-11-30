@@ -9,6 +9,7 @@
  */
 import { NextResponse } from 'next/server';
 import { aiScopeFor, runInScope } from '@/lib/aiScope';
+import { setOidcToken } from '@/lib/ga4';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -20,6 +21,7 @@ export async function POST(request) {
   } catch {
     return NextResponse.json({ error: 'Invalid request body' }, { status: 400 });
   }
+  setOidcToken(request.headers.get('x-vercel-oidc-token'));   // keyless Google Analytics sign-in (lib/ga4.js): worthy.nz read as not connected without it
   const { name, arguments: args } = body || {};
   if (!name) return NextResponse.json({ error: 'No tool name provided' }, { status: 400 });
 
