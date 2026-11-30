@@ -275,39 +275,39 @@ function TrafficChart({ rows, mode, lead }) {
           <pattern id="cc-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
             <line x1="0" y1="0" x2="0" y2="6" stroke="rgba(20,22,20,.07)" strokeWidth="2" />
           </pattern>
-          <linearGradient id="cc-fadeA" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#141614" stopOpacity=".08" /><stop offset="1" stopColor="#141614" stopOpacity="0" /></linearGradient>
+          <linearGradient id="cc-fadeA" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="var(--ink)" stopOpacity=".08" /><stop offset="1" stopColor="var(--ink)" stopOpacity="0" /></linearGradient>
         </defs>
         {rows.map((r, i) => r.weekend ? <rect key={`w${i}`} x={x(i) - step / 2} y={padT} width={step} height={ih} fill="url(#cc-hatch)" rx="3" /> : null)}
         {[0, 0.25, 0.5, 0.75, 1].map((f) => (
           <g key={f}>
             <line x1={padL} x2={padL + iw} y1={padT + ih - f * ih} y2={padT + ih - f * ih} stroke="rgba(20,22,20,.16)" strokeDasharray="5 5" />
-            <text x={padL - 8} y={padT + ih - f * ih + 4} textAnchor="end" fontSize="12.5" fill="#676d68">{axisNum(maxA * f)}</text>
-            <text x={padL + iw + 8} y={padT + ih - f * ih + 4} textAnchor="start" fontSize="12.5" fill="#FF5A36" opacity=".85">{f ? `${lead ? "" : "$"}${axisNum(maxB * f)}` : ""}</text>
+            <text x={padL - 8} y={padT + ih - f * ih + 4} textAnchor="end" fontSize="12.5" fill="var(--mute)">{axisNum(maxA * f)}</text>
+            <text x={padL + iw + 8} y={padT + ih - f * ih + 4} textAnchor="start" fontSize="12.5" fill="var(--orange)" opacity=".85">{f ? `${lead ? "" : "$"}${axisNum(maxB * f)}` : ""}</text>
           </g>
         ))}
-        {rows.map((r, i) => (i % every === 0 || i === rows.length - 1) && (i === rows.length - 1 || rows.length - 1 - i >= every / 2) ? <text key={`l${i}`} x={x(i)} y={H - 8} textAnchor="middle" fontSize="12.5" fill="#676d68">{r.label}</text> : null)}
+        {rows.map((r, i) => (i % every === 0 || i === rows.length - 1) && (i === rows.length - 1 || rows.length - 1 - i >= every / 2) ? <text key={`l${i}`} x={x(i)} y={H - 8} textAnchor="middle" fontSize="12.5" fill="var(--mute)">{r.label}</text> : null)}
         {hover !== null && <rect x={x(hover) - Math.max(step, 14) / 2} y={padT} width={Math.max(step, 14)} height={ih} fill="url(#cc-hatch)" rx="4" />}
         <path d={`${smoothPath(rows.map((r, i) => [x(i), yA(r.a)]))} L${x(rows.length - 1)},${padT + ih} L${x(0)},${padT + ih} Z`} fill="url(#cc-fadeA)" />
-        <path d={smoothPath(rows.map((r, i) => (r.c === null ? null : [x(i), yA(r.c)])))} stroke="#141614" strokeOpacity=".22" strokeWidth="1.6" strokeDasharray="4 4" fill="none" />
-        <path d={smoothPath(rows.map((r, i) => [x(i), yA(r.a)]))} stroke="#141614" strokeWidth="2.4" fill="none" />
-        <path d={smoothPath(rows.map((r, i) => [x(i), yB(r.b)]))} stroke="#FF5A36" strokeWidth="2.6" fill="none" />
+        <path d={smoothPath(rows.map((r, i) => (r.c === null ? null : [x(i), yA(r.c)])))} stroke="var(--ink)" strokeOpacity=".22" strokeWidth="1.6" strokeDasharray="4 4" fill="none" />
+        <path d={smoothPath(rows.map((r, i) => [x(i), yA(r.a)]))} stroke="var(--ink)" strokeWidth="2.4" fill="none" />
+        <path d={smoothPath(rows.map((r, i) => [x(i), yB(r.b)]))} stroke="var(--orange)" strokeWidth="2.6" fill="none" />
         {h && (
           <g>
-            <line x1={x(hover)} x2={x(hover)} y1={padT + 4} y2={padT + ih} stroke="#141614" strokeOpacity=".5" strokeWidth="1.5" />
-            <circle cx={x(hover)} cy={padT + 4} r="4" fill="#141614" />
-            <circle cx={x(hover)} cy={yB(h.b)} r="5.5" fill="#FF5A36" stroke="#fff" strokeWidth="2" />
-            <circle cx={x(hover)} cy={yA(h.a)} r="4.5" fill="#fff" stroke="#141614" strokeWidth="2" />
+            <line x1={x(hover)} x2={x(hover)} y1={padT + 4} y2={padT + ih} stroke="var(--ink)" strokeOpacity=".5" strokeWidth="1.5" />
+            <circle cx={x(hover)} cy={padT + 4} r="4" fill="var(--ink)" />
+            <circle cx={x(hover)} cy={yB(h.b)} r="5.5" fill="var(--orange)" stroke="#fff" strokeWidth="2" />
+            <circle cx={x(hover)} cy={yA(h.a)} r="4.5" fill="#fff" stroke="var(--ink)" strokeWidth="2" />
           </g>
         )}
       </svg>
       {h && (
         <div className={s.tip} style={{ left: Math.min(Math.max(x(hover), 90), w - 90), top: Math.max(yA(h.a), 70) }}>
           <div><b>{h.long}</b></div>
-          {change !== null && <div className={s.tipRow}><span>Change</span><b style={{ color: change >= 0 ? "#141614" : "#FF5A36", display: "inline-flex", alignItems: "center", gap: 3 }}><Icon n={change >= 0 ? "tri-up" : "tri-down"} size={8} />{change >= 0 ? "+" : ""}{(change * 100).toFixed(2)}%</b></div>}
+          {change !== null && <div className={s.tipRow}><span>Change</span><b style={{ color: change >= 0 ? "var(--ink)" : "var(--orange)", display: "inline-flex", alignItems: "center", gap: 3 }}><Icon n={change >= 0 ? "tri-up" : "tri-down"} size={8} />{change >= 0 ? "+" : ""}{(change * 100).toFixed(2)}%</b></div>}
           <div className={s.tipRow}><span>Visits</span><b>{n0(h.a)}</b></div>
           {lead
-            ? <div className={s.tipRow}><span style={{ color: "#FF5A36" }}>Enquiries</span><b>{n0(h.conv)}</b></div>
-            : <><div className={s.tipRow}><span style={{ color: "#FF5A36" }}>Online sales</span><b>{money(h.b)}</b></div>
+            ? <div className={s.tipRow}><span style={{ color: "var(--orange)" }}>Enquiries</span><b>{n0(h.conv)}</b></div>
+            : <><div className={s.tipRow}><span style={{ color: "var(--orange)" }}>Online sales</span><b>{money(h.b)}</b></div>
               <div className={s.tipRow}><span>Orders</span><b>{n0(h.conv)}</b></div></>}
           {h.c !== null && <div className={s.tipRow}><span>Previous</span><b>{n0(h.c)}</b></div>}
         </div>
@@ -392,6 +392,7 @@ export default function CommandCenter() {
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [rangeSearch, setRangeSearch] = useState(null);
+  const [rangeErr, setRangeErr] = useState("");
   const [events, setEvents] = useState(null);
 
   const [restored, setRestored] = useState(false);
@@ -497,9 +498,11 @@ export default function CommandCenter() {
   const gscEnd = rEnd > addDays(today, -3) ? addDays(today, -3) : rEnd;
   const gscStart = rStart > gscEnd ? gscEnd : rStart;
   useEffect(() => {
-    if (preset === "30d") { setRangeSearch(null); return; }
+    setRangeSearch(null); setRangeErr("");
+    if (preset === "30d") return;
     let stop = false;
-    fetch(`/api/command?search=1&start=${gscStart}&end=${gscEnd}`, { cache: "no-store" }).then((r) => r.json()).then((j) => { if (!stop && j.search) setRangeSearch(j.search); }).catch(() => {});
+    fetch(`/api/command?search=1&start=${gscStart}&end=${gscEnd}`, { cache: "no-store" }).then(async (r) => { const j = await r.json(); if (!r.ok || !j.search) throw new Error(j.error || "Search figures did not load"); return j; })
+      .then((j) => { if (!stop) setRangeSearch(j.search); }).catch((e) => { if (!stop) setRangeErr(String(e.message || e)); });
     return () => { stop = true; };
   }, [preset, gscStart, gscEnd]);
   const openEvents = async (siteId, a = rStart, b = rEnd) => {
@@ -511,7 +514,7 @@ export default function CommandCenter() {
     ]);
     setEvents({ loading: false, site: siteId, start: a, end: b, rows: parts.flat().sort((a, b) => b.at.localeCompare(a.at)), forms });
   };
-  const searchSites = pick(rangeSearch || data?.search, site);
+  const searchSites = pick(preset === "30d" ? data?.search : rangeSearch, site) || [];   // only the chosen range's figures, a dash while they load
   const liveSites = (live || []).filter((x) => x.status === "ok" && (site === "all" || x.id === site));
   const liveNow = liveSites.length ? liveSites.reduce((a, x) => a + x.now, 0) : null;
   const liveMinutes = new Array(30).fill(0).map((_, i) => liveSites.reduce((a, x) => a + (x.byMinute?.[i] || 0), 0));
@@ -600,6 +603,7 @@ export default function CommandCenter() {
 
         <Freshness data={data} liveAt={liveAt} todayNow={todayNow} asana={asana} clickup={clickup} meeting={meeting} now={now} />
         {failed && !data && <div className={s.card}><div className={s.err}>Could not load: {failed}</div></div>}
+        {rangeErr && <div className={s.card} style={{ marginTop: 14 }}><div className={s.err} role="alert">Search figures for these dates could not load: {rangeErr}</div></div>}
 
         {ccLocked && <LockedCard title={TABS.find((t) => t.id === tab)?.label || "This tab"} icon={TABS.find((t) => t.id === tab)?.icon || "grid"} style={{ marginTop: 14 }} height={320} />}
         {!ccLocked && tab === "dashboard" && (
@@ -1170,7 +1174,8 @@ function MeetingTab({ todayNow, data, onEvents, onExt, asana, asanaTasks, extern
   const spendFrom = `${addDays(`${today.slice(0, 7)}-01`, -160).slice(0, 7)}-01`;
   useEffect(() => {
     let stop = false;
-    fetch(`/api/command?spend=1&start=${spendFrom}&end=${today}`, { cache: "no-store" }).then((r) => r.json()).then((j) => { if (!stop) setAuto(j); }).catch(() => {});
+    fetch(`/api/command?spend=1&start=${spendFrom}&end=${today}`, { cache: "no-store" }).then(async (r) => { const j = await r.json(); if (!r.ok) throw new Error(j.error || "Ad spend did not load"); return j; })
+      .then((j) => { if (!stop) setAuto(j); }).catch((e) => { if (!stop) setAuto({ failed: String(e.message || e) }); });
     return () => { stop = true; };
   }, [spendFrom, today]);
   const autoRows = [...(auto?.google?.rows || []), ...(auto?.meta?.rows || [])].filter((r) => (r.site ? site === "all" || r.site === site : site === "all"));
@@ -1190,6 +1195,7 @@ function MeetingTab({ todayNow, data, onEvents, onExt, asana, asanaTasks, extern
   const chMax = Math.max(1, ...channels.map((x) => x.sessions));
   return (
     <div className={s.fade}>
+      {auto?.failed && <section className={s.card} style={{ marginBottom: 14 }}><div className={s.err} role="alert">Ad spend from Google and Meta could not load: {auto.failed}</div></section>}
       <section className={s.card} style={{ marginBottom: 14 }}>
         <div className={s.cardHead}>
           <Title icon="calendar">Ecom x Marketing, {DAYS_LONG[d0(nextThu).getUTCDay()]} {dLong(nextThu)}</Title>
@@ -1515,13 +1521,13 @@ function EventsModal({ ev, onClose }) {
                       <div className={s.explainItem}>
                         <b>{spamIds.size} likely spam</b> ({unmatched.filter((x) => x.signs.length).map((x) => `${x.e.name || x.e.email}, ${when(x.e.at.replace(" ", "T"))}: ${x.signs.join(", ")}`).join("; ")}).
                         {" "}Bots post straight to the form without opening the page, so Google Analytics never sees them, and they are not counted as real enquiries.
-                        <div className={s.explainDo}><Icon n="check" size={12} />To stop them: add a spam check to the worthy.nz forms (a hidden honeypot field or Cloudflare Turnstile).</div>
+                        <div className={s.explainDo}><Icon n="check" size={12} />A spam check on the worthy.nz forms would stop these.</div>
                       </div>
                     )}
                     {missed.length > 0 && (
                       <div className={s.explainItem}>
                         <b>{missed.length} real {missed.length === 1 ? "person" : "people"} Google Analytics missed</b> ({missed.map((x) => `${x.e.name || x.e.email}, ${when(x.e.at.replace(" ", "T"))}`).join("; ")}). Usually the browser blocked Google Analytics: an ad blocker, private browsing, or cookies declined.
-                        <div className={s.explainDo}><Icon n="check" size={12} />To record every enquiry: send it to Google Analytics from the website when the form is saved (server side), not from the visitor&apos;s browser.</div>
+                        <div className={s.explainDo}><Icon n="check" size={12} />The website can record every enquiry itself, so none are missed.</div>
                       </div>
                     )}
                     {extraGa > 0 && (
@@ -1651,7 +1657,9 @@ function AiSearch({ site, start, end, onAdd, data }) {
       setAi(j);
       if (!j.latest?.at || now - Date.parse(j.latest.at) > 24 * 3600000) check(false);   // ask again when over a day old
     }).catch((e) => setErr(String(e.message || e)));
-    fetch(`/api/command?shopping=1&start=${start}&end=${end}&gscStart=${start}&gscEnd=${end}`, { cache: "no-store" }).then((r) => r.json()).then((j) => { if (!stop) setShop(j); }).catch(() => {});
+    setShop(null);
+    fetch(`/api/command?shopping=1&start=${start}&end=${end}&gscStart=${start}&gscEnd=${end}`, { cache: "no-store" }).then(async (r) => { const j = await r.json(); if (!r.ok) throw new Error(j.error || "did not load"); return j; })
+      .then((j) => { if (!stop) setShop(j); }).catch((e) => { if (!stop) setErr(`Shopping figures: ${String(e.message || e)}`); });
     return () => { stop = true; };
   }, [start, end, check, now]);
 
@@ -1822,11 +1830,14 @@ function AiSearch({ site, start, end, onAdd, data }) {
 // ── Google Shopping: free listings, Shopping ads, product results, sales channels ────────────────────
 function ShoppingSearch({ site, start, end, today }) {
   const [d, setD] = useState(null);
+  const [err, setErr] = useState("");
   const gscEnd = end > addDays(today, -3) ? addDays(today, -3) : end;
   const gscStart = start > gscEnd ? gscEnd : start;
   useEffect(() => {
     let stop = false;
-    fetch(`/api/command?shopping=1&start=${start}&end=${end}&gscStart=${gscStart}&gscEnd=${gscEnd}`, { cache: "no-store" }).then((r) => r.json()).then((j) => { if (!stop) setD(j); }).catch(() => {});
+    setD(null); setErr("");   // never the previous dates' figures while the new ones load
+    fetch(`/api/command?shopping=1&start=${start}&end=${end}&gscStart=${gscStart}&gscEnd=${gscEnd}`, { cache: "no-store" }).then(async (r) => { const j = await r.json(); if (!r.ok) throw new Error(j.error || "did not load"); return j; })
+      .then((j) => { if (!stop) setD(j); }).catch((e) => { if (!stop) setErr(String(e.message || e)); });
     return () => { stop = true; };
   }, [start, end, gscStart, gscEnd]);
   const inSite = (x) => site === "all" || x.id === site;
@@ -1841,6 +1852,7 @@ function ShoppingSearch({ site, start, end, today }) {
   const shopQueries = google.flatMap((x) => x.detail.flatMap((dd) => dd.queries.map((q) => ({ ...q, site: x.id, appearance: dd.appearance })))).sort((a, b) => b.impressions - a.impressions).slice(0, 12);
   return (
     <div className={s.fade}>
+      {err && <section className={s.card} style={{ marginBottom: 14 }}><div className={s.err} role="alert">Shopping figures could not load: {err}</div></section>}
       <section className={s.kpis}>
         <div className={s.kpi}><div className={s.kpiTop}><div className={s.kpiNum}>{d ? n0(G("Free listings", "sessions")) : "-"}</div><div className={s.chip}><Icon n="store" size={15} /></div></div><div className={s.kpiLabel}>Visits from free listings</div></div>
         <div className={s.kpi}><div className={s.kpiTop}><div className={s.kpiNum}>{d ? moneyShort(G("Free listings", "revenue")) : "-"}</div><div className={`${s.chip} ${s.chipOrange}`}><Icon n="bag" size={15} /></div></div><div className={s.kpiLabel}>Sales from free listings, {n0(G("Free listings", "orders"))} orders</div></div>
@@ -2547,15 +2559,15 @@ function OnlineProfit({ site, start, end }) {
     const c = cache.get(k, 30 * 60 * 1000); setD(c || null);
     fetch(`/api/online-margin?site=${shop}&from=${start}&to=${end}`, { cache: "no-store" })
       .then(async (r) => { if (r.status === 401 || r.status === 403) { if (!stop) setHidden(true); return null; } const j = await r.json(); return r.ok ? j : null; })
-      .then((j) => { if (!stop && j) { setD(j); cache.set(k, j); } }).catch(() => {});
+      .then((j) => { if (!stop && j) { setD(j); cache.set(k, j); } }).catch(() => { if (!stop) setD((x) => x || { failed: true }); });
     return () => { stop = true; };
   }, [shop, start, end, site]);
   if (hidden || site === "worthy") return null;
   return (
     <div className={s.stat}>
-      <div className={s.statNum}>{d ? money(d.grossProfit) : "-"}</div>
+      <div className={s.statNum}>{d && !d.failed ? money(d.grossProfit) : "-"}</div>
       <div className={s.statLabel}>Gross profit{d?.marginPct != null ? ` · ${d.marginPct}% margin` : ""}</div>
-      {d && <div className={s.rowMeta}>On {n0(d.invoicedOrders)} of {n0(d.orders)} orders invoiced</div>}
+      {d?.failed ? <div className={s.err} role="alert">Could not load</div> : d && <div className={s.rowMeta}>On {n0(d.invoicedOrders)} of {n0(d.orders)} orders invoiced</div>}
     </div>
   );
 }
