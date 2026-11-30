@@ -263,7 +263,8 @@ div + div > .usGroupHead { margin-top: 14px; }
 .usDanger { color: var(--down); }
 .usSteps { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
 .usSteps li { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 12px; align-items: start; font-size: 15px; line-height: 1.6; color: var(--ink2); }
-.usSteps li > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.usSteps li > div { display: block; padding-top: 2px; }
+.usSteps li > div > .btn, .usSteps li > div > a, .usSteps li > div > button { margin: 6px 0 0 8px; vertical-align: middle; }
 .usStepNo { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 999px; background: #fff; border: 1px solid var(--line); font-family: var(--font-figure); font-size: 14px; color: var(--ink); }
 .usStepFirst { background: var(--orange); border-color: var(--orange); color: #fff; }
 .usCode { font-family: Consolas, Menlo, monospace; font-size: 13px; padding: 3px 9px; border-radius: 8px; background: var(--tube-bg); border: 1px solid var(--line); color: var(--ink); word-break: break-all; }
