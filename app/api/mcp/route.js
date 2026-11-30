@@ -15,7 +15,7 @@ import { connectorAllowed } from '@/lib/directory';
 import { noteSeen } from '@/lib/access';
 
 export const dynamic = 'force-dynamic';
-export const maxDuration = 60;
+export const maxDuration = 120;
 
 // Echo the client's requested version when we support it (MCP spec version
 // negotiation). Hardcoding 2024-11-05 told clients to use that version's old
