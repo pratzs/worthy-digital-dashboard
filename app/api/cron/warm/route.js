@@ -5,7 +5,7 @@ import { readDebtors } from '@/lib/odooDebtorsCache';
 import { readSouth } from '@/lib/ostendoCache';
 import { marginMix, fyMonths } from '@/lib/marginMix';
 import { emailActions } from '@/lib/brevo';
-import { keepApplications } from '@/lib/tradeTracker';
+import { keepApplications, tradeTracker } from '@/lib/tradeTracker';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
@@ -75,6 +75,8 @@ export async function GET() {
   // Trade form applications from Brevo, kept once an hour (no Odoo read)
   try { out.push({ tradeApplications: await keepApplications() }); }
   catch (e) { out.push({ tradeApplications: 'error', error: String(e.message).slice(0, 80) }); }
+  // Trade sign-ups' daily read of Odoo and Ostendo: the first warm-up of the NZ day does it, every other call is answered from the copy
+  if (Date.now() - began < BUDGET_MS) { try { const t = await tradeTracker(); out.push({ tradeSignups: t.generatedAt }); } catch (e) { out.push({ tradeSignups: 'error', error: String(e.message).slice(0, 80) }); } }
   return NextResponse.json({
     ok: out.every((o) => !o.error), done: out.filter((o) => o.ms != null && !o.error).length,
     skipped: out.filter((o) => o.skipped).length, ms: Date.now() - began, out,

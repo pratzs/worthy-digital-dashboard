@@ -569,6 +569,11 @@ export default function CommandCenter() {
   const updatedText = loadedAt ? `Refreshed ${nzTime(loadedAt)}, live ${ago(liveAt || loadedAt, now)}` : "Connecting";
   const [nonce, setNonce] = useState(0);
   const [tradeAt, setTradeAt] = useState(null);
+  const [tPreset, setTPreset] = useState("fy");
+  const [tFrom, setTFrom] = useState("");
+  const [tTo, setTTo] = useState("");
+  const [tStart, tEnd] = tradeRange(tPreset, tFrom, tTo, nzTodayIso());
+  const tradeText = `${dShort(tStart)}${tStart.slice(0, 4) !== tEnd.slice(0, 4) ? ` ${tStart.slice(0, 4)}` : ""} to ${dShort(tEnd)} ${tEnd.slice(0, 4)}`;
   const refreshAll = () => { load(true); setNonce((n) => n + 1); };
   // Typing a date switches to your own dates, keeping the other end where it was
   const pickDates = (a, b) => { setPreset("custom"); setFrom(a); setTo(b); };
@@ -585,10 +590,16 @@ export default function CommandCenter() {
         <div className={s.head} id="main" tabIndex={-1}>
           <div>
             <h1 className={s.title}>{tab === "dashboard" ? "Command Center" : TABS.find((t) => t.id === tab).label}</h1>
-            <div className={s.sub}><span className={s.liveDot} />{tab === "trade" ? <span>{tradeAt ? `Updated ${nzTime(tradeAt)}` : "Loading"}</span> : <>{updatedText}<span>·</span><span>{siteName(site)}</span><span>·</span><span>{rangeText}</span></>}</div>
+            <div className={s.sub}><span className={s.liveDot} />{tab === "trade" ? <><span>{tradeAt ? `Updated ${nzTime(tradeAt)}` : "Loading"}</span><span>·</span><span>{tradeText}</span></> : <>{updatedText}<span>·</span><span>{siteName(site)}</span><span>·</span><span>{rangeText}</span></>}</div>
           </div>
           <div className={s.actions}>
             <button type="button" className={s.btn} onClick={refreshAll} disabled={loading}><Icon n="refresh" size={15} className={loading ? s.spin : ""} />{loading ? "Refreshing" : <Win win="Get the latest wins">Refresh</Win>}</button>
+            {tab === "trade" && (<>
+            <select className={s.select} value={tPreset} onChange={(e) => { setTPreset(e.target.value); if (e.target.value === "custom") { setTFrom(tStart); setTTo(tEnd); } }} aria-label="Dates">
+              {TRADE_PRESETS.map(([id, l]) => <option key={id} value={id}>{l}</option>)}
+            </select>
+            <DatePair start={tStart} end={tEnd} max={nzTodayIso()} onChange={(a, b) => { setTPreset("custom"); setTFrom(a); setTTo(b); }} />
+            </>)}
             {tab !== "trade" && (<>
             <select className={s.select} value={preset} onChange={(e) => { setPreset(e.target.value); if (e.target.value === "custom" && !from) { setFrom(rStart); setTo(rEnd); } }} aria-label="Date range">
               {PRESETS.map(([id, l]) => <option key={id} value={id}>{l}</option>)}
@@ -747,7 +758,7 @@ export default function CommandCenter() {
         {!ccLocked && tab === "outreach" && <BoardTab kind="outreach" items={items} site={site} today={today} onEdit={(x) => { setSaveErr(""); setEditing(x); }} onAdd={newItem} onMove={quickStatus} />}
         {!ccLocked && tab === "listings" && <BoardTab kind="listing" items={items} site={site} today={today} onEdit={(x) => { setSaveErr(""); setEditing(x); }} onAdd={newItem} onMove={quickStatus} />}
         {!ccLocked && tab === "pipeline" && <BoardTab kind="pipeline" onExt={ext} items={[...items, ...external]} site={site} today={today} onEdit={(x) => { setSaveErr(""); setEditing(x); }} onAdd={newItem} onMove={quickStatus} />}
-        {!ccLocked && tab === "trade" && <TradeTab nonce={nonce} onRead={setTradeAt} />}
+        {!ccLocked && tab === "trade" && <TradeTab nonce={nonce} onRead={setTradeAt} from={tStart} to={tEnd} />}
         {!ccLocked && tab === "meeting" && (
           <MeetingTab todayNow={todayNow} data={data} onEvents={openEvents} onExt={ext} external={external} asanaTasks={asanaTasks} asana={asana} site={site} items={items} today={today} w30={w30} start={rStart} end={rEnd} daily={daily} nbClicks={nbClicks} searchRange={searchRange} liveNow={liveNow}
             onEdit={(x) => { setSaveErr(""); setEditing(x); }} onAdd={newItem} onDone={(x) => quickStatus(x, "done")} saving={saving} />
@@ -2494,61 +2505,92 @@ const TRADE_SITE = {
   worthyproducts: { name: "Worthy Products", system: "Odoo", logo: "/logos/worthy-products-mark.png", colour: "var(--co-north)" },
   dutchrusk: { name: "Dutch Rusk", system: "Ostendo", logo: "/logos/dutch-rusk.png", colour: "var(--co-south)" },
 };
-function TradeTab({ nonce = 0, onRead }) {
+/* Trade sign-ups' own dates: financial year (1 Apr to 31 Mar), month, week (Monday to Sunday), or your own */
+const TRADE_PRESETS = [["fy", "This financial year"], ["lfy", "Last financial year"], ["month", "This month"], ["lmonth", "Last month"], ["week", "This week"], ["lweek", "Last week"], ["custom", "Custom dates"]];
+function tradeRange(preset, from, to, today) {
+  const y = Number(today.slice(0, 4)), m = Number(today.slice(5, 7));
+  const fyStart = m >= 4 ? y : y - 1;
+  const monday = (iso) => { const dow = (d0(iso).getUTCDay() + 6) % 7; return addDays(iso, -dow); };
+  const lastOfMonth = (iso) => addDays(isoOf(new Date(Date.UTC(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)), 1))), -1);
+  const cap = (a, b) => [a, b > today ? today : b];
+  if (preset === "lfy") return [`${fyStart - 1}-04-01`, `${fyStart}-03-31`];
+  if (preset === "month") return cap(`${today.slice(0, 7)}-01`, lastOfMonth(today));
+  if (preset === "lmonth") { const lm = addDays(`${today.slice(0, 7)}-01`, -1); return [`${lm.slice(0, 7)}-01`, lm]; }
+  if (preset === "week") return cap(monday(today), addDays(monday(today), 6));
+  if (preset === "lweek") return [addDays(monday(today), -7), addDays(monday(today), -1)];
+  if (preset === "custom" && from && to) return [from, to];
+  return cap(`${fyStart}-04-01`, `${fyStart + 1}-03-31`);
+}
+
+function TradeTab({ nonce = 0, onRead, from, to }) {
   const [d, setD] = useState(null);
   const [err, setErr] = useState("");
   const [show, setShow] = useState("all");
+  const [busy, setBusy] = useState("");
   useEffect(() => {
     let stop = false;
     const load = (fresh) => fetch(`/api/trade-tracker${fresh ? "?fresh=1" : ""}`, { cache: "no-store" }).then(async (r) => { const j = await r.json(); if (!r.ok) throw new Error(j.error || `Error ${r.status}`); return j; })
       .then((j) => { if (!stop) { setD(j); setErr(""); onRead?.(j.generatedAt); } }).catch((e) => { if (!stop) setErr(String(e.message || e)); });
     load(nonce > 0);
-    const t = setInterval(() => load(false), 5 * 60000);   // the shared copy is at most 10 minutes old
+    const t = setInterval(() => load(false), 5 * 60000);   // new applications show within minutes; Odoo and Ostendo are read once a day
     return () => { stop = true; clearInterval(t); };
   }, [nonce]);
+  const link = async (id, key) => {
+    setBusy(id);
+    try {
+      const r = await fetch("/api/trade-tracker", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, key }) });
+      const j = await r.json(); if (!r.ok) throw new Error(j.error || `Error ${r.status}`);
+      setD(j); onRead?.(j.generatedAt); setErr("");
+    } catch (e) { setErr(`Could not link: ${String(e.message || e)}`); } finally { setBusy(""); }
+  };
   if (err && !d) return <section className={s.card} style={{ marginTop: 14 }}><div className={s.err} role="alert">The trade sign-up figures could not load: {err}</div></section>;
   if (!d) return <section className={s.card} style={{ marginTop: 14 }}><div className={s.skeleton} style={{ height: 260 }} /></section>;
 
+  const inRange = d.applicants.filter((r) => r.applied >= from && r.applied <= to);
+  const real = inRange.filter((r) => !r.dupOf), dups = inRange.filter((r) => r.dupOf);
   const pctOf = (a, b) => (b ? `${Math.floor((a / b) * 100)}%` : "");
   const stats = (rs) => ({ apps: rs.length, setUp: rs.filter((r) => r.setUp).length, waiting: rs.filter((r) => !r.setUp).length,
     ordered: rs.filter((r) => r.orders).length, invoiced: rs.reduce((t, r) => t + (r.invoiced || 0), 0) });
-  const all = stats(d.applicants);
-  const bySite = Object.keys(TRADE_SITE).map((id) => ({ id, ...stats(d.applicants.filter((r) => r.site === id)) }));
-  // Applications so far, day by day since the launch (a real series)
+  const all = stats(real);
+  const bySite = Object.keys(TRADE_SITE).map((id) => ({ id, ...stats(real.filter((r) => r.site === id)) }));
+  // Applications so far, day by day across the dates shown (a real series; nothing before the form went live)
   const sofar = [];
-  for (let t = Date.parse(`${d.window.from}T12:00:00Z`), e = Date.parse(`${d.window.to}T12:00:00Z`); t <= e; t += 864e5) {
+  const lastDay = to > d.to ? d.to : to;
+  for (let t = Date.parse(`${from > d.from ? from : d.from}T12:00:00Z`), e = Date.parse(`${lastDay}T12:00:00Z`); t <= e; t += 864e5) {
     const z = new Date(t).toISOString().slice(0, 10);
-    sofar.push(d.applicants.filter((r) => r.applied <= z).length);
+    sofar.push(real.filter((r) => r.applied <= z).length);
   }
-  // A business we already had (new owner, re-application) is still a customer won on the website: both read "Set up"
-  const todayNz = new Date().toLocaleDateString("en-CA", { timeZone: "Pacific/Auckland" });
+  const todayNz = d.to;
   const daysSince = (ymd) => Math.max(0, Math.round((Date.parse(`${todayNz}T12:00:00Z`) - Date.parse(`${ymd}T12:00:00Z`)) / 864e5));
   const status = (r) => {
+    if (r.dupOf) return ["Duplicate", s.pillSoft];
     if (r.setUp) return ["Set up", s.pillGreen];
     const n = daysSince(r.applied);
     return [n === 0 ? "Waiting, today" : `Waiting ${n} day${n === 1 ? "" : "s"}`, n > 7 ? s.pillWarn : s.pillGrey];
   };
-  // Applicants type their own name: one typed all in lower case gets capitals, anything else stays as typed
   const tidy = (t) => (t && t === t.toLowerCase() ? t.replace(/\b([a-z])/g, (m) => m.toUpperCase()) : t);   // only all-lower-case names; KP, HL kept
+  const byId = Object.fromEntries(d.applicants.map((r) => [r.id, r]));
   const none = <span className={s.rowMeta}>-</span>;
   const Logo = ({ id, size = 18 }) => <img src={TRADE_SITE[id].logo} alt="" width={size} height={size} style={{ borderRadius: 999, objectFit: "contain", background: "#fff", flex: "none" }} />;
   const SiteName = ({ id }) => <span style={{ display: "inline-flex", alignItems: "center", gap: 8, whiteSpace: "nowrap" }}><Logo id={id} />{TRADE_SITE[id].name}</span>;
-  const list = d.applicants.filter((r) => show === "all" || (show === "waiting" ? !r.setUp : r.site === show));
+  const list = (show === "dups" ? dups : show === "all" ? inRange : real).filter((r) => show === "all" || show === "dups" || (show === "waiting" ? !r.setUp : r.site === show));
   const R = { textAlign: "right" };
+  const tabs = [["all", "All"], ["worthyproducts", "Worthy Products"], ["dutchrusk", "Dutch Rusk"], ["waiting", `Waiting${all.waiting ? ` ${all.waiting}` : ""}`], ...(dups.length ? [["dups", `Duplicates ${dups.length}`]] : [])];
 
   return (
     <div className={s.fade}>
+      {err && <div className={s.err} role="alert" style={{ marginTop: 14 }}>{err}</div>}
       <section className={s.kpis}>
         <div className={s.kpi}>
           <div className={s.kpiHead}><span className={s.kpiName}>Web applications</span></div>
           <div className={s.kpiBody}><div className={s.kpiNum}>{n0(all.apps)}</div>{sofar.length > 1 && <SparkLine values={sofar} label="Applications so far, by day" />}</div>
         </div>
         <div className={s.kpi}>
-          <div className={s.kpiHead}><span className={s.kpiName}>Set up as customers</span><span className={`${s.pill} ${s.pillGrey}`}>{pctOf(all.setUp, all.apps)}</span></div>
+          <div className={s.kpiHead}><span className={s.kpiName}>Set up as customers</span>{all.apps > 0 && <span className={`${s.pill} ${s.pillGrey}`}>{pctOf(all.setUp, all.apps)}</span>}</div>
           <div className={s.kpiBody}><div className={s.kpiNum}>{n0(all.setUp)}</div></div>
         </div>
         <div className={s.kpi}>
-          <div className={s.kpiHead}><span className={s.kpiName}>Have ordered</span><span className={`${s.pill} ${s.pillGrey}`}>{pctOf(all.ordered, all.apps)}</span></div>
+          <div className={s.kpiHead}><span className={s.kpiName}>Have ordered</span>{all.apps > 0 && <span className={`${s.pill} ${s.pillGrey}`}>{pctOf(all.ordered, all.apps)}</span>}</div>
           <div className={s.kpiBody}><div className={s.kpiNum}>{n0(all.ordered)}</div></div>
         </div>
         <div className={s.kpi}>
@@ -2558,7 +2600,7 @@ function TradeTab({ nonce = 0, onRead }) {
       </section>
 
       <section className={s.card} style={{ marginTop: 14 }}>
-        <div className={s.cardHead}><Title icon="users">By site</Title><Range>{dShort(d.window.from)} to {dShort(d.window.to)}</Range></div>
+        <div className={s.cardHead}><Title icon="users">By site</Title><Range>{dShort(from)} to {dShort(to)}</Range></div>
         <div className={s.tableWrap}>
           <table className={s.table}>
             <caption className="sr-only">Web applications by site</caption>
@@ -2567,8 +2609,8 @@ function TradeTab({ nonce = 0, onRead }) {
               {bySite.map((x) => (
                 <tr key={x.id}>
                   <td><SiteName id={x.id} /></td>
-                  <td style={R}>{n0(x.apps)}</td>
-                  <td style={R}>{n0(x.setUp)} <span className={s.rowMeta}>{pctOf(x.setUp, x.apps)}</span></td>
+                  <td style={R}>{x.apps ? n0(x.apps) : none}</td>
+                  <td style={R}>{x.setUp ? <>{n0(x.setUp)} <span className={s.rowMeta}>{pctOf(x.setUp, x.apps)}</span></> : none}</td>
                   <td style={R}>{x.waiting ? n0(x.waiting) : none}</td>
                   <td style={R}>{x.ordered ? n0(x.ordered) : none}</td>
                   <td style={R}>{x.invoiced ? money(x.invoiced) : none}</td>
@@ -2587,26 +2629,34 @@ function TradeTab({ nonce = 0, onRead }) {
         <div className={s.cardHead}>
           <Title icon="calendar">Applications</Title>
           <div className={s.seg} role="group" aria-label="Which applications">
-            {[["all", "All"], ["worthyproducts", "Worthy Products"], ["dutchrusk", "Dutch Rusk"], ["waiting", `Waiting${all.waiting ? ` ${all.waiting}` : ""}`]].map(([id, l]) => (
-              <button key={id} type="button" className={show === id ? s.segOn : ""} aria-pressed={show === id} onClick={() => setShow(id)}>{l}</button>
-            ))}
+            {tabs.map(([id, l]) => <button key={id} type="button" className={show === id ? s.segOn : ""} aria-pressed={show === id} onClick={() => setShow(id)}>{l}</button>)}
           </div>
         </div>
-        {!list.length ? <div className={s.empty}>None</div> : (
+        {!list.length ? <div className={s.empty}>No applications in these dates</div> : (
           <div className={s.tableWrap}>
             <table className={s.table}>
-              <caption className="sr-only">Every web application, newest first</caption>
+              <caption className="sr-only">Web applications, newest first</caption>
               <thead><tr><th scope="col">Applied</th><th scope="col">Site</th><th scope="col">Customer</th><th scope="col">Set up in system</th><th scope="col">Set up on</th><th scope="col">Account in our system</th><th scope="col" style={R}>Orders</th><th scope="col" style={R}>Invoiced, ex GST</th></tr></thead>
               <tbody>{list.map((r) => {
                 const [label, cls] = status(r);
+                const first = r.dupOf && byId[r.dupOf];
                 return (
-                  <tr key={r.id}>
+                  <tr key={r.id} style={r.dupOf ? { opacity: 0.62 } : undefined}>
                     <td style={{ whiteSpace: "nowrap" }}>{dShort(r.applied)}</td>
                     <td><SiteName id={r.site} /></td>
                     <td style={{ fontWeight: 500 }}>{tidy(r.business)}</td>
                     <td style={{ whiteSpace: "nowrap" }}><span className={`${s.pill} ${cls}`}>{label}</span></td>
                     <td style={{ whiteSpace: "nowrap" }}>{r.setUpOn ? dShort(r.setUpOn) : none}</td>
-                    <td>{r.account || none}</td>
+                    <td>
+                      {r.dupOf ? <span className={s.rowMeta}>Repeat of {tidy(first?.business) || "an earlier application"}{first ? `, ${dShort(first.applied)}` : ""}</span>
+                        : r.account ? <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>{r.account}{r.linked && <button type="button" className={`${s.btn} ${s.btnSmall || ""}`} style={{ padding: "2px 10px", fontSize: 12 }} disabled={busy === r.id} onClick={() => link(r.id, null)} aria-label={`Remove the link to ${r.account}`}>Unlink</button>}</span>
+                        : r.suggest?.length ? (
+                          <select className={s.select} style={{ height: 32, fontSize: 13, maxWidth: 320 }} value="" disabled={busy === r.id} onChange={(e) => e.target.value && link(r.id, e.target.value)} aria-label={`Link ${r.business} to an account`}>
+                            <option value="">{busy === r.id ? "Linking" : "Link to an account"}</option>
+                            {r.suggest.map((c) => <option key={c.key} value={c.key}>{c.name}, made {dShort(c.created)}</option>)}
+                          </select>
+                        ) : none}
+                    </td>
                     <td style={R}>{r.orders || none}</td>
                     <td style={{ ...R, whiteSpace: "nowrap" }}>{r.invoiced ? money(r.invoiced) : none}</td>
                   </tr>

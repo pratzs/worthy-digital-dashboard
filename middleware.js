@@ -18,6 +18,7 @@ const PUBLIC_PATHS = [
   '/api/cron/connector-health', // tool call counts and list-fetch times only, no names or figures
   '/api/cron/invite-delivery', // what happened to invite emails (step, time, reason), addresses removed
   '/api/cron/config-check', // which keys this deployment can see, yes or no only
+  '/api/public/trade-ingest', // the trade form tells us about an application; checks the shared reports key itself
   '/api/public/sell-with-us', // rounded customer counts for the worthy.nz form only, no names or amounts; one shared copy a day
   '/logo-black.png',
   '/logo-white.png',
