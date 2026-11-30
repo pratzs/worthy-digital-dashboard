@@ -159,9 +159,9 @@ function MarginMixInner({ month, fy, company = 4, range = null }) {
             </Fold>
           )}
           {(d.deepCustomers?.length > 0 || d.deepProducts?.length > 0) && (
-            <Fold id={`mix-deep-${company}`} icon="building" title="Who gets 20%+ discounts" summary={`${d.deepCustomers.length} customers · ${d.deepProducts.length} products`}>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 24 }}>
-              {[["Who gets 20%+ discounts", "building", d.deepCustomers, "Customer"], ["Products sold at 20%+ discount", "bag", d.deepProducts, "Product"]].map(([t, ic, rows, col]) => (
+            <Fold id={`mix-deep-${company}`} icon="building" title="Who gets 20%+ discounts" summary={`${d.deepCustomers?.length ?? 0} customers · ${d.deepProducts?.length ?? 0} products`}>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(320px, 100%), 1fr))", gap: 14 }}>
+              {[["Who gets 20%+ discounts", "building", d.deepCustomers || [], "Customer"], ["Products sold at 20%+ discount", "bag", d.deepProducts || [], "Product"]].map(([t, ic, rows, col]) => (
                 <div key={t}>
                   <Mini icon={ic}>{t}</Mini>
                   <div className={u.tableWrap}>

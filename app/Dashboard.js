@@ -137,7 +137,7 @@ const CustomTooltip = ({ active, payload, label, currency = "NZD" }) => {
           <span style={{ width: 8, height: 8, borderRadius: 3, background: p.color, display: "inline-block" }} />
           <span style={{ color: COLORS.mute }}>{p.name}:</span>
           <span style={{ color: INK, fontWeight: 500 }}>
-            {["Revenue","AOV","Gross Profit"].includes(p.name) ? fmt(p.value, currency) : p.name === "Growth" ? fmtPct(p.value) : String(p.value?.toLocaleString?.() ?? p.value)}
+            {["Revenue","AOV","Average order","Gross Profit"].includes(p.name) ? fmt(p.value, currency) : p.name === "Growth" ? fmtPct(p.value) : String(p.value?.toLocaleString?.() ?? p.value)}
           </span>
         </div>
       ))}
@@ -337,7 +337,7 @@ const CategoryModal = ({ category, products, currency, onClose }) => {
                 <div style={{ display: "flex", gap: 16, fontSize: 13.5, alignItems: "center" }}>
                   <span style={{ color: INK, fontWeight: 500 }}>{p.revenue > 0 ? `NZ$${(p.revenue/1000).toFixed(1)}k` : "-"}</span>
                   <span style={{ color: COLORS.mute }}>{p.qtySold} units</span>
-                  {p.yoyChange !== null && <span><Delta value={p.yoyChange} /> <span className={ui.was}>YoY</span></span>}
+                  {p.yoyChange !== null && <span><Delta value={p.yoyChange} /> <span className={ui.was}>on last year</span></span>}
                 </div>
               </div>
             ))}
@@ -350,7 +350,7 @@ const CategoryModal = ({ category, products, currency, onClose }) => {
             {rising.map((p, i) => (
               <div key={i} style={row}>
                 <div style={{ fontSize: 14.5, color: INK }}>{p.name}</div>
-                <span><Delta value={p.yoyChange} /> <span className={ui.was}>YoY</span></span>
+                <span><Delta value={p.yoyChange} /> <span className={ui.was}>on last year</span></span>
               </div>
             ))}
           </div>
@@ -364,7 +364,7 @@ const CategoryModal = ({ category, products, currency, onClose }) => {
                 <div style={{ fontSize: 14.5, color: INK, flex: 1, minWidth: 160 }}>{p.name}</div>
                 <div style={{ display: "flex", gap: 16, fontSize: 13.5, alignItems: "center" }}>
                   <span style={{ color: COLORS.ink2 }}>{p.revenue > 0 ? `NZ$${(p.revenue/1000).toFixed(1)}k` : "NZ$0"}</span>
-                  <span><Delta value={-Math.abs(p.yoyChange)} /> <span className={ui.was}>YoY</span></span>
+                  <span><Delta value={-Math.abs(p.yoyChange)} /> <span className={ui.was}>on last year</span></span>
                 </div>
               </div>
             ))}
@@ -1595,7 +1595,7 @@ const SalesRepBreakdownInner = ({ weekRangeOf = () => "", salespeople, salespeop
               return (
                 <tfoot>
                   <tr style={{ borderTop: `1px solid ${T.border}` }}>
-                    <td style={{ ...repCellStyle, color: T.textMuted, fontSize: 11.5 }}>TOTAL</td>
+                    <td style={{ ...repCellStyle, color: T.textMuted, fontSize: 12.5 }}>TOTAL</td>
                     <td style={{ ...numStyle(), color: T.textHead, fontWeight: 500 }}>{orders.toLocaleString()}</td>
                     <td style={{ ...cellStyle(revenue), color: INK, fontWeight: 500 }}>{money(keep(revenue), currency)}</td>
                     <td style={{ ...cellStyle(1), fontWeight: 500 }}>{orders > 0 ? money(keep(revenue / orders), currency) : "-"}</td>
@@ -1647,7 +1647,7 @@ const SalesRepBreakdownInner = ({ weekRangeOf = () => "", salespeople, salespeop
                           {m.revenue !== 0 ? (
                             <>
                               <div>{money(m.revenue, currency)}</div>
-                              {mm?.marginPct != null && <div style={{ fontSize: 12, color: mColor, fontWeight: 500, marginTop: 2 }}>{mm.marginPct}%</div>}
+                              {mm?.marginPct != null && <div style={{ fontSize: 12.5, color: mColor, fontWeight: 500, marginTop: 2 }}>{mm.marginPct}%</div>}
                             </>
                           ) : <span style={{ color: T.textLabel }}>-</span>}
                         </td>
@@ -1671,7 +1671,7 @@ const SalesRepBreakdownInner = ({ weekRangeOf = () => "", salespeople, salespeop
             {monthlyPivot.length > 0 && (
               <tfoot>
                 <tr style={{ borderTop: `1px solid ${T.border}` }}>
-                  <td style={{ ...repCellStyle, color: T.textMuted, fontSize: 11.5 }}>TOTAL</td>
+                  <td style={{ ...repCellStyle, color: T.textMuted, fontSize: 12.5 }}>TOTAL</td>
                   {displayMonths.map((mn, fi) => {
                     const colTotal  = monthlyPivot.reduce((s, rep) => s + (monthAt(rep.months, fi)?.revenue || 0), 0);
                     /* Built from revenue and cost, never from the rows' gross profit.
@@ -1688,7 +1688,7 @@ const SalesRepBreakdownInner = ({ weekRangeOf = () => "", salespeople, salespeop
                         {colTotal !== 0 ? (
                           <>
                             <div>{money(keep(colTotal), currency)}</div>
-                            {colMargin != null && <div style={{ fontSize: 12, color: mColor, fontWeight: 500, marginTop: 2 }}>{colMargin}%</div>}
+                            {colMargin != null && <div style={{ fontSize: 12.5, color: mColor, fontWeight: 500, marginTop: 2 }}>{colMargin}%</div>}
                           </>
                         ) : "-"}
                       </td>
@@ -1730,7 +1730,7 @@ const SalesRepBreakdownInner = ({ weekRangeOf = () => "", salespeople, salespeop
               <thead>
                 <tr>
                   <th style={{ ...headStyle, textAlign: "left" }}>Rep</th>
-                  {Array.from({ length: maxWeeks }, (_, i) => <th key={i} style={headStyle}>Week {i + 1}<div style={{ fontSize: 10.5, fontWeight: 500, letterSpacing: 0, textTransform: "none", color: T.textMuted, marginTop: 2 }}>{weekRangeOf(i + 1) || " "}</div></th>)}
+                  {Array.from({ length: maxWeeks }, (_, i) => <th key={i} style={headStyle}>Week {i + 1}<div style={{ fontSize: 12.5, fontWeight: 500, letterSpacing: 0, textTransform: "none", color: T.textMuted, marginTop: 2 }}>{weekRangeOf(i + 1) || " "}</div></th>)}
                   <th style={{ ...headStyle, color: INK }}>Month Total</th>
                   {hasMargin && <th style={headStyle}>Gross Profit</th>}
                   {hasMargin && <th style={headStyle}>Margin</th>}
@@ -1760,7 +1760,7 @@ const SalesRepBreakdownInner = ({ weekRangeOf = () => "", salespeople, salespeop
                             {w.revenue !== 0 ? (
                               <>
                                 <div>{money(w.revenue, currency)}</div>
-                                {wm?.marginPct != null && <div style={{ fontSize: 12, color: wColor, fontWeight: 500, marginTop: 2 }}>{wm.marginPct}%</div>}
+                                {wm?.marginPct != null && <div style={{ fontSize: 12.5, color: wColor, fontWeight: 500, marginTop: 2 }}>{wm.marginPct}%</div>}
                               </>
                             ) : <span style={{ color: T.textLabel }}>-</span>}
                           </td>
@@ -1770,7 +1770,7 @@ const SalesRepBreakdownInner = ({ weekRangeOf = () => "", salespeople, salespeop
                         {rep.monthTotal !== 0 ? (
                           <>
                             <div>{money(rep.monthTotal, currency)}</div>
-                            {mo?.marginPct != null && <div style={{ fontSize: 12, color: mCol(mo.marginPct), fontWeight: 500, marginTop: 2 }}>{mo.marginPct}%</div>}
+                            {mo?.marginPct != null && <div style={{ fontSize: 12.5, color: mCol(mo.marginPct), fontWeight: 500, marginTop: 2 }}>{mo.marginPct}%</div>}
                           </>
                         ) : "-"}
                       </td>
@@ -1799,7 +1799,7 @@ const SalesRepBreakdownInner = ({ weekRangeOf = () => "", salespeople, salespeop
                 return (
                   <tfoot>
                     <tr style={{ borderTop: `1px solid ${T.border}` }}>
-                      <td style={{ ...repCellStyle, color: T.textMuted, fontSize: 11.5 }}>TOTAL</td>
+                      <td style={{ ...repCellStyle, color: T.textMuted, fontSize: 12.5 }}>TOTAL</td>
                       {Array.from({ length: maxWeeks }, (_, wi) => {
                         const rev = weeklyPivot.reduce((s, r) => s + (r.weeks[wi]?.revenue || 0), 0);
                         const withM = weeklyPivot.filter(r => weekOf(r, wi)?.grossProfit != null);
@@ -1811,7 +1811,7 @@ const SalesRepBreakdownInner = ({ weekRangeOf = () => "", salespeople, salespeop
                             {rev !== 0 ? (
                               <>
                                 <div>{money(keep(rev), currency)}</div>
-                                {pct != null && <div style={{ fontSize: 12, color: colour(pct), fontWeight: 500, marginTop: 2 }}>{pct}%</div>}
+                                {pct != null && <div style={{ fontSize: 12.5, color: colour(pct), fontWeight: 500, marginTop: 2 }}>{pct}%</div>}
                               </>
                             ) : "-"}
                           </td>
@@ -1821,7 +1821,7 @@ const SalesRepBreakdownInner = ({ weekRangeOf = () => "", salespeople, salespeop
                         {monthRev !== 0 ? (
                           <>
                             <div>{money(keep(monthRev), currency)}</div>
-                            {mPct != null && <div style={{ fontSize: 12, color: colour(mPct), fontWeight: 500, marginTop: 2 }}>{mPct}%</div>}
+                            {mPct != null && <div style={{ fontSize: 12.5, color: colour(mPct), fontWeight: 500, marginTop: 2 }}>{mPct}%</div>}
                           </>
                         ) : "-"}
                       </td>
@@ -3469,7 +3469,7 @@ export default function EcommerceDashboard({ section = "overview" }) {
                 <ComposedChart data={momData} margin={{ top: 5, right: 10, bottom: 0, left: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke={COLORS.line} vertical={false} />
                   <XAxis dataKey="month" interval={0} tick={axisTick} axisLine={false} tickLine={false} />
-                  <YAxis tick={{ fontSize: 11.5, fill: COLORS.mute }} axisLine={false} tickLine={false}
+                  <YAxis tick={{ fontSize: 12.5, fill: COLORS.mute }} axisLine={false} tickLine={false}
                     tickFormatter={activeMetric === "revenue" || activeMetric === "grossProfit" ? v => `$${(v/1000).toFixed(0)}k` : activeMetric === "marginPct" ? v => `${v}%` : v => v >= 1000 ? `${(v/1000).toFixed(1)}k` : v} />
                   <Tooltip content={<CustomTooltip currency={activeStore.currency} />} cursor={{ stroke: inkA(0.15) }} />
                   <Area type="monotone" dataKey={activeMetric} name={metrics.find(m => m.id === activeMetric)?.label} stroke={metricColor(activeMetric)} strokeWidth={2.6} fill={metricColor(activeMetric)} fillOpacity={0.12} dot={false} connectNulls={false} activeDot={{ r: 5, fill: ORANGE, stroke: "#fff", strokeWidth: 2 }} />
@@ -3486,7 +3486,7 @@ export default function EcommerceDashboard({ section = "overview" }) {
                   ? <><Icon n="sparkle" size={12} />Sales before rebates, as finance report them · cost as invoiced · {activeStore.currency}</>
                   : onFYView()
                     ? <><Icon n="sparkle" size={12} />{fyPayload(selectedYear)?.costBasis || "cost from Odoo"} · {activeStore.currency}</>
-                    : <>{hasCost ? <><Icon n="sparkle" size={12} />Real cost from Shopify</> : "Add read_inventory scope for margin"} · {activeStore.currency}</>}
+                    : <>{hasCost ? <><Icon n="sparkle" size={12} />Cost as recorded</> : "Margin not available"} · {activeStore.currency}</>}
               </div>
               <div style={{ overflowX: "auto" }}>
                 <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 14 }}>
@@ -3495,8 +3495,8 @@ export default function EcommerceDashboard({ section = "overview" }) {
                       {/* Year views: Sales with a cost, minus Cost (the cost of those sales), equals Gross Profit on every row and in
                           the total, so the table adds up for whoever reads it. Sales without a sound cost are the gap between Revenue
                           and Sales with a cost (26 Nov 2026). */}
-                      {(onFYView() ? ["Month","Revenue","Bank Target","Sales with a cost","Cost","Gross Profit","Margin","Orders","AOV","New Cust.","Returns","YoY"]
-                                   : ["Month","Revenue","Bank Target","Cost","Gross Profit","Margin","Orders","AOV","New Cust.","Returns","YoY"]).map(h => (
+                      {(onFYView() ? ["Month","Revenue","Bank Target","Sales with a cost","Cost","Gross Profit","Margin","Orders","Average order","New customers","Returns","On last year"]
+                                   : ["Month","Revenue","Bank Target","Cost","Gross Profit","Margin","Orders","Average order","New customers","Returns","On last year"]).map(h => (
                         <th key={h} style={thStyle("left")}>{h}</th>
                       ))}
                     </tr>
@@ -3610,7 +3610,7 @@ export default function EcommerceDashboard({ section = "overview" }) {
                       <BarChart data={weeklyData} margin={{ top: 5, right: 10, bottom: 0, left: 0 }}>
                         <CartesianGrid strokeDasharray="3 3" stroke={COLORS.line} vertical={false} />
                         <XAxis dataKey="label" interval={0} tick={axisTick} axisLine={false} tickLine={false} />
-                        <YAxis tick={{ fontSize: 11.5, fill: COLORS.mute }} axisLine={false} tickLine={false}
+                        <YAxis tick={{ fontSize: 12.5, fill: COLORS.mute }} axisLine={false} tickLine={false}
                           tickFormatter={v => `$${(v / 1000).toFixed(0)}k`} />
                         <Tooltip content={<CustomTooltip currency={activeStore.currency} />} cursor={{ fill: inkA(0.04) }} />
                         <Bar dataKey="revenue" name="Revenue" fill={ORANGE} radius={[12, 12, 12, 12]} maxBarSize={56}>
@@ -3635,7 +3635,7 @@ export default function EcommerceDashboard({ section = "overview" }) {
                     <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 14 }}>
                       <thead>
                         <tr>
-                          {["Week","Date Range","Revenue","Gross Profit","Margin","Orders","AOV","Discounts","New Cust.","vs Prev Week"].map(h => (
+                          {["Week","Date Range","Revenue","Gross Profit","Margin","Orders","Average order","Discounts","New customers","On week before"].map(h => (
                             <th key={h} style={thStyle("left")}>{h}</th>
                           ))}
                         </tr>
@@ -3689,7 +3689,6 @@ export default function EcommerceDashboard({ section = "overview" }) {
                         </tfoot>
                       )}
                     </table>
-                    <div style={{ marginTop: 10, fontSize: 13, color: COLORS.mute }}>Weeks run Monday to Sunday and the first and last are clipped to the month. Vs Prev Week compares revenue per day, so a short or unfinished week is not judged against a full one.</div>
                   </div>
                 </Card>
               </>
@@ -3701,12 +3700,12 @@ export default function EcommerceDashboard({ section = "overview" }) {
             <div className={ui.grid2} style={{ marginBottom: 14 }}>
               <Card>
                 <CardHead icon="bars" title="Annual Revenue" />
-                <div style={{ fontSize: 13.5, color: COLORS.mute, margin: "-6px 0 14px" }}>Year-over-Year</div>
+                <div style={{ fontSize: 13.5, color: COLORS.mute, margin: "-6px 0 14px" }}>On last year</div>
                 <ResponsiveContainer width="100%" height={240}>
                   <BarChart data={yoyData} margin={{ top: 5, right: 10, bottom: 0, left: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke={COLORS.line} vertical={false} />
                     <XAxis dataKey="year" tick={{ fontSize: 13.5, fill: COLORS.mute }} axisLine={false} tickLine={false} />
-                    <YAxis tick={{ fontSize: 11.5, fill: COLORS.mute }} axisLine={false} tickLine={false} tickFormatter={v => `$${(v/1000).toFixed(0)}k`} />
+                    <YAxis tick={{ fontSize: 12.5, fill: COLORS.mute }} axisLine={false} tickLine={false} tickFormatter={v => `$${(v/1000).toFixed(0)}k`} />
                     <Tooltip content={<CustomTooltip currency={activeStore.currency} />} cursor={{ fill: inkA(0.04) }} />
                     <Bar dataKey="revenue" name="Revenue" fill={ORANGE} radius={[14, 14, 14, 14]} maxBarSize={64}>
                       {yoyData.map((yr) => <Cell key={yr.year} fill={ORANGE} fillOpacity={yr.year === String(selectedYear) ? 1 : 0.45} />)}
@@ -3721,18 +3720,18 @@ export default function EcommerceDashboard({ section = "overview" }) {
                   <ComposedChart data={yoyData} margin={{ top: 5, right: 10, bottom: 0, left: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke={COLORS.line} vertical={false} />
                     <XAxis dataKey="year" tick={{ fontSize: 13.5, fill: COLORS.mute }} axisLine={false} tickLine={false} />
-                    <YAxis yAxisId="l" tick={{ fontSize: 11.5, fill: COLORS.mute }} axisLine={false} tickLine={false} tickFormatter={v => v >= 1000 ? `${(v/1000).toFixed(0)}k` : v} />
-                    <YAxis yAxisId="r" orientation="right" tick={{ fontSize: 11.5, fill: COLORS.mute }} axisLine={false} tickLine={false} tickFormatter={v => `$${v}`} />
+                    <YAxis yAxisId="l" tick={{ fontSize: 12.5, fill: COLORS.mute }} axisLine={false} tickLine={false} tickFormatter={v => v >= 1000 ? `${(v/1000).toFixed(0)}k` : v} />
+                    <YAxis yAxisId="r" orientation="right" tick={{ fontSize: 12.5, fill: COLORS.mute }} axisLine={false} tickLine={false} tickFormatter={v => `$${v}`} />
                     <Tooltip content={<CustomTooltip currency={activeStore.currency} />} cursor={{ fill: inkA(0.04) }} />
                     <Bar yAxisId="l" dataKey="orders" name="Orders" fill={COLORS.yellow} radius={[12, 12, 12, 12]} maxBarSize={56} />
-                    <Line yAxisId="r" type="monotone" dataKey="aov" name="AOV" stroke={COLORS.purple} strokeWidth={2.6} dot={{ fill: COLORS.purple, r: 4, stroke: "#fff", strokeWidth: 2 }} />
+                    <Line yAxisId="r" type="monotone" dataKey="aov" name="Average order" stroke={COLORS.purple} strokeWidth={2.6} dot={{ fill: COLORS.purple, r: 4, stroke: "#fff", strokeWidth: 2 }} />
                   </ComposedChart>
                 </ResponsiveContainer>
               </Card>
             </div>
 
             <Card style={{ marginBottom: 14 }}>
-              <CardHead icon="calendar" title="Year-over-Year Summary" />
+              <CardHead icon="calendar" title="This year against last" />
               <div className={st.yearGrid}>
                 {yoyData.map((yr, i) => {
                   const p   = yoyData[i - 1];
@@ -3830,7 +3829,7 @@ export default function EcommerceDashboard({ section = "overview" }) {
         {isSales && activeStore.id === "worthy" && channelTab !== "odoo" && (
           <div style={{ marginTop: 14 }}>
             {channelTab === "pos" ? (
-              <AdvancedTable icon="users" title="Sales by Rep" range={yearRange()} subtitle="POS performance by sales representative" loading={isLoading(selectedYear)} currency={activeStore.currency} data={salespeople} columns={salespersonColumns} aiContext="sales rep performance"
+              <AdvancedTable icon="users" title="Sales by Rep" range={yearRange()} subtitle="Sales by salesperson" loading={isLoading(selectedYear)} currency={activeStore.currency} data={salespeople} columns={salespersonColumns} aiContext="sales rep performance"
                 aiExtra="Hari+Nayan=Auckland East/West/North Shore. Rubin=South Auckland (Pukekohe/Waiuku/Tuakau). Savan=Waikato+Hawke's Bay. Naitik=Northland/Whangārei. Flag underperformance vs territory size and whether any rep is losing ground to competitors in their area."
                 visual={<BarList people rows={salespeople.map(s => ({ name: s.name, value: s.revenue }))} fmt={(v) => fmtK(v, activeStore.currency)} />} />
             ) : (
@@ -3929,7 +3928,7 @@ export default function EcommerceDashboard({ section = "overview" }) {
             {showGroup("movers") && activeStore.id === "worthy" && <><StockStates /><ShortDated /></>}
             {showGroup("movers") && (<Lockable id={["movers", "movers.lists"]} title="Fast and slow moving products" icon="zap" style={{ marginBottom: 14 }}>
               <div className={st.tableGrid}>
-                <AdvancedTable icon="zap" title="Fast-Moving SKUs" range={tableRange()} subtitle="Highest velocity, keep stocked & push wider"
+                <AdvancedTable icon="zap" title="Fast-moving products" range={tableRange()} subtitle="Highest velocity, keep stocked & push wider"
                   loading={isLoading(selectedYear)} currency={activeStore.currency} data={getOdooFastMoving().slice(0, 20)}
                   visual={<BarList rows={getOdooFastMoving().slice(0, 20).map(p => ({ name: p.name, value: p.unitsSold }))} share={false} />}
                   columns={[
@@ -3943,7 +3942,7 @@ export default function EcommerceDashboard({ section = "overview" }) {
                   aiContext="fast-moving Odoo SKUs"
                   aiExtra="These are your engine. Make sure cover ratio is at least 6 weeks. Are any close to stockout?"
                 />
-                <AdvancedTable icon="hourglass" title="Slow-Moving SKUs" range={tableRange()} subtitle="Stock held today against sales in the period, ranked by capital sitting idle. Clear, bundle or discontinue"
+                <AdvancedTable icon="hourglass" title="Slow-moving products" range={tableRange()} subtitle="Ranked by money tied up in stock"
                   loading={isLoading(selectedYear)} currency={activeStore.currency} data={getOdooSlowMoving().slice(0, 20)}
                   visual={<BarList rows={getOdooSlowMoving().slice(0, 20).map(p => ({ name: p.name, value: p.lockedCapital }))} fmt={(v) => fmtK(v, activeStore.currency)} share={false} />}
                   columns={[
@@ -3988,7 +3987,7 @@ export default function EcommerceDashboard({ section = "overview" }) {
                   columns={atRiskColumns} aiContext="at-risk Odoo customers"
                   aiExtra="Suggest which rep should phone each customer this week. These reorder windows close fast."
                 />
-                <AdvancedTable icon="userMinus" title="Lapsed Customers (>90 days)" range={tableRange("asat")} subtitle="Stopped ordering, win-back priority"
+                <AdvancedTable icon="user" title="Lapsed Customers (>90 days)" range={tableRange("asat")} subtitle="Stopped ordering, win-back priority"
                   loading={isLoading(selectedYear)} currency={activeStore.currency}
                   data={getOdooLapsed().slice(0, 20).map(c => ({ name: c.name, revenue: c.revenue, daysSince: c.daysSince, lastOrderDate: c.lastOrderDate, orderCount: c.orderCount }))}
                   columns={churnedColumns} aiContext="lapsed Odoo customers"
@@ -4061,7 +4060,7 @@ export default function EcommerceDashboard({ section = "overview" }) {
                 <CustomerMargin company="south" range={customOn ? period : null} fy={selectedYear} month={`${onFYView() ? (weeklyMonth >= 3 ? selectedYear : selectedYear + 1) : selectedYear}-${String(weeklyMonth + 1).padStart(2, "0")}`} />
                 </>
               ) : channelTab === "pos" ? (
-                <AdvancedTable icon="users" title="Sales by Rep" range={yearRange()} subtitle="POS performance by sales representative" loading={isLoading(selectedYear)} currency={activeStore.currency} data={salespeople} columns={salespersonColumns} aiContext="sales rep performance"
+                <AdvancedTable icon="users" title="Sales by Rep" range={yearRange()} subtitle="Sales by salesperson" loading={isLoading(selectedYear)} currency={activeStore.currency} data={salespeople} columns={salespersonColumns} aiContext="sales rep performance"
                   aiExtra="Hari+Nayan=Auckland East/West/North Shore. Rubin=South Auckland (Pukekohe/Waiuku/Tuakau). Savan=Waikato+Hawke's Bay. Naitik=Northland/Whangārei. Flag underperformance vs territory size and whether any rep is losing ground to competitors in their area."
                   visual={<BarList people rows={salespeople.map(s => ({ name: s.name, value: s.revenue }))} fmt={(v) => fmtK(v, activeStore.currency)} />} />
               ) : (
@@ -4121,7 +4120,7 @@ export default function EcommerceDashboard({ section = "overview" }) {
                   <AdvancedTable icon="trophy" title="Top Customers" range={tableRange()}   subtitle="Loyalty & Spend" loading={advLoading} currency={activeStore.currency} data={displayCustomers}  columns={customerColumns} aiContext="top customers by spend"
                     visual={<BarList rows={displayCustomers.map(c => ({ name: c.name, value: c.revenue }))} fmt={(v) => fmtK(v, activeStore.currency)} share={false} />}
                     aiExtra="Consider customer types: dairies, supermarkets, gas stations, night markets. Identify any at risk of switching to competitors. Note credit vs B2C customers if distinguishable." />
-                  <AdvancedTable icon="userMinus" title="Lapsed Customers (>90 Days)" range={tableRange("asat")} subtitle="High-value clients who stopped ordering" loading={advLoading} currency={activeStore.currency} data={advancedData.curr?.churned    || []} columns={churnedColumns} aiContext="lapsed customers"
+                  <AdvancedTable icon="user" title="Lapsed Customers (>90 Days)" range={tableRange("asat")} subtitle="High-value clients who stopped ordering" loading={advLoading} currency={activeStore.currency} data={advancedData.curr?.churned    || []} columns={churnedColumns} aiContext="lapsed customers"
                     aiExtra="These are likely dairies, gas stations or corner stores that may have switched to Gilmours, DKSH or Stock4Shop. Suggest which rep should personally visit and what offer might win them back." />
                 </div>
                 <div className={st.tableGrid}>

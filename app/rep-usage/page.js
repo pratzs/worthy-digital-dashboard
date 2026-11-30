@@ -83,14 +83,14 @@ export default function RepUsage() {
           </Card>
 
           <Card>
-            <CardHead icon="star" title={`"This looks wrong" and "Helpful" notes (${d.feedback.length})`}>
-              {d.feedback.length > 0 && <><Pill tone={count(d.feedback, (f) => f.kind === "wrong") ? "accent" : "grey"}>{count(d.feedback, (f) => f.kind === "wrong")} looks wrong</Pill><Pill tone="dark">{count(d.feedback, (f) => f.kind !== "wrong")} helpful</Pill></>}
+            <CardHead icon="star" title={`"This looks wrong" and "Helpful" notes (${(d.feedback || []).length})`}>
+              {(d.feedback || []).length > 0 && <><Pill tone={count((d.feedback || []), (f) => f.kind === "wrong") ? "accent" : "grey"}>{count((d.feedback || []), (f) => f.kind === "wrong")} looks wrong</Pill><Pill tone="dark">{count((d.feedback || []), (f) => f.kind !== "wrong")} helpful</Pill></>}
             </CardHead>
-            {d.feedback.length === 0 ? <div className={css.mute}>None yet.</div> : (
+            {(d.feedback || []).length === 0 ? <div className={css.mute}>None yet.</div> : (
               <div className={ui.tableWrap}>
                 <table className={tbl}>
                   <thead><tr>{["When", "Rep", "Flag", "Question", "Their note", "The answer they saw"].map((h) => <th key={h}>{h}</th>)}</tr></thead>
-                  <tbody>{d.feedback.map((f, i) => (
+                  <tbody>{(d.feedback || []).map((f, i) => (
                     <tr key={i}><td style={{ whiteSpace: "nowrap" }}>{when(f.t)}</td><td>{name(f.rep)}</td><td>{f.kind === "wrong" ? <Pill tone="accent">Looks wrong</Pill> : <Pill tone="dark">Helpful</Pill>}</td><td>{f.question}</td><td>{f.note || "-"}</td><td className={css.wrapText} style={{ maxWidth: 420 }}>{f.answer}</td></tr>
                   ))}</tbody>
                 </table>

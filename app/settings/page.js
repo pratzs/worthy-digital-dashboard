@@ -21,7 +21,9 @@ export default function Settings() {
   const [n1, setN1] = useState(null);
   const [n2, setN2] = useState(null);
   const [busy, setBusy] = useState("");
-  const load = () => fetch("/api/auth/account", { cache: "no-store" }).then((r) => r.json()).then((j) => { setMe(j); setD({ name: j.name || "", email: j.email || "", current: "" }); });
+  const [loadErr, setLoadErr] = useState("");
+  const load = () => fetch("/api/auth/account", { cache: "no-store" }).then(async (r) => { const j = await r.json(); if (!r.ok || !j.ok) throw new Error(j.error || "Could not load your details"); return j; })
+    .then((j) => { setMe(j); setD({ name: j.name || "", email: j.email || "", current: "" }); }).catch((e) => setLoadErr(String(e.message || e)));
   useEffect(() => { load(); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const emailChanged = me && d.email.trim().toLowerCase() !== String(me.email || "").toLowerCase();
@@ -50,7 +52,7 @@ export default function Settings() {
       <SiteNav current="settings" />
       <div className={css.wrap} style={{ marginTop: 14, maxWidth: "none" }}>
         <div id="main" tabIndex={-1}><h1 className={st.title}>Settings</h1></div>
-        {!me ? <Skeleton height={260} /> : (
+        {loadErr ? <Card><div className={css.warn}><Icon n="alert" size={16} />{loadErr}</div></Card> : !me ? <Skeleton height={260} /> : (
           <div className={ui.gaugeRow} style={{ gridTemplateColumns: "repeat(auto-fit, minmax(340px, 1fr))", marginBottom: 0 }}>
             <Card>
               <CardHead icon="user" title="Your details">{me.group && <Pill>{me.group}</Pill>}</CardHead>
