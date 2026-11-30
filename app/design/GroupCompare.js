@@ -78,7 +78,7 @@ function GroupCompareInner({ months = [], company = "worthy", name = "", range, 
               <div key={p.label}><span>{p.label}</span><b>{p.fmt(p.now)}</b>{ch && <em className={u.gcChange}>{ch.up ? "▲" : "▼"} {ch.text} on last year</em>}</div>
             ); })}
           </div>
-          <div className={u.gcPanelFoot}>{full.length} full {full.length === 1 ? "month" : "months"}</div>
+          <div className={u.gcPanelFoot}>{full.length > 1 ? `${full[0].label} to ${full[full.length - 1].label}` : full[0]?.label || ""}{full.length ? ", full months" : ""}</div>
         </aside>
 
         <div className={u.gcChart} role="img" aria-label={`${m.label} by month, this year against last year`} onMouseLeave={() => setHover(null)}>

@@ -3006,9 +3006,11 @@ export default function EcommerceDashboard({ section = "overview" }) {
     return short ? range : `${range} ${year}`;
   };
 
-  const prevCost       = prev.reduce((s, d) => s + (d.totalCost || 0), 0);
-  const prevMarginCost = prev.reduce((s, d) => s + (d.marginCost ?? d.totalCost ?? 0), 0);
-  const prevMargRev    = prev.reduce((s, d) => s + (d.marginableRevenue || 0), 0);
+  /* Last year over the SAME months as this year (monthComparable), like prevRev: summing all 12 of last year's costs
+     against this year-to-date's sales read last year's gross profit as -NZ$2.59m (30 Nov 2026). */
+  const prevCost       = prev.reduce((s, d, i) => s + (monthComparable(i) ? (d.totalCost || 0) : 0), 0);
+  const prevMarginCost = prev.reduce((s, d, i) => s + (monthComparable(i) ? (d.marginCost ?? d.totalCost ?? 0) : 0), 0);
+  const prevMargRev    = prev.reduce((s, d, i) => s + (monthComparable(i) ? (d.marginableRevenue || 0) : 0), 0);
   const prevTrueMargin = prevMargRev > 0 ? (prevMargRev - prevMarginCost) / prevMargRev : null;
   const prevGPMargin   = prevTrueMargin !== null ? Math.round(prevTrueMargin * 1000) / 10 : null;
   // Absolute percentage-point change in margin vs prior year (e.g. "▲ 2%" = improved 2pp)
