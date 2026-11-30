@@ -39,9 +39,11 @@ export async function middleware(request, event) {
   const { pathname } = request.nextUrl;
 
   // The department the data routes filter by (lib/roleResponse.js). Set only from the verified sign-in cookie; a value sent by the caller is always discarded.
-  const pass = (role, person) => {
+  const pass = (role, person, menus = null) => {
     const h = new Headers(request.headers);
-    h.delete('x-worthy-role'); h.delete('x-worthy-person');
+    h.delete('x-worthy-role'); h.delete('x-worthy-person'); h.delete('x-worthy-menus');
+    // The menus this person has open (their group's, plus ticked, less switched off): the data routes give what those menus show
+    if (role && menus) h.set('x-worthy-menus', menus.join(','));
     if (role) h.set('x-worthy-role', role);
     if (role && person) h.set('x-worthy-person', person);   // who is asking (for the chat allowance and the AI cost record)
     return NextResponse.next({ request: { headers: h } });
@@ -71,6 +73,7 @@ export async function middleware(request, event) {
     /* Per-person switches from the Users page (lib/access.js, 30 Nov 2026): on top of the department rules, a menu or a
        card management has switched off for this person is refused here, on the server. */
     const hide = session?.hide || await hiddenFor(person);
+    const menus = [...new Set([...ROLES[role].sections, ...show])].filter((id) => !hide.includes(id));
     const log = (entry) => { try { event?.waitUntil?.(logActivity({ person, role, ...entry })); } catch { /* never block */ } };
     try { event?.waitUntil?.(noteSeen(person, 'dash')); } catch { /* last seen on the dashboard, at most every 5 minutes */ }
     /* The Users page and its data: Administrator and the built-in Management group only (Pratham, 30 Nov 2026). A group made
@@ -84,7 +87,7 @@ export async function middleware(request, event) {
     if (pathname.startsWith('/api/')) {
       if (!apiAllowed(role, pathname, show)) return NextResponse.json({ error: 'Not available to your department' }, { status: 403 });
       if (apiHidden(hide, pathname)) { log({ kind: 'blocked', path: pathname }); return NextResponse.json({ error: 'Locked by an admin', locked: true }, { status: 403 }); }
-      return pass(role, person);
+      return pass(role, person, menus);
     }
     if (pageAllowed(role, pathname, show) && !pageHidden(hide, pathname)) {
       // A page opened (a real visit, not a background prefetch)
