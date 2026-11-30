@@ -18,7 +18,7 @@ import {
 } from "recharts";
 import { bankTargetFor } from "@/lib/bankTargets";
 import { weekOfMonth } from "@/lib/weekOfMonth";
-import { Win, Card, CardHead, Mini, Pill, StatLine, MonthBars, BarList, Ring, Chain, ShareBar, SegGauge, PillTiles, COLORS, ui, moneyShort, usePaged, Paged } from "@/app/design/ui";
+import { Win, SparkLine, Card, CardHead, Mini, Pill, StatLine, MonthBars, BarList, Ring, Chain, ShareBar, SegGauge, PillTiles, COLORS, ui, moneyShort, usePaged, Paged } from "@/app/design/ui";
 import { Icon } from "@/app/design/icons";
 import st from "./page.module.css";
 
@@ -146,7 +146,7 @@ const CustomTooltip = ({ active, payload, label, currency = "NZD" }) => {
 };
 
 /* One cell of the headline strip (the design kit's KpiStrip look), with the count-up kept. */
-const KPICard = ({ label, value, growth, icon, sub, animated, currency = "NZD", exact = false, compareText = null, growthUnit = "%", range = null }) => {
+const KPICard = ({ label, value, growth, icon, sub, animated, currency = "NZD", exact = false, compareText = null, growthUnit = "%", range = null, spark = null }) => {   // eslint-disable-line no-unused-vars
   const [display, setDisplay] = useState(0);
   useEffect(() => {
     const t = value || 0;
@@ -165,14 +165,17 @@ const KPICard = ({ label, value, growth, icon, sub, animated, currency = "NZD", 
   }, [value, animated]);
   return (
     <div className={ui.kpi}>
-      <div className={ui.kpiTop}>
+      <div className={ui.kpiHead}>
+        <span className={ui.kpiName}>{label}</span>
+        {value === null ? null : growth === null ? <span className={ui.was}>No comparison</span> : <Delta value={growth} unit={growthUnit} />}
+      </div>
+      <div className={ui.kpiBody}>
         <div className={ui.kpiNum} style={{ fontSize: "clamp(24px, 2.3vw, 34px)", overflowWrap: "anywhere" }}>
           {value === null ? "-" : sub === "currency" ? (exact ? fmtExact(display, currency) : fmtK(display, currency)) : sub === "pct" ? `${Number(display).toFixed(1)}%` : display.toLocaleString()}
         </div>
-        <div className={ui.chip}><Icon n={icon} size={15} /></div>
+        {value !== null && <SparkLine values={spark} label={spark ? `${label} by month` : undefined} />}
       </div>
-      <div className={ui.kpiLabel}>{label} {value === null ? null : growth === null ? <span className={ui.was}>No comparison</span> : <Delta value={growth} unit={growthUnit} />}</div>
-      {compareText && <div className={ui.statLabel} style={{ marginTop: 8 }}>{compareText}</div>}
+      {compareText && <div className={ui.statLabel} style={{ marginTop: 10 }}>{compareText}</div>}
       {/* The dates this figure covers, at the foot of the tile (30 Nov 2026) */}
       {range && <div className={ui.kpiRange}><Icon n="calendar" size={11} />{range}</div>}
     </div>
@@ -482,11 +485,11 @@ const SectionTitle = ({ icon, children }) => (
   </h2>
 );
 /* A headline number tile in the three colours: the accent only when `hot` (overdue, a fall, the key figure). */
-const Tile = ({ label, value, note, hot, icon }) => (
-  <div className={ui.kpi} style={{ background: "transparent" }}>
-    <div className={ui.kpiNum} style={{ fontSize: "clamp(21px, 1.7vw, 26px)", whiteSpace: "nowrap", color: hot ? ORANGE : INK }}>{value}</div>
-    <div className={ui.kpiLabel}>{icon && <Icon n={icon} size={14} />}{label}</div>
-    {note && <div className={ui.statLabel} style={{ marginTop: 6, lineHeight: 1.45 }}>{note}</div>}
+const Tile = ({ label, value, note, hot, icon }) => (   // eslint-disable-line no-unused-vars
+  <div className={ui.kpi}>
+    <div className={ui.kpiHead}><span className={ui.kpiName}>{label}</span></div>
+    <div className={ui.kpiBody}><div className={ui.kpiNum} style={{ fontSize: "clamp(21px, 1.7vw, 26px)", whiteSpace: "nowrap", color: hot ? ORANGE : INK }}>{value}</div></div>
+    {note && <div className={ui.statLabel} style={{ marginTop: 10, lineHeight: 1.45 }}>{note}</div>}
   </div>
 );
 // A run of Tiles in one strip, wrapping on small screens.
@@ -2843,6 +2846,8 @@ export default function EcommerceDashboard({ section = "overview" }) {
     };
   });
 
+  // The trend line on each main card: the months the period covers, as the month chart shows them (months not started yet left off)
+  const sparkOf = (key) => { const v = momData.filter((m) => !m.notStarted && m.complete !== false).map((m) => (m[key] == null ? null : Number(m[key]))); return v.filter((x) => x != null).length >= 3 ? v : null; };
   const totalRev  = curr.reduce((s, d) => s + (d.revenue        || 0), 0);
   const prevRev   = prev.reduce((s, d, i) => s + (monthComparable(i) ? (d.revenue || 0) : 0), 0);
   const totalOrd  = curr.reduce((s, d) => s + (d.orders         || 0), 0);
@@ -3398,10 +3403,10 @@ export default function EcommerceDashboard({ section = "overview" }) {
 
         {/* 1. HEADLINE FIGURES, each with the dates it covers (month, week, financial year or chosen dates) */}
                 <section className={`${ui.kpis} ${isMgmt ? "" : st.kpis2}`}>
-          <KPICard label="Total Revenue"  value={curLoading && !kpiRev ? null : kpiRev} growth={kpiGrowth}    icon="dollar"  sub="currency" animated={animated} currency={activeStore.currency} exact={exactAmounts} compareText={cmpRev} range={kpiRange()} />
-          <KPICard label="Total Orders"   value={curLoading && !kpiOrd ? null : kpiOrd} growth={kpiOrdGrowth} icon="bag"     sub="count"    animated={animated} currency={activeStore.currency} compareText={cmpOrd} range={kpiRange()} />
-          {isMgmt && <KPICard label="Gross Margin %" value={kpiGPMargin} growth={kpiMarginGrowth} growthUnit=" pts" icon="percent" sub="pct" animated={animated} currency={activeStore.currency} compareText={cmpMgn} range={kpiRange()} />}
-          {isMgmt && <KPICard label={(kpiHasCost || partCost) && kpiGPMargin !== null ? `Gross Profit · ${kpiGPMargin}% margin` : "Gross Profit"} value={(kpiHasCost || partCost) ? kpiGP : null} growth={kpiGPGrowth} icon="wallet" sub="currency" animated={animated} currency={activeStore.currency} exact={exactAmounts} compareText={cmpGP} range={kpiRange()} />}
+          <KPICard label="Total Revenue"  value={curLoading && !kpiRev ? null : kpiRev} growth={kpiGrowth}    icon="dollar"  sub="currency" animated={animated} currency={activeStore.currency} exact={exactAmounts} compareText={cmpRev} range={kpiRange()} spark={sparkOf("revenue")} />
+          <KPICard label="Total Orders"   value={curLoading && !kpiOrd ? null : kpiOrd} growth={kpiOrdGrowth} icon="bag"     sub="count"    animated={animated} currency={activeStore.currency} compareText={cmpOrd} range={kpiRange()} spark={sparkOf("orders")} />
+          {isMgmt && <KPICard label="Gross Margin %" value={kpiGPMargin} growth={kpiMarginGrowth} growthUnit=" pts" icon="percent" sub="pct" animated={animated} currency={activeStore.currency} compareText={cmpMgn} range={kpiRange()} spark={sparkOf("marginPct")} />}
+          {isMgmt && <KPICard label={(kpiHasCost || partCost) && kpiGPMargin !== null ? `Gross Profit · ${kpiGPMargin}% margin` : "Gross Profit"} value={(kpiHasCost || partCost) ? kpiGP : null} growth={kpiGPGrowth} icon="wallet" sub="currency" animated={animated} currency={activeStore.currency} exact={exactAmounts} compareText={cmpGP} range={kpiRange()} spark={sparkOf("grossProfit")} />}
         </section>
 
         {/* 2. THE YEAR BY MONTH for the company picked at the top: this year against last year, Sales / Margin / Orders

@@ -428,6 +428,30 @@ export function Progress({ value, target, fmt = moneyShort, label }) {
   );
 }
 
+/** The trend line on a main card (30 Nov 2026, Pratham's reference): a smooth ink line with the latest point marked.
+    Only drawn from a real series (three points or more); never a decoration. */
+export function SparkLine({ values, accent = false, label }) {
+  const v = (values || []).map((x) => (x == null || !Number.isFinite(Number(x)) ? null : Number(x)));
+  const pts = v.map((y, i) => [i, y]).filter(([, y]) => y != null);
+  if (pts.length < 3) return null;
+  const W = 112, H = 40, P = 4;
+  const ys = pts.map(([, y]) => y), lo = Math.min(...ys), hi = Math.max(...ys), span = hi - lo || 1;
+  const n = v.length - 1 || 1;
+  const xy = pts.map(([i, y]) => [P + (i / n) * (W - 2 * P), H - P - ((y - lo) / span) * (H - 2 * P)]);
+  let d = `M${xy[0][0].toFixed(1)},${xy[0][1].toFixed(1)}`;
+  for (let k = 1; k < xy.length; k++) {
+    const [x0, y0] = xy[k - 1], [x1, y1] = xy[k], mx = (x0 + x1) / 2;
+    d += ` C${mx.toFixed(1)},${y0.toFixed(1)} ${mx.toFixed(1)},${y1.toFixed(1)} ${x1.toFixed(1)},${y1.toFixed(1)}`;
+  }
+  const [lx, ly] = xy[xy.length - 1];
+  return (
+    <svg className={u.sparkLine} viewBox={`0 0 ${W} ${H}`} width={W} height={H} role={label ? "img" : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
+      <path d={d} fill="none" stroke={accent ? "var(--orange)" : "var(--ink)"} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx={lx} cy={ly} r="3" fill={accent ? "var(--orange)" : "var(--ink)"} stroke="#fff" strokeWidth="1.5" />
+    </svg>
+  );
+}
+
 /** Small sparkline of bars (no labels), last `hot` bars in ink at full strength. */
 export function Spark({ values, hot = 0 }) {
   const max = Math.max(1, ...values.map((v) => Math.max(0, v || 0)));

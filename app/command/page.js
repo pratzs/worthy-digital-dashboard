@@ -11,7 +11,7 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "rea
 import Link from "next/link";
 import s from "./command.module.css";
 import { Icon } from "../design/icons";
-import { Win, SERIES, BarList, Ring, MonthBars, moneyShort as uMoneyShort } from "@/app/design/ui";
+import { SparkLine, Win, SERIES, BarList, Ring, MonthBars, moneyShort as uMoneyShort } from "@/app/design/ui";
 
 // ── constants ───────────────────────────────────────────────────────────────────────────────────────
 const SITES = [
@@ -607,24 +607,20 @@ export default function CommandCenter() {
             {/* KPI strip */}
             <section className={s.kpis}>
               <div className={s.kpi}>
-                <div className={s.kpiTop}><div className={s.kpiNum}>{n0(liveNow)}</div><div className={s.chip}><Icon n="eye" size={15} /></div></div>
-                <div className={s.kpiLabel}>Visitors right now</div>
-                <Spark values={liveMinutes} hotLast={5} />
+                <div className={s.kpiHead}><span className={s.kpiName}>Visitors right now</span></div>
+                <div className={s.kpiBody}><div className={s.kpiNum}>{n0(liveNow)}</div><SparkLine values={liveMinutes} label="Visitors, last 30 minutes" /></div>
               </div>
               <div className={s.kpi}>
-                <div className={s.kpiTop}><div className={s.kpiNum}>{searchSites.length ? n0(nbClicks[0]) : "-"}</div><div className={s.chip}><Icon n="search" size={15} /></div></div>
-                <div className={s.kpiLabel}>Non-branded search clicks {searchSites.length > 0 && <Delta now={nbClicks[0]} before={nbClicks[1]} />}</div>
-                <Spark values={nbDaily.length ? nbDaily : new Array(28).fill(0)} hotLast={7} />
+                <div className={s.kpiHead}><span className={s.kpiName}>Non-branded search clicks</span>{searchSites.length > 0 && <Delta now={nbClicks[0]} before={nbClicks[1]} />}</div>
+                <div className={s.kpiBody}><div className={s.kpiNum}>{searchSites.length ? n0(nbClicks[0]) : "-"}</div>{nbDaily.length > 0 && <SparkLine values={nbDaily} label="Search clicks by day" />}</div>
               </div>
               <div className={`${s.kpi} ${s.kpiClick}`} onClick={() => openEvents(site)} role="button" tabIndex={0}>
-                <div className={s.kpiTop}><div className={s.kpiNum}>{cr[0] === null ? "-" : (cr[0] * 100).toFixed(2)}<small>%</small></div><div className={s.chip}><Icon n="funnel" size={15} /></div></div>
-                <div className={s.kpiLabel}>{lead ? "Enquiry rate" : "Conversion rate"} <Delta now={cr[0]} before={cr[1]} points /></div>
-                <Spark values={w30.cur.map((r) => r.conversions)} hotLast={7} />
+                <div className={s.kpiHead}><span className={s.kpiName}>{lead ? "Enquiry rate" : "Conversion rate"}</span><Delta now={cr[0]} before={cr[1]} points /></div>
+                <div className={s.kpiBody}><div className={s.kpiNum}>{cr[0] === null ? "-" : (cr[0] * 100).toFixed(2)}<small>%</small></div><SparkLine values={w30.cur.map((r) => r.conversions)} label="By day" /></div>
               </div>
               <div className={`${s.kpi} ${lead ? s.kpiClick : ""}`} onClick={lead ? () => openEvents(site) : undefined} role={lead ? "button" : undefined} tabIndex={lead ? 0 : undefined}>
-                <div className={s.kpiTop}><div className={s.kpiNum}>{data ? (lead ? n0(conv[0]) : moneyShort(rev[0])) : "-"}</div><div className={`${s.chip} ${s.chipOrange}`}><Icon n={lead ? "mail" : "bag"} size={15} /></div></div>
-                <div className={s.kpiLabel}>{lead ? "Enquiries" : "Online sales"} {lead ? <Delta now={conv[0]} before={conv[1]} /> : <Delta now={rev[0]} before={rev[1]} />}</div>
-                <Spark values={w30.cur.map((r) => (lead ? r.conversions : r.revenue))} hotLast={7} accent />
+                <div className={s.kpiHead}><span className={s.kpiName}>{lead ? "Enquiries" : "Online sales"}</span>{lead ? <Delta now={conv[0]} before={conv[1]} /> : <Delta now={rev[0]} before={rev[1]} />}</div>
+                <div className={s.kpiBody}><div className={s.kpiNum}>{data ? (lead ? n0(conv[0]) : moneyShort(rev[0])) : "-"}</div><SparkLine values={w30.cur.map((r) => (lead ? r.conversions : r.revenue))} accent label="By day" /></div>
               </div>
             </section>
             {todayNow && <section className={`${s.card} ${s.todayCard}`}><TodaySoFar todayNow={todayNow} site={site} bar /></section>}
