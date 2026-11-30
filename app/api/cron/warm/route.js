@@ -6,6 +6,7 @@ import { readSouth } from '@/lib/ostendoCache';
 import { marginMix, fyMonths } from '@/lib/marginMix';
 import { emailActions } from '@/lib/brevo';
 import { keepApplications, tradeTracker } from '@/lib/tradeTracker';
+import { wpSales } from '@/lib/salesBasis';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
@@ -75,6 +76,9 @@ export async function GET() {
   // Trade form applications from Brevo, kept once an hour (no Odoo read)
   try { out.push({ tradeApplications: await keepApplications() }); }
   catch (e) { out.push({ tradeApplications: 'error', error: String(e.message).slice(0, 80) }); }
+  // Worthy Products sales this financial year, the chat's and connector's most asked figure: each month is kept (closed 6 hours,
+  // current 10 minutes, lib/salesBasis.js), so this reads Odoo only when a month's copy has run out
+  if (Date.now() - began < BUDGET_MS) { const t = Date.now(); try { await wpSales(`${fy}-04-01`, new Intl.DateTimeFormat('en-CA', { timeZone: 'Pacific/Auckland' }).format(new Date())); out.push({ wpSales: 'ok', ms: Date.now() - t }); } catch (e) { out.push({ wpSales: 'error', error: String(e.message).slice(0, 80) }); } }
   // Trade sign-ups' daily read of Odoo and Ostendo: the first warm-up of the NZ day does it, every other call is answered from the copy
   if (Date.now() - began < BUDGET_MS) { try { const t = await tradeTracker(); out.push({ tradeSignups: t.generatedAt }); } catch (e) { out.push({ tradeSignups: 'error', error: String(e.message).slice(0, 80) }); } }
   return NextResponse.json({
