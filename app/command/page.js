@@ -588,6 +588,7 @@ export default function CommandCenter() {
           </div>
           <div className={s.actions}>
             <button type="button" className={s.btn} onClick={refreshAll} disabled={loading}><Icon n="refresh" size={15} className={loading ? s.spin : ""} />{loading ? "Refreshing" : <Win win="Get the latest wins">Refresh</Win>}</button>
+            {tab !== "trade" && (<>
             <select className={s.select} value={preset} onChange={(e) => { setPreset(e.target.value); if (e.target.value === "custom" && !from) { setFrom(rStart); setTo(rEnd); } }} aria-label="Date range">
               {PRESETS.map(([id, l]) => <option key={id} value={id}>{l}</option>)}
             </select>
@@ -599,6 +600,7 @@ export default function CommandCenter() {
             {tab === "meeting"
               ? <a className={`${s.btn} ${s.btnDark}`} href={`https://app.asana.com/0/${ASANA_PROJECT}/list`} target="_blank" rel="noreferrer"><Icon n="plus" size={15} stroke={2} /><Win win="Get it moving">New task in Asana</Win></a>
               : <button type="button" className={`${s.btn} ${s.btnDark}`} onClick={() => newItem(defaultKind)}><Icon n="plus" size={15} stroke={2} /><Win win="Line up the next win">{`Add ${KINDS[defaultKind].one.toLowerCase()}`}</Win></button>}
+            </>)}
           </div>
         </div>
 
