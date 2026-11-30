@@ -107,7 +107,7 @@ export async function POST(request) {
   const who = await findByEmail(form.get('email'));
   const eff = who && !who.rep ? await effective(who) : null;
   const role = eff?.connector && eff.base && ROLES[eff.base] ? eff.base : null;
-  if (!role || !(await passwordOk(who.key, role, form.get('password')))) {
+  if (!role || !(await passwordOk(who.key, role, form.get('password'), { strict: eff.group === 'admin' }))) {
     await logActivity({ kind: 'signin-failed', via: 'connector', person: who?.key || null });
     await new Promise((r) => setTimeout(r, 1500));   // slow down password guessing
     return html(page({ error: 'Wrong email or password, or no connector access.', fields }), 401);

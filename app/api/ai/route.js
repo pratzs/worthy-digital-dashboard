@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { addMonthTokens } from '@/lib/repStore';
 import { addUsage, chatWho } from '@/lib/aiCost';
+import { underLimit } from '@/lib/credentials';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 30;
@@ -9,6 +10,11 @@ export async function POST(request) {
   try {
     const { prompt } = await request.json();
     if (!prompt) return NextResponse.json({ error: "No prompt provided" }, { status: 400 });
+    // Worthy's key: a named person only, a sane size, and at most 60 insight requests a day each (30 Nov 2026)
+    const who = request.headers.get('x-worthy-person') || '';
+    if (!who) return NextResponse.json({ error: 'Please sign in again.' }, { status: 401 });
+    if (String(prompt).length > 60000) return NextResponse.json({ error: 'Too much to send at once.' }, { status: 413 });
+    if (!(await underLimit(`ai:${who}:${new Date().toISOString().slice(0, 10)}`, 60, 86400))) return NextResponse.json({ error: 'Daily limit reached for AI insights. Try again tomorrow.' }, { status: 429 });
 
     const res = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",

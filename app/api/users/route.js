@@ -104,7 +104,7 @@ export async function GET(request) {
     const eff = await effective(u, a);
     const { group, dashboard, connector } = eff;
     // People already set up keep the password they use today as their own (Pratham, 30 Nov 2026)
-    if (u.source === 'code' && (dashboard || connector) && eff.base) await adoptShared(u.key, eff.base).catch(() => false);
+    if (u.source === 'code' && (dashboard || connector) && eff.base && group !== 'admin') await adoptShared(u.key, eff.base).catch(() => false);
     const cred = await credentialOf(u.key);
     const inGroup = new Set(eff.sections);
     const mine = activity.filter((x) => x.person === u.key);

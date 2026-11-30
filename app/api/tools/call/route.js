@@ -8,7 +8,7 @@
  * every other /api/ route this login can already reach.
  */
 import { NextResponse } from 'next/server';
-import { runDataTool } from '@/lib/mcpTools';
+import { aiScopeFor, runInScope } from '@/lib/aiScope';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -23,8 +23,11 @@ export async function POST(request) {
   const { name, arguments: args } = body || {};
   if (!name) return NextResponse.json({ error: 'No tool name provided' }, { status: 400 });
 
+  // Only what this person's AI may use (lib/aiScope.js); direct Odoo/Ostendo queries only with that switch on (30 Nov 2026)
+  const scope = await aiScopeFor(request.headers.get('x-worthy-person') || '').catch(() => null);
+  if (!scope?.chat) return NextResponse.json({ error: 'Ask a question is not switched on for you.' }, { status: 403 });
   try {
-    const result = await runDataTool(name, args || {});
+    const result = await runInScope(scope, String(name), args || {});
     return NextResponse.json({ result });
   } catch (e) {
     return NextResponse.json({ error: e.message }, { status: 400 });

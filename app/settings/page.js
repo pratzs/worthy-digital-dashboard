@@ -71,13 +71,14 @@ export default function Settings() {
               <CardHead icon="users" title="Password">{me.passwordSet && <span className={ui.rowMeta}>Last set {when(me.passwordSet)}</span>}</CardHead>
               <form className={ui.usForm} onSubmit={savePw}>
                 <input type="email" value={me.email || ""} autoComplete="username" readOnly hidden />
-                <label className={ui.usField} style={{ gridColumn: "1 / -1" }}><span>Current password</span><input className={ui.usInput} type="password" value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} autoComplete="current-password" /></label>
+                {me.mustSetOwn ? <div className={css.warn} style={{ gridColumn: "1 / -1" }}><Icon n="alert" size={16} />Set your own password now: as Administrator, the shared Management password no longer signs you in.</div>
+                  : <label className={ui.usField} style={{ gridColumn: "1 / -1" }}><span>Current password</span><input className={ui.usInput} type="password" value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} autoComplete="current-password" /></label>}
                 <label className={ui.usField}><span>New password (10 characters or more)</span><input className={ui.usInput} type="password" value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} autoComplete="new-password" /></label>
                 <label className={ui.usField}><span>New password again</span><input className={ui.usInput} type="password" value={pw.again} onChange={(e) => setPw({ ...pw, again: e.target.value })} autoComplete="new-password" /></label>
                 <Note n={n2} />
                 <div className={ui.usActions}>
                   <button type="button" className={`${ui.btn} ${ui.btnSmall}`} disabled={busy === "l"} onClick={sendLink}><Icon n="mail" size={14} />{busy === "l" ? "Sending..." : "Email me a reset link instead"}</button>
-                  <button type="submit" className={`${ui.btn} ${ui.btnSmall} ${ui.btnDark}`} disabled={busy === "p" || !pw.current || pw.next.length < 10 || !pw.again}>{busy === "p" ? "Saving..." : "Change password"}</button>
+                  <button type="submit" className={`${ui.btn} ${ui.btnSmall} ${ui.btnDark}`} disabled={busy === "p" || (!me.mustSetOwn && !pw.current) || pw.next.length < 10 || !pw.again}>{busy === "p" ? "Saving..." : "Change password"}</button>
                 </div>
               </form>
             </Card>

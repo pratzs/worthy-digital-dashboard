@@ -21,7 +21,7 @@ export async function POST(request) {
   const who = await findByEmail(body?.email);
   const eff = who ? await effective(who) : null;
   const group = eff?.base || null;   // a made group signs in as its base (lib/auth.js groupDef)
-  const good = Boolean(who && eff.dashboard && group) && await passwordOk(who.key, group, submitted);
+  const good = Boolean(who && eff.dashboard && group) && await passwordOk(who.key, group, submitted, { strict: eff.group === 'admin' });
   if (!good) {
     // A failed sign-in is recorded against the person only if the email is one of ours (never the password)
     await logActivity({ kind: 'signin-failed', person: who?.key || null, email: who ? undefined : String(body?.email || '').slice(0, 80) });

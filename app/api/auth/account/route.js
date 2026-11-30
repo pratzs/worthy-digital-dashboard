@@ -24,7 +24,7 @@ export async function GET(request) {
   const g = await groupDef(e.group);
   const cred = await credentialOf(m.u.key);
   return NextResponse.json({ ok: true, name: m.u.name, email: m.u.email, group: g?.label || null, dashboard: e.dashboard, connector: e.connector,
-    rep: m.u.rep, passwordSet: cred?.set || null, passwordHow: cred?.how || null });
+    rep: m.u.rep, passwordSet: cred?.set || null, passwordHow: cred?.how || null, mustSetOwn: e.group === 'admin' && (!cred || cred.how === 'kept') });
 }
 
 export async function POST(request) {
@@ -52,7 +52,9 @@ export async function POST(request) {
   if (b.action === 'password') {
     if (!(await underLimit(`pwchange:${u.key}`, 6, 3600))) return bad('Too many tries. Please wait an hour.', 429);
     const e = await effective(u);
-    if (!(await passwordOk(u.key, e.base, b.current))) { await new Promise((r) => setTimeout(r, 1000)); return bad('Your current password is not right'); }
+    const cred = await credentialOf(u.key);
+    const mustSetOwn = e.group === 'admin' && (!cred || cred.how === 'kept');   // the shared password no longer signs an Administrator in
+    if (!mustSetOwn && !(await passwordOk(u.key, e.base, b.current))) { await new Promise((r) => setTimeout(r, 1000)); return bad('Your current password is not right'); }
     const rule = passwordRule(String(b.next || ''));
     if (rule) return bad(rule);
     if (String(b.next) === String(b.current)) return bad('Choose a password different from the current one');
