@@ -147,3 +147,4 @@ Cards side by side share a top, so a negative or equal value between columns is 
 3. Check figures against the headline or source.
 4. Check at phone width (390px) for sideways spill.
 5. Say what was checked and what was not.
+- **Tracker pages (Trade sign-ups, 30 Nov 2026):** main cards, then ONE compact summary table (a row per site plus a Total), then the full list. Never two tall side-by-side cards repeating the main cards' figures. Each row in a list gets one status pill: "Set up" green, "Waiting N days" grey, orange after 7 days. Empty cells are a muted dash. Newest first. Names a customer typed all in lower case get capitals; anything else stays as typed (KP, HL).
