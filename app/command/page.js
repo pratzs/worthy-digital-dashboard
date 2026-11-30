@@ -2636,7 +2636,7 @@ function TradeTab({ nonce = 0, onRead, from, to }) {
           <div className={s.tableWrap}>
             <table className={s.table}>
               <caption className="sr-only">Web applications, newest first</caption>
-              <thead><tr><th scope="col">Applied</th><th scope="col">Site</th><th scope="col">Customer</th><th scope="col">Location</th><th scope="col">Set up in system</th><th scope="col">Set up on</th><th scope="col">Account in our system</th><th scope="col" style={R}>Orders</th><th scope="col" style={R}>Invoiced, ex GST</th></tr></thead>
+              <thead><tr style={{ whiteSpace: "nowrap" }}><th scope="col">Applied</th><th scope="col">Site</th><th scope="col">Customer</th><th scope="col">Location</th><th scope="col">Set up in system</th><th scope="col">Set up on</th><th scope="col">Account in our system</th><th scope="col" style={R}>Orders</th><th scope="col" style={R}>Invoiced, ex GST</th></tr></thead>
               <tbody>{list.map((r) => {
                 const [label, cls] = status(r);
                 const first = r.dupOf && byId[r.dupOf];
@@ -2644,15 +2644,15 @@ function TradeTab({ nonce = 0, onRead, from, to }) {
                   <tr key={r.id} style={r.dupOf ? { opacity: 0.62 } : undefined}>
                     <td style={{ whiteSpace: "nowrap" }}>{dShort(r.applied)}</td>
                     <td><SiteName id={r.site} /></td>
-                    <td style={{ fontWeight: 500 }}>{tidy(r.business)}</td>
-                    <td style={{ whiteSpace: "nowrap" }}>{r.location || none}</td>
+                    <td style={{ fontWeight: 500, minWidth: 190 }}>{tidy(r.business)}</td>
+                    <td style={{ minWidth: 130, maxWidth: 200 }}>{r.location || none}</td>
                     <td style={{ whiteSpace: "nowrap" }}><span className={`${s.pill} ${cls}`}>{label}</span></td>
                     <td style={{ whiteSpace: "nowrap" }}>{r.setUpOn ? dShort(r.setUpOn) : none}</td>
                     <td>
                       {r.dupOf ? <span className={s.rowMeta}>Repeat of {tidy(first?.business) || "an earlier application"}{first ? `, ${dShort(first.applied)}` : ""}</span>
                         : r.account ? <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>{r.account}{r.linked && <button type="button" className={`${s.btn} ${s.btnSmall || ""}`} style={{ padding: "2px 10px", fontSize: 12 }} disabled={busy === r.id} onClick={() => link(r.id, null)} aria-label={`Remove the link to ${r.account}`}>Unlink</button>}</span>
                         : r.suggest?.length ? (
-                          <select className={s.select} style={{ height: 32, fontSize: 13, maxWidth: 320 }} value="" disabled={busy === r.id} onChange={(e) => e.target.value && link(r.id, e.target.value)} aria-label={`Link ${r.business} to an account`}>
+                          <select className={s.select} style={{ height: 34, minHeight: 34, padding: "0 30px 0 12px", lineHeight: "normal", fontSize: 13, width: 210 }} value="" disabled={busy === r.id} onChange={(e) => e.target.value && link(r.id, e.target.value)} aria-label={`Link ${r.business} to an account`}>
                             <option value="">{busy === r.id ? "Linking" : "Link to an account"}</option>
                             {r.suggest.map((c) => <option key={c.key} value={c.key}>{c.name}, made {dShort(c.created)}</option>)}
                           </select>
