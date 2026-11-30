@@ -584,7 +584,7 @@ export default function CommandCenter() {
         <div className={s.head} id="main" tabIndex={-1}>
           <div>
             <h1 className={s.title}>{tab === "dashboard" ? "Command Center" : TABS.find((t) => t.id === tab).label}</h1>
-            <div className={s.sub}><span className={s.liveDot} />{tab === "trade" ? <span>Worthy Products and Dutch Rusk · new form since 10 Nov 2026, to yesterday</span> : <>{updatedText}<span>·</span><span>{siteName(site)}</span><span>·</span><span>{rangeText}</span></>}</div>
+            <div className={s.sub}><span className={s.liveDot} />{tab === "trade" ? <><span>Worthy Products and Dutch Rusk</span><span>·</span><span>New form since 10 Nov 2026, to yesterday</span></> : <>{updatedText}<span>·</span><span>{siteName(site)}</span><span>·</span><span>{rangeText}</span></>}</div>
           </div>
           <div className={s.actions}>
             <button type="button" className={s.btn} onClick={refreshAll} disabled={loading}><Icon n="refresh" size={15} className={loading ? s.spin : ""} />{loading ? "Refreshing" : <Win win="Get the latest wins">Refresh</Win>}</button>
@@ -2511,12 +2511,11 @@ function TradeTab({ nonce = 0 }) {
   const both = (f) => f(d.sites.worthyproducts) + f(d.sites.dutchrusk);
   const apps = both((x) => x.applications), newNow = both((x) => x.newAccounts[0]), newBefore = both((x) => x.newAccounts[1]);
   const fromWeb = both((x) => x.fromWeb), ordNow = both((x) => x.ordered[0]), ordBefore = both((x) => x.ordered[1]);
-  const appsOrdered = both((x) => x.applicantsOrdered);
-  // Applications by week since the launch: a real series for the trend line
+  // Applications so far, day by day since the launch (a real series, full days only)
   const weeks = [];
-  for (let t = Date.parse(`${d.window.from}T12:00:00Z`), e = Date.parse(`${d.window.to}T12:00:00Z`); t <= e; t += 7 * 864e5) {
-    const a = new Date(t).toISOString().slice(0, 10), z = new Date(Math.min(t + 6 * 864e5, e)).toISOString().slice(0, 10);
-    weeks.push(d.applicants.filter((r) => r.applied >= a && r.applied <= z).length);
+  for (let t = Date.parse(`${d.window.from}T12:00:00Z`), e = Date.parse(`${d.window.to}T12:00:00Z`); t <= e; t += 864e5) {
+    const z = new Date(t).toISOString().slice(0, 10);
+    weeks.push(d.applicants.filter((r) => r.applied <= z).length);
   }
   const list = d.applicants.filter((r) => show === "all" || (show === "waiting" ? !r.setUp : r.site === show));
   const SETUP = { new: ["New account", s.pillGreen], existing: ["Already a customer", s.pillInk] };
@@ -2526,7 +2525,7 @@ function TradeTab({ nonce = 0 }) {
       <section className={s.kpis}>
         <div className={s.kpi}>
           <div className={s.kpiHead}><span className={s.kpiName}>Web applications</span></div>
-          <div className={s.kpiBody}><div className={s.kpiNum}>{n0(apps)}</div>{weeks.length > 1 && <SparkLine values={weeks} label="Applications by week" />}</div>
+          <div className={s.kpiBody}><div className={s.kpiNum}>{n0(apps)}</div>{weeks.length > 1 && <SparkLine values={weeks} label="Applications so far, by day" />}</div>
         </div>
         <div className={s.kpi}>
           <div className={s.kpiHead}><span className={s.kpiName}>New accounts</span><Delta now={newNow} before={newBefore} /></div>
@@ -2538,7 +2537,7 @@ function TradeTab({ nonce = 0 }) {
         </div>
         <div className={s.kpi}>
           <div className={s.kpiHead}><span className={s.kpiName}>New accounts that ordered</span><Delta now={ordNow} before={ordBefore} /></div>
-          <div className={s.kpiBody}><div className={s.kpiNum}>{n0(ordNow)}{appsOrdered ? <small> {n0(appsOrdered)} from the form</small> : null}</div></div>
+          <div className={s.kpiBody}><div className={s.kpiNum}>{n0(ordNow)}</div></div>
         </div>
       </section>
 
