@@ -5,6 +5,7 @@ import { readDebtors } from '@/lib/odooDebtorsCache';
 import { readSouth } from '@/lib/ostendoCache';
 import { marginMix, fyMonths } from '@/lib/marginMix';
 import { emailActions } from '@/lib/brevo';
+import { keepApplications } from '@/lib/tradeTracker';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
@@ -71,6 +72,9 @@ export async function GET() {
   // Brevo action items twice a day too, so Isabel's tasks are raised and closed even when nobody opens the Email tab
   try { const a = await emailActions({ fresh: true }); out.push({ brevoActions: a.items.length }); }
   catch (e) { out.push({ brevoActions: 'error', error: String(e.message).slice(0, 80) }); }
+  // Trade form applications from Brevo, kept once an hour (no Odoo read)
+  try { out.push({ tradeApplications: await keepApplications() }); }
+  catch (e) { out.push({ tradeApplications: 'error', error: String(e.message).slice(0, 80) }); }
   return NextResponse.json({
     ok: out.every((o) => !o.error), done: out.filter((o) => o.ms != null && !o.error).length,
     skipped: out.filter((o) => o.skipped).length, ms: Date.now() - began, out,
