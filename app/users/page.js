@@ -5,7 +5,7 @@
    The server enforces everything (lib/directory.js, lib/access.js, lib/credentials.js, lib/auth.js, middleware.js). */
 import SiteNav from "@/app/design/SiteNav";
 import { useEffect, useMemo, useState } from "react";
-import { Card, CardHead, Icon, Pill, PillTiles, Skeleton, ui } from "@/app/design/ui";
+import { Card, CardHead, Fold, Icon, Pill, PillTiles, Skeleton, ui } from "@/app/design/ui";
 import css from "../rep-usage/rep-usage.module.css";
 import st from "../page.module.css";
 
@@ -228,8 +228,11 @@ function Teams({ d, reload, onPick }) {
           </div>
         </form>
       ) : (<>
-        <div className={ui.usMenus}>
-          {T.leads.map((l) => (
+        {[["Team leads", T.leads.filter((l) => l.role !== "marketing")], ["Marketing connector · Business Development", T.leads.filter((l) => l.role === "marketing")]].filter(([, list]) => list.length).map(([title, list]) => (
+          <div key={title}>
+            <div className={ui.usGroupHead} style={{ marginTop: title === "Team leads" ? 0 : 14 }}>{title}</div>
+            <div className={ui.usMenus}>
+          {list.map((l) => (
             <div key={l.key} className={ui.usMenu}>
               <div className={ui.usLine}>
                 <span className={ui.usLabel}><Icon n={l.role === "marketing" ? "megaphone" : "users"} size={14} />{l.label}{l.enabled === false && <em>Off</em>}</span>
@@ -242,7 +245,9 @@ function Teams({ d, reload, onPick }) {
               </div>
             </div>
           ))}
-        </div>
+            </div>
+          </div>
+        ))}
         <Salespeople d={d} busy={busy} onRefresh={async () => { setBusy(true); await reload("salespeople"); setBusy(false); }}
           onName={(e) => { setErr(""); setRform({ label: "", system: "south", codes: e.codes.join(", ") }); window.scrollTo({ top: 0, behavior: "smooth" }); }}
           onEdit={(e, name) => { setErr(""); setRform({ key: e.key, label: name, system: e.system, codes: e.codes.join(", ") }); }} />
@@ -331,7 +336,6 @@ export default function Users() {
   const [note, setNote] = useState(null);   // { tone: 'ok'|'err', text }
   const [pick, setPick] = useState(null);
   const [busy, setBusy] = useState("");
-  const [who, setWho] = useState("all");
   const [adding, setAdding] = useState(false);
   const [preview, setPreview] = useState(null);
   const [edit, setEdit] = useState(null);
@@ -382,7 +386,20 @@ export default function Users() {
     if (ok) setPick(null);
   };
 
-  const log = useMemo(() => (d?.activity || []).filter((a) => who === "all" || a.person === who || a.by === who), [d, who]);
+  const [q2, setQ2] = useState("");
+  const [kind, setKind] = useState("all");
+  const KINDS = { signin: ["signin", "connector-signin", "password-set", "reset-sent", "invite-sent"], view: ["view"], blocked: ["blocked", "signin-failed", "email-failed"] };
+  const log = useMemo(() => {
+    const t = q2.trim().toLowerCase();
+    const rows = (d?.activity || []).filter((a) => kind === "all" || (kind === "change" ? !Object.values(KINDS).flat().includes(a.kind) : KINDS[kind].includes(a.kind)));
+    const out = [];
+    for (const a of rows) {
+      const last = out[out.length - 1];
+      if (last && last.kind === a.kind && last.person === a.person && (last.path || "") === (a.path || "") && last.by === a.by && Date.parse(last.t) - Date.parse(a.t) < 10 * 60000) { last.times = (last.times || 1) + 1; continue; }
+      out.push({ ...a });
+    }
+    return t ? out.filter((a) => `${a.who || ""} ${a.byName || ""} ${a.email || ""} ${a.path || ""} ${a.what || ""} ${a.kind}`.toLowerCase().includes(t)) : out;
+  }, [d, q2, kind]);   // eslint-disable-line react-hooks/exhaustive-deps
   const describe = (a) => {
     switch (a.kind) {
       case "signin": return "Signed in to the dashboard";
@@ -454,7 +471,7 @@ export default function Users() {
             { label: "Blocked attempts logged", value: String((d.activity || []).filter((a) => a.kind === "blocked").length), tone: "down" },
           ]} />
 
-          <div className={ui.gaugeRow} style={{ gridTemplateColumns: "minmax(280px, 360px) minmax(0, 1fr)", marginBottom: 0 }}>
+          <div className={ui.usLayout}>
             <Card>
               <CardHead icon="users" title="People"><span className={ui.swPct}>{d.users.length}</span></CardHead>
               <input className={ui.usInput} style={{ marginBottom: 12 }} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name or email" aria-label="Search people" />
@@ -486,17 +503,36 @@ export default function Users() {
                 )}
                 {note && <div className={note.tone === "ok" ? ui.usOk : css.warn} style={{ marginBottom: 14 }} role="status"><Icon n={note.tone === "ok" ? "check" : "alert"} size={16} />{note.text}</div>}
 
-                <div className={ui.usMenus} style={{ marginBottom: 14 }}>
+                <div className={ui.usTop2}>
+                  <div className={ui.usStack}>
                   <div className={ui.usMenu}>
-                    <div className={ui.usLine}><span className={ui.usLabel}><Icon n="grid" size={14} />Dashboard access</span>
-                      <Switch on={u.dashboard} disabled={busy === "dashboard"} label={`Dashboard access for ${u.name}`} onChange={(on) => save("dashboard", { dashboard: on })} /></div>
-                    <div className={`${ui.usLine} ${ui.usSub}`}><span className={ui.usLabel}>Group</span>
-                      <div className={ui.seg} role="group" aria-label={`Group for ${u.name}`} style={{ flexWrap: "wrap", justifyContent: "flex-end" }}>
-                        {d.groups.map((g) => (
-                          <button key={g.id} type="button" disabled={busy === "group"} className={u.group === g.id ? ui.segOn : ""} aria-pressed={u.group === g.id} title={g.label}
-                            onClick={() => u.group !== g.id && save("group", { group: g.id })}>{gName(g)}</button>
-                        ))}
-                      </div></div>
+                      <div className={ui.usLine}><span className={ui.usLabel}><Icon n="grid" size={14} />Dashboard access</span>
+                        <Switch on={u.dashboard} disabled={busy === "dashboard"} label={`Dashboard access for ${u.name}`} onChange={(on) => save("dashboard", { dashboard: on })} /></div>
+                      <div className={`${ui.usLine} ${ui.usSub}`}><span className={ui.usLabel}>Group</span>
+                        <select className={`${ui.usInput} ${ui.usSelect}`} value={u.group || ""} disabled={busy === "group"} aria-label={`Group for ${u.name}`} onChange={(e) => e.target.value && save("group", { group: e.target.value })}>
+                          {!u.group && <option value="">No group</option>}
+                          {d.groups.map((g) => <option key={g.id} value={g.id}>{g.label}</option>)}
+                        </select></div>
+                    </div>
+                  <div className={ui.usMenu}>
+                      <div className={ui.usLine}><span className={ui.usLabel}><Icon n="user" size={14} />Sign-in</span><Status s={u.status} /></div>
+                      <div className={`${ui.usLine} ${ui.usSub}`}><span className={ui.usLabel}>Questions a day <small className={ui.usHint}>Worthy&apos;s AI: Ask a question and My Sales</small></span>
+                        <input className={ui.usInput} style={{ width: 96, textAlign: "right" }} type="number" min="1" max="1000" key={`${u.key}-${u.qlimit}`} defaultValue={u.qlimit || ""} placeholder={String(d.defaultLimit)} aria-label={`Questions a day for ${u.name}`}
+                          onBlur={(e) => { const v = e.target.value.trim(); if (String(u.qlimit || "") !== v) save("qlimit", { qlimit: v === "" ? null : Number(v) }); }} /></div>
+                      <div className={`${ui.usLine} ${ui.usSub}`}><span className={ui.usLabel}>Password</span><span className={ui.rowMeta}>{u.passwordSet ? (u.passwordHow === "kept" ? "Kept their current one" : `Changed ${when(u.passwordSet)}`) : u.source === "rep" ? "Their access code" : "Not set yet"}</span></div>
+                      <div className={`${ui.usLine} ${ui.usSub}`}><span className={ui.usLabel}>Invite</span><span className={ui.rowMeta}>{u.invitedAt ? `Sent ${ago(u.invitedAt)}${u.invites > 1 ? ` (${u.invites} times)` : ""}` : "Not sent"}
+                        {u.invitedAt && <button type="button" className={`${ui.btn} ${ui.btnSmall}`} style={{ marginLeft: 8 }} disabled={busy === "delivery"} onClick={checkDelivery}>{busy === "delivery" ? "Checking..." : "Check delivery"}</button>}</span></div>
+                      {delivery && delivery.key === u.key && <div className={`${ui.usLine} ${ui.usSub}`}><span className={ui.usLabel}>Delivery</span><span className={ui.rowMeta}>{delivery.text}</span></div>}
+                      <div className={`${ui.usLine} ${ui.usSub}`}><span className={ui.usLabel}>Dashboard last used</span><span className={ui.rowMeta}>{u.lastDash ? when(u.lastDash) : "No record yet"}</span></div>
+                      <div className={`${ui.usLine} ${ui.usSub}`}><span className={ui.usLabel}>Connector last used</span><span className={ui.rowMeta}>{u.lastConnector ? when(u.lastConnector) : "No record yet"}</span></div>
+                      {u.source === "rep" && <div className={`${ui.usLine} ${ui.usSub}`}><span className={ui.usLabel}>My Sales app last used</span><span className={ui.rowMeta}>{u.lastApp ? when(u.lastApp) : "No record yet"}</span></div>}
+                      <div className={ui.usActions} style={{ padding: "10px 0 8px" }}>
+                        {u.source === "rep" && <button type="button" className={`${ui.btn} ${ui.btnSmall}`} disabled={busy === "signout"} onClick={() => window.confirm(`Sign ${u.name} out of the connector and My Sales app everywhere? They sign in again with their password.`) && post("signout", { action: "lead-signout", key: u.key }, `${u.name} is signed out everywhere`)}><Icon n="out" size={14} />Sign out everywhere</button>}
+                        <button type="button" className={`${ui.btn} ${ui.btnSmall}`} disabled={busy === "preview" || (!u.dashboard && !u.connector)} onClick={showPreview}><Icon n="eye" size={14} />Preview email</button>
+                        <button type="button" className={`${ui.btn} ${ui.btnSmall} ${ui.btnDark}`} disabled={busy === "invite" || !u.email || (!u.dashboard && !u.connector)} onClick={sendInvite}>
+                          <Icon n="mail" size={14} />{busy === "invite" ? "Sending..." : u.status === "active" ? "Send password reset and setup" : u.invitedAt ? "Resend invite" : "Send invite"}</button>
+                      </div>
+                    </div>
                   </div>
                   <div className={ui.usMenu}>
                     <div className={ui.usLine}><span className={ui.usLabel}><Icon n="sparkle" size={14} />Ask a question <small className={ui.usHint}>Worthy&apos;s AI, in the dashboard</small></span>
@@ -519,25 +555,6 @@ export default function Users() {
                         <Switch on={x.on} disabled={!x.visible || busy === `ai.${x.id}` || (!u.chat && !u.connector)} label={`${x.label} for ${u.name}`} onChange={(on) => save(`ai.${x.id}`, { ai: { area: x.id, on } })} />
                       </div>
                     ))}
-                  </div>
-                  <div className={ui.usMenu}>
-                    <div className={ui.usLine}><span className={ui.usLabel}><Icon n="user" size={14} />Sign-in</span><Status s={u.status} /></div>
-                    <div className={`${ui.usLine} ${ui.usSub}`}><span className={ui.usLabel}>Questions a day <small className={ui.usHint}>Worthy&apos;s AI: Ask a question and My Sales</small></span>
-                      <input className={ui.usInput} style={{ width: 96, textAlign: "right" }} type="number" min="1" max="1000" key={`${u.key}-${u.qlimit}`} defaultValue={u.qlimit || ""} placeholder={String(d.defaultLimit)} aria-label={`Questions a day for ${u.name}`}
-                        onBlur={(e) => { const v = e.target.value.trim(); if (String(u.qlimit || "") !== v) save("qlimit", { qlimit: v === "" ? null : Number(v) }); }} /></div>
-                    <div className={`${ui.usLine} ${ui.usSub}`}><span className={ui.usLabel}>Password</span><span className={ui.rowMeta}>{u.passwordSet ? (u.passwordHow === "kept" ? "Kept their current one" : `Changed ${when(u.passwordSet)}`) : u.source === "rep" ? "Their access code" : "Not set yet"}</span></div>
-                    <div className={`${ui.usLine} ${ui.usSub}`}><span className={ui.usLabel}>Invite</span><span className={ui.rowMeta}>{u.invitedAt ? `Sent ${ago(u.invitedAt)}${u.invites > 1 ? ` (${u.invites} times)` : ""}` : "Not sent"}
-                      {u.invitedAt && <button type="button" className={`${ui.btn} ${ui.btnSmall}`} style={{ marginLeft: 8 }} disabled={busy === "delivery"} onClick={checkDelivery}>{busy === "delivery" ? "Checking..." : "Check delivery"}</button>}</span></div>
-                    {delivery && delivery.key === u.key && <div className={`${ui.usLine} ${ui.usSub}`}><span className={ui.usLabel}>Delivery</span><span className={ui.rowMeta}>{delivery.text}</span></div>}
-                    <div className={`${ui.usLine} ${ui.usSub}`}><span className={ui.usLabel}>Dashboard last used</span><span className={ui.rowMeta}>{u.lastDash ? when(u.lastDash) : "No record yet"}</span></div>
-                    <div className={`${ui.usLine} ${ui.usSub}`}><span className={ui.usLabel}>Connector last used</span><span className={ui.rowMeta}>{u.lastConnector ? when(u.lastConnector) : "No record yet"}</span></div>
-                    {u.source === "rep" && <div className={`${ui.usLine} ${ui.usSub}`}><span className={ui.usLabel}>My Sales app last used</span><span className={ui.rowMeta}>{u.lastApp ? when(u.lastApp) : "No record yet"}</span></div>}
-                    <div className={ui.usActions} style={{ padding: "10px 0 8px" }}>
-                      {u.source === "rep" && <button type="button" className={`${ui.btn} ${ui.btnSmall}`} disabled={busy === "signout"} onClick={() => window.confirm(`Sign ${u.name} out of the connector and My Sales app everywhere? They sign in again with their password.`) && post("signout", { action: "lead-signout", key: u.key }, `${u.name} is signed out everywhere`)}><Icon n="out" size={14} />Sign out everywhere</button>}
-                      <button type="button" className={`${ui.btn} ${ui.btnSmall}`} disabled={busy === "preview" || (!u.dashboard && !u.connector)} onClick={showPreview}><Icon n="eye" size={14} />Preview email</button>
-                      <button type="button" className={`${ui.btn} ${ui.btnSmall} ${ui.btnDark}`} disabled={busy === "invite" || !u.email || (!u.dashboard && !u.connector)} onClick={sendInvite}>
-                        <Icon n="mail" size={14} />{busy === "invite" ? "Sending..." : u.status === "active" ? "Send password reset and setup" : u.invitedAt ? "Resend invite" : "Send invite"}</button>
-                    </div>
                   </div>
                 </div>
 
@@ -580,28 +597,33 @@ export default function Users() {
           <Groups d={d} lockable={d.lockable} reload={load} />
 
           <Card>
-            <CardHead icon="calendar" title="Activity">
-              <div className={ui.seg} role="group" aria-label="Whose activity">
-                <button type="button" className={who === "all" ? ui.segOn : ""} aria-pressed={who === "all"} onClick={() => setWho("all")}>Everyone</button>
-                {u && <button type="button" className={who === u.key ? ui.segOn : ""} aria-pressed={who === u.key} onClick={() => setWho(u.key)}>{u.name}</button>}
+            <Fold id="users-activity" icon="calendar" title="Activity" summary={`${log.length} entries${q2 ? ` matching "${q2}"` : ""} · latest ${log[0] ? when(log[0].t) : "none"}`}>
+              <div className={ui.usLine} style={{ padding: "0 0 12px", flexWrap: "wrap" }}>
+                <input className={ui.usInput} style={{ maxWidth: 340 }} value={q2} onChange={(e) => setQ2(e.target.value)} placeholder="Search a person or an action" aria-label="Search the activity" />
+                <div className={ui.seg} role="group" aria-label="Which activity" style={{ flexWrap: "wrap" }}>
+                  {[["all", "Everything"], ["signin", "Sign-ins"], ["view", "Pages opened"], ["change", "Changes"], ["blocked", "Blocked and failed"]].map(([id, label]) => (
+                    <button key={id} type="button" className={kind === id ? ui.segOn : ""} aria-pressed={kind === id} onClick={() => setKind(id)}>{label}</button>
+                  ))}
+                </div>
               </div>
-            </CardHead>
-            {!log.length ? <div className={ui.empty}>Nothing logged yet</div> : (
-              <div className={ui.tableWrap}>
-                <table className={ui.table}>
-                  <thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">What</th></tr></thead>
-                  <tbody>
-                    {log.slice(0, 200).map((a, i) => (
-                      <tr key={`${a.t}-${i}`}>
-                        <td style={{ whiteSpace: "nowrap" }}>{when(a.t)}</td>
-                        <td>{actor(a)}</td>
-                        <td>{describe(a)}{["blocked", "signin-failed", "email-failed"].includes(a.kind) && <span className={`${ui.usSt} ${ui.usStBad}`} style={{ marginLeft: 8 }}>{a.kind === "blocked" ? "Blocked" : "Failed"}</span>}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
+              {!log.length ? <div className={ui.empty}>Nothing matches</div> : (
+                <div className={ui.tableWrap}>
+                  <table className={ui.table}>
+                    <caption className="sr-only">Activity</caption>
+                    <thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">What</th></tr></thead>
+                    <tbody>
+                      {log.slice(0, 300).map((a, i) => (
+                        <tr key={`${a.t}-${i}`}>
+                          <td style={{ whiteSpace: "nowrap" }}>{when(a.t)}</td>
+                          <td>{actor(a)}</td>
+                          <td>{describe(a)}{a.times > 1 && <span className={ui.usSt} style={{ marginLeft: 8 }}>{a.times} times</span>}{["blocked", "signin-failed", "email-failed"].includes(a.kind) && <span className={`${ui.usSt} ${ui.usStBad}`} style={{ marginLeft: 8 }}>{a.kind === "blocked" ? "Blocked" : "Failed"}</span>}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </Fold>
           </Card>
         </>)}
       </div>
