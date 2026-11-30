@@ -568,6 +568,7 @@ export default function CommandCenter() {
 
   const updatedText = loadedAt ? `Refreshed ${nzTime(loadedAt)}, live ${ago(liveAt || loadedAt, now)}` : "Connecting";
   const [nonce, setNonce] = useState(0);
+  const [tradeAt, setTradeAt] = useState(null);
   const refreshAll = () => { load(true); setNonce((n) => n + 1); };
   // Typing a date switches to your own dates, keeping the other end where it was
   const pickDates = (a, b) => { setPreset("custom"); setFrom(a); setTo(b); };
@@ -584,7 +585,7 @@ export default function CommandCenter() {
         <div className={s.head} id="main" tabIndex={-1}>
           <div>
             <h1 className={s.title}>{tab === "dashboard" ? "Command Center" : TABS.find((t) => t.id === tab).label}</h1>
-            <div className={s.sub}><span className={s.liveDot} />{tab === "trade" ? <><span>Worthy Products and Dutch Rusk</span><span>·</span><span>New form since 10 Nov 2026, to yesterday</span></> : <>{updatedText}<span>·</span><span>{siteName(site)}</span><span>·</span><span>{rangeText}</span></>}</div>
+            <div className={s.sub}><span className={s.liveDot} />{tab === "trade" ? <><span>Worthy Products and Dutch Rusk</span><span>·</span><span>New form since 10 Nov 2026, to now</span>{tradeAt && <><span>·</span><span>Updated {nzTime(tradeAt)}</span></>}</> : <>{updatedText}<span>·</span><span>{siteName(site)}</span><span>·</span><span>{rangeText}</span></>}</div>
           </div>
           <div className={s.actions}>
             <button type="button" className={s.btn} onClick={refreshAll} disabled={loading}><Icon n="refresh" size={15} className={loading ? s.spin : ""} />{loading ? "Refreshing" : <Win win="Get the latest wins">Refresh</Win>}</button>
@@ -746,7 +747,7 @@ export default function CommandCenter() {
         {!ccLocked && tab === "outreach" && <BoardTab kind="outreach" items={items} site={site} today={today} onEdit={(x) => { setSaveErr(""); setEditing(x); }} onAdd={newItem} onMove={quickStatus} />}
         {!ccLocked && tab === "listings" && <BoardTab kind="listing" items={items} site={site} today={today} onEdit={(x) => { setSaveErr(""); setEditing(x); }} onAdd={newItem} onMove={quickStatus} />}
         {!ccLocked && tab === "pipeline" && <BoardTab kind="pipeline" onExt={ext} items={[...items, ...external]} site={site} today={today} onEdit={(x) => { setSaveErr(""); setEditing(x); }} onAdd={newItem} onMove={quickStatus} />}
-        {!ccLocked && tab === "trade" && <TradeTab nonce={nonce} />}
+        {!ccLocked && tab === "trade" && <TradeTab nonce={nonce} onRead={setTradeAt} />}
         {!ccLocked && tab === "meeting" && (
           <MeetingTab todayNow={todayNow} data={data} onEvents={openEvents} onExt={ext} external={external} asanaTasks={asanaTasks} asana={asana} site={site} items={items} today={today} w30={w30} start={rStart} end={rEnd} daily={daily} nbClicks={nbClicks} searchRange={searchRange} liveNow={liveNow}
             onEdit={(x) => { setSaveErr(""); setEditing(x); }} onAdd={newItem} onDone={(x) => quickStatus(x, "done")} saving={saving} />
@@ -2493,16 +2494,18 @@ const TRADE_SITE = {
   worthyproducts: { name: "Worthy Products", system: "Odoo", logo: "/logos/worthy-products-mark.png", colour: "var(--co-north)" },
   dutchrusk: { name: "Dutch Rusk", system: "Ostendo", logo: "/logos/dutch-rusk.png", colour: "var(--co-south)" },
 };
-function TradeTab({ nonce = 0 }) {
+function TradeTab({ nonce = 0, onRead }) {
   const [d, setD] = useState(null);
   const [err, setErr] = useState("");
   const [show, setShow] = useState("all");
   useEffect(() => {
     let stop = false;
     setErr("");
-    fetch(`/api/trade-tracker${nonce ? "?fresh=1" : ""}`, { cache: "no-store" }).then(async (r) => { const j = await r.json(); if (!r.ok) throw new Error(j.error || `Error ${r.status}`); return j; })
-      .then((j) => { if (!stop) setD(j); }).catch((e) => { if (!stop) setErr(String(e.message || e)); });
-    return () => { stop = true; };
+    const load = (fresh) => fetch(`/api/trade-tracker${fresh ? "?fresh=1" : ""}`, { cache: "no-store" }).then(async (r) => { const j = await r.json(); if (!r.ok) throw new Error(j.error || `Error ${r.status}`); return j; })
+      .then((j) => { if (!stop) { setD(j); setErr(""); onRead?.(j.generatedAt); } }).catch((e) => { if (!stop) setErr(String(e.message || e)); });
+    load(nonce > 0);
+    const t = setInterval(() => load(false), 5 * 60000);   // the shared copy is at most 10 minutes old
+    return () => { stop = true; clearInterval(t); };
   }, [nonce]);
   if (err && !d) return <section className={s.card} style={{ marginTop: 14 }}><div className={s.err} role="alert">The trade sign-up figures could not load: {err}</div></section>;
   if (!d) return <section className={s.card} style={{ marginTop: 14 }}><div className={s.skeleton} style={{ height: 260 }} /></section>;
