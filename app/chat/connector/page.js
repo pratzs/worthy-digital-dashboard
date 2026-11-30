@@ -16,8 +16,11 @@ const COMPANIES = [
     question: "Using Worthy Reports, give me Worthy Oceania's trading summary for this financial year: sales and margin by month." },
 ];
 const PLATFORM = {
-  claude: { name: "Claude", url: "https://claude.ai/settings/connectors", where: "Settings, then Connectors, then Add custom connector" },
-  chatgpt: { name: "ChatGPT", url: "https://chatgpt.com", where: "Settings, then Apps and Connectors, then Advanced: turn on Developer mode, then Create (pick OAuth)" },
+  claude: { name: "Claude", url: "https://claude.ai/settings/connectors", where: "Settings, then Connectors, then Add custom connector",
+    use: "In a new chat, press + then Connectors and turn on Worthy Reports" },
+  // ChatGPT only uses a custom connector's tools in Developer mode (Plus, Pro, Business or Enterprise), switched on in each chat
+  chatgpt: { name: "ChatGPT", url: "https://chatgpt.com/#settings/Connectors", where: "Settings, then Apps and Connectors, then Advanced settings: turn on Developer mode. Back in Apps and Connectors press Create, choose OAuth for authentication and tick I trust this application",
+    use: "In a new chat, press + then Developer mode and turn on Worthy Reports (do this in every new chat)" },
 };
 
 function CopyButton({ text, label = "Copy" }) {
@@ -45,7 +48,7 @@ export default function ConnectorPage() {
     <>Copy the connector address <span className={ui.usCode}>{mcpUrl}</span> <CopyButton text={mcpUrl} label="Copy address" /></>,
     <>In {P.name} go to <b>{P.where}</b>, name it <b>Worthy Reports</b> and paste the address. <a className={`${ui.btn} ${ui.btnSmall}`} href={P.url} target="_blank" rel="noopener noreferrer"><Icon n="link" size={14} />Open {P.name}</a></>,
     <>Press <b>Connect</b>. A Worthy page opens: sign in with your work email{me?.email ? ` (${me.email})` : ""} and your own password.</>,
-    <>In a new chat, turn on <b>Worthy Reports</b> and ask. It only answers from what you are set up to see.</>,
+    <>{P.use.split("Worthy Reports")[0]}<b>Worthy Reports</b>{P.use.split("Worthy Reports")[1] || ""}, then ask. It only answers from what you are set up to see. After we add new kinds of figures, disconnect and connect it again so it sees them.</>,
   ];
 
   return (
