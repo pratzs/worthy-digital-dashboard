@@ -584,7 +584,7 @@ export default function CommandCenter() {
         <div className={s.head} id="main" tabIndex={-1}>
           <div>
             <h1 className={s.title}>{tab === "dashboard" ? "Command Center" : TABS.find((t) => t.id === tab).label}</h1>
-            <div className={s.sub}><span className={s.liveDot} />{updatedText}<span>·</span><span>{siteName(site)}</span><span>·</span><span>{rangeText}</span></div>
+            <div className={s.sub}><span className={s.liveDot} />{tab === "trade" ? <span>Worthy Products and Dutch Rusk · new form since 10 Nov 2026, to yesterday</span> : <>{updatedText}<span>·</span><span>{siteName(site)}</span><span>·</span><span>{rangeText}</span></>}</div>
           </div>
           <div className={s.actions}>
             <button type="button" className={s.btn} onClick={refreshAll} disabled={loading}><Icon n="refresh" size={15} className={loading ? s.spin : ""} />{loading ? "Refreshing" : <Win win="Get the latest wins">Refresh</Win>}</button>
@@ -604,7 +604,7 @@ export default function CommandCenter() {
           </div>
         </div>
 
-        <Freshness data={data} liveAt={liveAt} todayNow={todayNow} asana={asana} clickup={clickup} meeting={meeting} now={now} />
+        {tab !== "trade" && <Freshness data={data} liveAt={liveAt} todayNow={todayNow} asana={asana} clickup={clickup} meeting={meeting} now={now} />}
         {failed && !data && <div className={s.card}><div className={s.err}>Could not load: {failed}</div></div>}
         {rangeErr && <div className={s.card} style={{ marginTop: 14 }}><div className={s.err} role="alert">Search figures for these dates could not load: {rangeErr}</div></div>}
 
@@ -746,7 +746,7 @@ export default function CommandCenter() {
         {!ccLocked && tab === "outreach" && <BoardTab kind="outreach" items={items} site={site} today={today} onEdit={(x) => { setSaveErr(""); setEditing(x); }} onAdd={newItem} onMove={quickStatus} />}
         {!ccLocked && tab === "listings" && <BoardTab kind="listing" items={items} site={site} today={today} onEdit={(x) => { setSaveErr(""); setEditing(x); }} onAdd={newItem} onMove={quickStatus} />}
         {!ccLocked && tab === "pipeline" && <BoardTab kind="pipeline" onExt={ext} items={[...items, ...external]} site={site} today={today} onEdit={(x) => { setSaveErr(""); setEditing(x); }} onAdd={newItem} onMove={quickStatus} />}
-        {!ccLocked && tab === "trade" && <TradeTab />}
+        {!ccLocked && tab === "trade" && <TradeTab nonce={nonce} />}
         {!ccLocked && tab === "meeting" && (
           <MeetingTab todayNow={todayNow} data={data} onEvents={openEvents} onExt={ext} external={external} asanaTasks={asanaTasks} asana={asana} site={site} items={items} today={today} w30={w30} start={rStart} end={rEnd} daily={daily} nbClicks={nbClicks} searchRange={searchRange} liveNow={liveNow}
             onEdit={(x) => { setSaveErr(""); setEditing(x); }} onAdd={newItem} onDone={(x) => quickStatus(x, "done")} saving={saving} />
@@ -2493,24 +2493,55 @@ const TRADE_SITE = {
   worthyproducts: { name: "Worthy Products", system: "Odoo", logo: "/logos/worthy-products-mark.png", colour: "var(--co-north)" },
   dutchrusk: { name: "Dutch Rusk", system: "Ostendo", logo: "/logos/dutch-rusk.png", colour: "var(--co-south)" },
 };
-function TradeTab() {
+function TradeTab({ nonce = 0 }) {
   const [d, setD] = useState(null);
   const [err, setErr] = useState("");
   const [show, setShow] = useState("all");
   useEffect(() => {
     let stop = false;
-    fetch("/api/trade-tracker", { cache: "no-store" }).then(async (r) => { const j = await r.json(); if (!r.ok) throw new Error(j.error || `Error ${r.status}`); return j; })
+    setErr("");
+    fetch(`/api/trade-tracker${nonce ? "?fresh=1" : ""}`, { cache: "no-store" }).then(async (r) => { const j = await r.json(); if (!r.ok) throw new Error(j.error || `Error ${r.status}`); return j; })
       .then((j) => { if (!stop) setD(j); }).catch((e) => { if (!stop) setErr(String(e.message || e)); });
     return () => { stop = true; };
-  }, []);
+  }, [nonce]);
   if (err && !d) return <section className={s.card} style={{ marginTop: 14 }}><div className={s.err} role="alert">The trade sign-up figures could not load: {err}</div></section>;
   if (!d) return <section className={s.card} style={{ marginTop: 14 }}><div className={s.skeleton} style={{ height: 260 }} /></section>;
   const W = `${dShort(d.window.from)} to ${dShort(d.window.to)}`, P = `${dShort(d.previous.from)} to ${dShort(d.previous.to)}`;
   const pctOf = (a, b) => (b ? `${Math.floor((a / b) * 100)}%` : "-");
+  const both = (f) => f(d.sites.worthyproducts) + f(d.sites.dutchrusk);
+  const apps = both((x) => x.applications), newNow = both((x) => x.newAccounts[0]), newBefore = both((x) => x.newAccounts[1]);
+  const fromWeb = both((x) => x.fromWeb), ordNow = both((x) => x.ordered[0]), ordBefore = both((x) => x.ordered[1]);
+  const appsOrdered = both((x) => x.applicantsOrdered);
+  // Applications by week since the launch: a real series for the trend line
+  const weeks = [];
+  for (let t = Date.parse(`${d.window.from}T12:00:00Z`), e = Date.parse(`${d.window.to}T12:00:00Z`); t <= e; t += 7 * 864e5) {
+    const a = new Date(t).toISOString().slice(0, 10), z = new Date(Math.min(t + 6 * 864e5, e)).toISOString().slice(0, 10);
+    weeks.push(d.applicants.filter((r) => r.applied >= a && r.applied <= z).length);
+  }
   const list = d.applicants.filter((r) => show === "all" || (show === "waiting" ? !r.setUp : r.site === show));
-  const setUpText = (r) => (r.setUp === "new" ? "New account" : r.setUp === "existing" ? "Already a customer" : "Not yet");
+  const SETUP = { new: ["New account", s.pillGreen], existing: ["Already a customer", s.pillInk] };
+  const Logo = ({ id, size = 18 }) => <img src={TRADE_SITE[id].logo} alt="" width={size} height={size} style={{ borderRadius: 999, objectFit: "contain", background: "#fff", flex: "none" }} />;
   return (
     <div className={s.fade}>
+      <section className={s.kpis}>
+        <div className={s.kpi}>
+          <div className={s.kpiHead}><span className={s.kpiName}>Web applications</span></div>
+          <div className={s.kpiBody}><div className={s.kpiNum}>{n0(apps)}</div>{weeks.length > 1 && <SparkLine values={weeks} label="Applications by week" />}</div>
+        </div>
+        <div className={s.kpi}>
+          <div className={s.kpiHead}><span className={s.kpiName}>New accounts</span><Delta now={newNow} before={newBefore} /></div>
+          <div className={s.kpiBody}><div className={s.kpiNum}>{n0(newNow)}</div></div>
+        </div>
+        <div className={s.kpi}>
+          <div className={s.kpiHead}><span className={s.kpiName}>New accounts from the form</span></div>
+          <div className={s.kpiBody}><div className={s.kpiNum}>{n0(fromWeb)}<small> {pctOf(fromWeb, newNow)}</small></div></div>
+        </div>
+        <div className={s.kpi}>
+          <div className={s.kpiHead}><span className={s.kpiName}>New accounts that ordered</span><Delta now={ordNow} before={ordBefore} /></div>
+          <div className={s.kpiBody}><div className={s.kpiNum}>{n0(ordNow)}{appsOrdered ? <small> {n0(appsOrdered)} from the form</small> : null}</div></div>
+        </div>
+      </section>
+
       <div className={s.grid2} style={{ marginTop: 14 }}>
         {Object.entries(TRADE_SITE).map(([id, site]) => {
           const x = d.sites[id];
@@ -2523,7 +2554,7 @@ function TradeTab() {
           return (
             <section key={id} className={s.card} style={{ boxShadow: `inset 3px 0 0 ${site.colour}` }}>
               <div className={s.cardHead}>
-                <Title icon="users"><span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}><img src={site.logo} alt="" width="22" height="22" style={{ borderRadius: 999, objectFit: "contain", background: "#fff" }} />{site.name}</span></Title>
+                <h2 className={`${s.cardTitle} ${s.titleRow}`}><span className={s.titleIcon}><Logo id={id} /></span><span>{site.name}</span></h2>
                 <Range>{W}</Range>
               </div>
               <div className={s.tableWrap}>
@@ -2554,20 +2585,22 @@ function TradeTab() {
           <div className={s.tableWrap}>
             <table className={s.table}>
               <caption className="sr-only">Every web application</caption>
-              <thead><tr><th scope="col">Applied</th><th scope="col">Site</th><th scope="col">Business</th><th scope="col">Set up</th><th scope="col">On</th><th scope="col">By</th><th scope="col">Account</th><th scope="col">First order</th><th scope="col" style={{ textAlign: "right" }}>Orders</th></tr></thead>
-              <tbody>{list.map((r) => (
-                <tr key={r.id}>
-                  <td style={{ whiteSpace: "nowrap" }}>{dShort(r.applied)}</td>
-                  <td style={{ whiteSpace: "nowrap" }}>{TRADE_SITE[r.site]?.name}</td>
-                  <td>{r.business}</td>
-                  <td style={{ whiteSpace: "nowrap" }}><span className={`${s.pill} ${r.setUp === "new" ? s.pillGreen : r.setUp ? "" : s.pillGrey}`}>{setUpText(r)}</span>{r.match === "name" ? <span className={s.rowMeta}> by name</span> : null}</td>
-                  <td style={{ whiteSpace: "nowrap" }}>{r.setUpOn ? dShort(r.setUpOn) : "-"}</td>
-                  <td>{r.setUpBy || "-"}</td>
-                  <td>{r.account || "-"}</td>
-                  <td style={{ whiteSpace: "nowrap" }}>{r.firstOrder ? dShort(r.firstOrder) : "-"}</td>
-                  <td style={{ textAlign: "right" }}>{r.orders || "-"}</td>
-                </tr>
-              ))}</tbody>
+              <thead><tr><th scope="col">Applied</th><th scope="col">Site</th><th scope="col">Business</th><th scope="col">Set up</th><th scope="col">On</th><th scope="col">Account</th><th scope="col">First order</th><th scope="col" style={{ textAlign: "right" }}>Orders</th></tr></thead>
+              <tbody>{list.map((r) => {
+                const [label, cls] = SETUP[r.setUp] || ["Not yet", s.pillGrey];
+                return (
+                  <tr key={r.id}>
+                    <td style={{ whiteSpace: "nowrap" }}>{dShort(r.applied)}</td>
+                    <td style={{ whiteSpace: "nowrap" }}><span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}><Logo id={r.site} />{TRADE_SITE[r.site]?.name}</span></td>
+                    <td>{r.business}</td>
+                    <td style={{ whiteSpace: "nowrap" }}><span className={`${s.pill} ${cls}`}>{label}</span></td>
+                    <td style={{ whiteSpace: "nowrap" }}>{r.setUpOn ? dShort(r.setUpOn) : "-"}</td>
+                    <td>{r.account || "-"}</td>
+                    <td style={{ whiteSpace: "nowrap" }}>{r.firstOrder ? dShort(r.firstOrder) : "-"}</td>
+                    <td style={{ textAlign: "right", fontWeight: r.orders ? 600 : 400 }}>{r.orders || "-"}</td>
+                  </tr>
+                );
+              })}</tbody>
             </table>
           </div>
         )}
