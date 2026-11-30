@@ -22,6 +22,11 @@ Every rule Pratham has set for the Worthy Digital Dashboard and the Command Cent
 - Never add up figures whose sources changed over time (for example Dutch Rusk moving onto the online store from July 2026): show each source on its own so a migration never reads as growth.
 - No repeated numbers on one page (the old "From orders to profit" card repeated the headline strip and was removed).
 
+- **Like with like, always** (30 Nov 2026 audit): a comparison uses the same months AND the same base on both sides. Last year is summed over the same months as this year (never all 12 against year to date: it read last year's gross profit as -NZ$2.59m), and margin, gross profit and cost use the sales that have a cost on both sides (`marginRevenue` South, `costedRevenue` North/Oceania, `marginableRevenue` in the page). No growth against a nothing-or-negative base, and never a part month against a whole one.
+- **An average says what it covers**: the Overview's "average a month" names its months ("Apr to Oct, full months") so it is never mistaken for the year-to-date figure beside it (which includes the month in progress).
+- **When the way a figure is worked out changes, rename its shared cache** (e.g. `ostendo-route-vN` in lib/ostendoCache.js) and check the PAGE afterwards, not only the data route: an old saved copy kept showing 17.8% after the fix (30 Nov 2026).
+- **Finance's own figure wins where the system cannot give the true one** (lib/financeMonths.js, South June 2026), applied only while the system's sales still equal finance's.
+
 ## 3. Colour
 
 - (Replaced 30 Nov 2026 by the concept's colours, see 4b.) Three colours, about 60 / 30 / 10: page off-white `--page #f5f4ef`, ink `--ink #141614` (with `--ink2`, `--mute`), and **iris** accent `--orange #4B5BD6` (the variable name is historical). Iris as text uses `--orange-ink #3D4CC4` (6.6:1). Tint: `--accent-tint #eef0fd`.
