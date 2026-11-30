@@ -3013,6 +3013,8 @@ export default function EcommerceDashboard({ section = "overview" }) {
       if (start > daysInMonth) return "";
       range = `${start}–${end} ${MONTH_NAMES[month]}`;
     }
+    // A week of one day so far (a Monday that starts the last week) reads "30 Nov", never "30–30 Nov"
+    range = String(range).replace(/^(\d+)\s*[–-]\s*(\d+)\b/, (m, a, b) => (a === b ? a : m));
     return short ? range : `${range} ${year}`;
   };
 
