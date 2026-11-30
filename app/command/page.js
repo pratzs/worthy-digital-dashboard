@@ -2528,9 +2528,8 @@ function TradeTab({ nonce = 0, onRead }) {
     const n = daysSince(r.applied);
     return [n === 0 ? "Waiting, today" : `Waiting ${n} day${n === 1 ? "" : "s"}`, n > 7 ? s.pillWarn : s.pillGrey];
   };
-  // Applicants type their own name: all lower or all upper case is tidied, anything else is kept as typed
-  const tidy = (t) => (t && (t === t.toLowerCase() || t === t.toUpperCase())
-    ? t.toLowerCase().replace(/\b([a-z])/g, (m) => m.toUpperCase()).replace(/\bLtd\b/g, "Ltd").replace(/\bNz\b/g, "NZ") : t);
+  // Applicants type their own name: one typed all in lower case gets capitals, anything else stays as typed
+  const tidy = (t) => (t && t === t.toLowerCase() ? t.replace(/\b([a-z])/g, (m) => m.toUpperCase()) : t);   // only all-lower-case names; KP, HL kept
   const none = <span className={s.rowMeta}>-</span>;
   const Logo = ({ id, size = 18 }) => <img src={TRADE_SITE[id].logo} alt="" width={size} height={size} style={{ borderRadius: 999, objectFit: "contain", background: "#fff", flex: "none" }} />;
   const SiteName = ({ id }) => <span style={{ display: "inline-flex", alignItems: "center", gap: 8, whiteSpace: "nowrap" }}><Logo id={id} />{TRADE_SITE[id].name}</span>;
