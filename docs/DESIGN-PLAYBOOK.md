@@ -27,6 +27,10 @@ Every rule Pratham has set for the Worthy Digital Dashboard and the Command Cent
 - **When the way a figure is worked out changes, rename its shared cache** (e.g. `ostendo-route-vN` in lib/ostendoCache.js) and check the PAGE afterwards, not only the data route: an old saved copy kept showing 17.8% after the fix (30 Nov 2026).
 - **Finance's own figure wins where the system cannot give the true one** (lib/financeMonths.js, South June 2026), applied only while the system's sales still equal finance's.
 
+- **Main cards (Pratham's reference, 30 Nov 2026), every page:** label top left, change top right, the figure bottom left and its trend line (`SparkLine`, a real series only, the month in progress left out) bottom right; last year's figure and the dates below. A figure NEVER breaks onto two lines: it is sized to its card and its length (`min(34px, 150/len cqi)`, `.kpi` is a size container) and a long figure pushes the trend line under it.
+- **Re-verify your own work visually** (Pratham, 30 Nov 2026): after every visual change, look at a screenshot of the changed area AND measure (no wrapped figures, nothing outside its card, gaps 14px), before saying it is done.
+- **A saved copy is never made from a failed read**: a summary where any source failed is returned as it is and read again next time (the Ecom card kept a failed shop read and showed $0 for half an hour). A shop whose figures failed says so; it is never shown as $0.
+
 ## 3. Colour
 
 - (Replaced 30 Nov 2026 by the concept's colours, see 4b.) Three colours, about 60 / 30 / 10: page off-white `--page #f5f4ef`, ink `--ink #141614` (with `--ink2`, `--mute`), and **iris** accent `--orange #4B5BD6` (the variable name is historical). Iris as text uses `--orange-ink #3D4CC4` (6.6:1). Tint: `--accent-tint #eef0fd`.
