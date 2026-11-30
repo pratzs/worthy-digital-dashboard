@@ -13,7 +13,7 @@ export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
 export async function GET(request) {
-  if (request.headers.get('x-worthy-role') !== 'mgmt') return NextResponse.json({ error: 'Not available to your department' }, { status: 403 });
+  if (!request.headers.get('x-worthy-role')   /* who may open the Command Center is decided in middleware.js by their menus (a Marketing group built on Purchasing too, 1 Dec 2026); a Management-only check here sent Anu back to the sign-in page */) return NextResponse.json({ error: 'Not available to your department' }, { status: 403 });
   setOidcToken(request.headers.get('x-vercel-oidc-token'));
   const q = new URL(request.url).searchParams;
   // Setup check: which GA4 properties the reader can see, and whether the Google sign-in works at all.

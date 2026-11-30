@@ -431,7 +431,7 @@ export default function CommandCenter() {
     setLoading(true);
     try {
       const r = await fetch(`/api/command${fresh ? "?fresh=1" : ""}`, { cache: "no-store" });
-      if (r.status === 401 || r.status === 403) { window.location.href = "/login"; return; }
+      if (r.status === 401) { window.location.href = "/login"; return; }   // signed out; a refusal (403) is shown, never a sign-out loop
       const j = await r.json();
       if (!r.ok) throw new Error(j.error || `Error ${r.status}`);
       setData(j); setLive(j.live); setAsana(j.asana); setClickup(j.clickup); setBoard(j.board); setLog(j.log || []); setLiveAt(j.liveAt || j.builtAt); setTodayNow(j.todayNow); setLoadedAt(j.builtAt); setFailed("");

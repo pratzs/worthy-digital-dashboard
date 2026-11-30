@@ -32,7 +32,7 @@ export const maxDuration = 300;
 const denied = () => NextResponse.json({ error: 'Not available to your department' }, { status: 403 });
 
 export async function GET(request) {
-  if (request.headers.get('x-worthy-role') !== 'mgmt') return denied();
+  if (!request.headers.get('x-worthy-role')   /* who may open the Command Center is decided in middleware.js by their menus (a Marketing group built on Purchasing too, 1 Dec 2026); a Management-only check here sent Anu back to the sign-in page */) return denied();
   setOidcToken(request.headers.get('x-vercel-oidc-token'));
   const q = new URL(request.url).searchParams;
   if (q.get('enquiries') === '1') {
@@ -82,7 +82,7 @@ export async function GET(request) {
 }
 
 export async function POST(request) {
-  if (request.headers.get('x-worthy-role') !== 'mgmt') return denied();
+  if (!request.headers.get('x-worthy-role')   /* who may open the Command Center is decided in middleware.js by their menus (a Marketing group built on Purchasing too, 1 Dec 2026); a Management-only check here sent Anu back to the sign-in page */) return denied();
   let body;
   try { body = await request.json(); } catch { return NextResponse.json({ error: 'Bad request' }, { status: 400 }); }
   const person = request.headers.get('x-worthy-person') || 'management';

@@ -5,7 +5,7 @@ import { saveManual } from '@/lib/socialManual';
 export const dynamic = 'force-dynamic';
 
 export async function POST(request) {
-  if (request.headers.get('x-worthy-role') !== 'mgmt') return NextResponse.json({ error: 'Not available to your department' }, { status: 403 });
+  if (!request.headers.get('x-worthy-role')   /* who may open the Command Center is decided in middleware.js by their menus (a Marketing group built on Purchasing too, 1 Dec 2026); a Management-only check here sent Anu back to the sign-in page */) return NextResponse.json({ error: 'Not available to your department' }, { status: 403 });
   let body;
   try { body = await request.json(); } catch { return NextResponse.json({ error: 'Bad request' }, { status: 400 }); }
   try {
