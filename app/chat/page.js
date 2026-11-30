@@ -378,6 +378,7 @@ function KeySetup({ onSaved }) {
 
       <input
         type="password"
+        aria-label={provider === "claude" ? "Your Claude API key" : "Your OpenAI API key"}
         value={key}
         onChange={(e) => setKey(e.target.value)}
         placeholder={provider === "claude" ? "sk-ant-..." : "sk-..."}
@@ -560,6 +561,7 @@ export default function ChatPage() {
             <div className={css.footIn}>
             <div className={css.ask}>
               <input
+                aria-label="Your question"
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && (e.preventDefault(), send())}

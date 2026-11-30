@@ -258,11 +258,11 @@ export default function MySales() {
           {signErr && <div role="alert" className={css.alert}><Icon n="alert" size={16} />{signErr}</div>}
           <div className={css.field}>
             <Icon n="mail" size={17} />
-            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Your email" autoComplete="username" autoFocus required className={css.input} />
+            <input type="email" aria-label="Your work email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Your email" autoComplete="username" autoFocus required className={css.input} />
           </div>
           <div className={css.field}>
             <Icon n="users" size={17} />
-            <input type="password" value={code} onChange={(e) => setCode(e.target.value)} placeholder="Your password" autoComplete="current-password" required className={css.input} />
+            <input type="password" aria-label="Your password" value={code} onChange={(e) => setCode(e.target.value)} placeholder="Your password" autoComplete="current-password" required className={css.input} />
           </div>
           <button type="submit" disabled={signing || code.trim().length < 10 || !email.includes("@")} className={`${css.primary} ${css.wide}`}>
             {signing ? "Checking..." : "Open"}
@@ -331,9 +331,9 @@ export default function MySales() {
                   {fb[i] === "sent" ? <span className={css.fbDone}><Icon n="check" size={14} />Thank you. We will check it.</span> : fb[i] === "good" ? <span className={css.fbDone}><Icon n="check" size={14} />Thank you.</span> : fb[i] === "form" ? (
                     <div className={`${css.card} ${css.fbForm}`}>
                       <div className={css.fbAsk}>What looks wrong? (You can leave this blank.)</div>
-                      <textarea value={fbNote} onChange={(e) => setFbNote(e.target.value)} rows={3} maxLength={400} className={css.textarea} />
+                      <textarea aria-label="What looks wrong" value={fbNote} onChange={(e) => setFbNote(e.target.value)} rows={3} maxLength={400} className={css.textarea} />
                       <div className={css.fbActions}>
-                        <button onClick={() => sendFeedback(i, "wrong", fbNote)} className={css.primary}>Send</button>
+                        <button onClick={() => sendFeedback(i, "wrong", fbNote)} className={css.primary} disabled={fb[i] === "sending"}>{fb[i] === "sending" ? "Sending..." : "Send"}</button>
                         <button onClick={() => setFb((f) => ({ ...f, [i]: undefined }))} className={css.ghost}>Cancel</button>
                       </div>
                     </div>
