@@ -2483,14 +2483,14 @@ function SocialTab({ site, start, end, nonce = 0 }) {
 // ── Ecom and Marketing weekly summary (lib/ecomSummary.js): last week against the week before. A draft to copy or open as
 //    an email; nothing is sent from here. Company sales, salespeople and stock are the management summary on the Overview. ──
 function WeeklySummary() {
-  const [d, setD] = useState(() => cache.get("cc-ecom-summary-v5", 10 * 60 * 1000));
+  const [d, setD] = useState(() => cache.get("cc-ecom-summary-v6", 10 * 60 * 1000));
   const [err, setErr] = useState("");
   const [copied, setCopied] = useState(false);
   const [open, setOpen] = useState(false);
   useEffect(() => {
     let stop = false;
     fetch("/api/summary?kind=ecom", { cache: "no-store" }).then(async (r) => { const j = await r.json(); if (!r.ok) throw new Error(j.error || `Error ${r.status}`); return j; })
-      .then((j) => { if (!stop) { setD(j); cache.set("cc-ecom-summary-v5", j); } }).catch((e) => { if (!stop) setErr(String(e.message || e)); });
+      .then((j) => { if (!stop) { setD(j); cache.set("cc-ecom-summary-v6", j); } }).catch((e) => { if (!stop) setErr(String(e.message || e)); });
     return () => { stop = true; };
   }, []);
   const pctT = (v) => (v == null ? "-" : `${(v * 100).toFixed(2)}%`);
@@ -2511,12 +2511,13 @@ function WeeklySummary() {
         </div>
       </div>
 
+      {d.errors?.length > 0 && <div className={s.err} role="alert" style={{ marginBottom: 10 }}>Some figures could not be read: {d.errors.join("; ")}</div>}
       <div className={s.miniHead}><Icon n="bag" size={13} />Online sales, every channel except Point of Sale</div>
       <div className={s.statLine}>
-        <div className={s.stat}><div className={`${s.statNum} ${s.accentNum}`}>{money(d.online.sales[0])}</div><div className={s.statLabel}>Online sales <Delta now={d.online.sales[0]} before={d.online.sales[1]} /></div></div>
-        <div className={s.stat}><div className={s.statNum}>{n0(d.online.orders[0])}</div><div className={s.statLabel}>Orders <Delta now={d.online.orders[0]} before={d.online.orders[1]} /></div></div>
+        <div className={s.stat}><div className={`${s.statNum} ${s.accentNum}`}>{d.online ? money(d.online.sales[0]) : "-"}</div><div className={s.statLabel}>Online sales {d.online && <Delta now={d.online.sales[0]} before={d.online.sales[1]} />}</div></div>
+        <div className={s.stat}><div className={s.statNum}>{d.online ? n0(d.online.orders[0]) : "-"}</div><div className={s.statLabel}>Orders {d.online && <Delta now={d.online.orders[0]} before={d.online.orders[1]} />}</div></div>
         <div className={s.stat}><div className={s.statNum}>{m ? money(m.grossProfit) : "-"}</div><div className={s.statLabel}>Gross profit{m?.marginPct != null ? ` · ${m.marginPct}% margin` : ""}</div>{m && <div className={s.rowMeta}>On {n0(m.invoicedOrders)} of {n0(m.orders)} orders invoiced</div>}</div>
-        <div className={s.stat}><div className={s.statNum}>{n0(d.online.visits[0])}</div><div className={s.statLabel}>Shop visits, NZ <Delta now={d.online.visits[0]} before={d.online.visits[1]} /></div></div>
+        <div className={s.stat}><div className={s.statNum}>{d.online ? n0(d.online.visits[0]) : "-"}</div><div className={s.statLabel}>Shop visits, NZ {d.online && <Delta now={d.online.visits[0]} before={d.online.visits[1]} />}</div></div>
       </div>
 
       <div className={s.grid2} style={{ marginTop: 18 }}>
