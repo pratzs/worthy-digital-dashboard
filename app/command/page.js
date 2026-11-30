@@ -585,7 +585,7 @@ export default function CommandCenter() {
         <div className={s.head} id="main" tabIndex={-1}>
           <div>
             <h1 className={s.title}>{tab === "dashboard" ? "Command Center" : TABS.find((t) => t.id === tab).label}</h1>
-            <div className={s.sub}><span className={s.liveDot} />{tab === "trade" ? <><span>Worthy Products and Dutch Rusk</span><span>·</span><span>New form since 10 Nov 2026, to now</span>{tradeAt && <><span>·</span><span>Updated {nzTime(tradeAt)}</span></>}</> : <>{updatedText}<span>·</span><span>{siteName(site)}</span><span>·</span><span>{rangeText}</span></>}</div>
+            <div className={s.sub}><span className={s.liveDot} />{tab === "trade" ? <span>{tradeAt ? `Updated ${nzTime(tradeAt)}` : "Loading"}</span> : <>{updatedText}<span>·</span><span>{siteName(site)}</span><span>·</span><span>{rangeText}</span></>}</div>
           </div>
           <div className={s.actions}>
             <button type="button" className={s.btn} onClick={refreshAll} disabled={loading}><Icon n="refresh" size={15} className={loading ? s.spin : ""} />{loading ? "Refreshing" : <Win win="Get the latest wins">Refresh</Win>}</button>
@@ -2500,7 +2500,6 @@ function TradeTab({ nonce = 0, onRead }) {
   const [show, setShow] = useState("all");
   useEffect(() => {
     let stop = false;
-    setErr("");
     const load = (fresh) => fetch(`/api/trade-tracker${fresh ? "?fresh=1" : ""}`, { cache: "no-store" }).then(async (r) => { const j = await r.json(); if (!r.ok) throw new Error(j.error || `Error ${r.status}`); return j; })
       .then((j) => { if (!stop) { setD(j); setErr(""); onRead?.(j.generatedAt); } }).catch((e) => { if (!stop) setErr(String(e.message || e)); });
     load(nonce > 0);
@@ -2509,76 +2508,87 @@ function TradeTab({ nonce = 0, onRead }) {
   }, [nonce]);
   if (err && !d) return <section className={s.card} style={{ marginTop: 14 }}><div className={s.err} role="alert">The trade sign-up figures could not load: {err}</div></section>;
   if (!d) return <section className={s.card} style={{ marginTop: 14 }}><div className={s.skeleton} style={{ height: 260 }} /></section>;
-  const W = `${dShort(d.window.from)} to ${dShort(d.window.to)}`;
-  const pctOf = (a, b) => (b ? `${Math.floor((a / b) * 100)}%` : "-");
-  // Ecommerce view: only applications made on the websites, what became of them and what they have bought since
+
+  const pctOf = (a, b) => (b ? `${Math.floor((a / b) * 100)}%` : "");
   const stats = (rs) => ({ apps: rs.length, setUp: rs.filter((r) => r.setUp).length, waiting: rs.filter((r) => !r.setUp).length,
     ordered: rs.filter((r) => r.orders).length, invoiced: rs.reduce((t, r) => t + (r.invoiced || 0), 0) });
   const all = stats(d.applicants);
-  // Applications so far, day by day since the launch (a real series, full days only)
-  const weeks = [];
+  const bySite = Object.keys(TRADE_SITE).map((id) => ({ id, ...stats(d.applicants.filter((r) => r.site === id)) }));
+  // Applications so far, day by day since the launch (a real series)
+  const sofar = [];
   for (let t = Date.parse(`${d.window.from}T12:00:00Z`), e = Date.parse(`${d.window.to}T12:00:00Z`); t <= e; t += 864e5) {
     const z = new Date(t).toISOString().slice(0, 10);
-    weeks.push(d.applicants.filter((r) => r.applied <= z).length);
+    sofar.push(d.applicants.filter((r) => r.applied <= z).length);
   }
-  const list = d.applicants.filter((r) => show === "all" || (show === "waiting" ? !r.setUp : r.site === show));
-  const SETUP = { new: [(x) => `New account in ${x}`, s.pillGreen], existing: [(x) => `Already in ${x}`, s.pillInk] };
+  // A business we already had (new owner, re-application) is still a customer won on the website: both read "Set up"
+  const todayNz = new Date().toLocaleDateString("en-CA", { timeZone: "Pacific/Auckland" });
+  const daysSince = (ymd) => Math.max(0, Math.round((Date.parse(`${todayNz}T12:00:00Z`) - Date.parse(`${ymd}T12:00:00Z`)) / 864e5));
+  const status = (r) => {
+    if (r.setUp) return ["Set up", s.pillGreen];
+    const n = daysSince(r.applied);
+    return [n === 0 ? "Waiting, today" : `Waiting ${n} day${n === 1 ? "" : "s"}`, n > 7 ? s.pillWarn : s.pillGrey];
+  };
+  // Applicants type their own name: all lower or all upper case is tidied, anything else is kept as typed
+  const tidy = (t) => (t && (t === t.toLowerCase() || t === t.toUpperCase())
+    ? t.toLowerCase().replace(/\b([a-z])/g, (m) => m.toUpperCase()).replace(/\bLtd\b/g, "Ltd").replace(/\bNz\b/g, "NZ") : t);
+  const none = <span className={s.rowMeta}>-</span>;
   const Logo = ({ id, size = 18 }) => <img src={TRADE_SITE[id].logo} alt="" width={size} height={size} style={{ borderRadius: 999, objectFit: "contain", background: "#fff", flex: "none" }} />;
+  const SiteName = ({ id }) => <span style={{ display: "inline-flex", alignItems: "center", gap: 8, whiteSpace: "nowrap" }}><Logo id={id} />{TRADE_SITE[id].name}</span>;
+  const list = d.applicants.filter((r) => show === "all" || (show === "waiting" ? !r.setUp : r.site === show));
+  const R = { textAlign: "right" };
+
   return (
     <div className={s.fade}>
       <section className={s.kpis}>
         <div className={s.kpi}>
           <div className={s.kpiHead}><span className={s.kpiName}>Web applications</span></div>
-          <div className={s.kpiBody}><div className={s.kpiNum}>{n0(all.apps)}</div>{weeks.length > 1 && <SparkLine values={weeks} label="Applications so far, by day" />}</div>
+          <div className={s.kpiBody}><div className={s.kpiNum}>{n0(all.apps)}</div>{sofar.length > 1 && <SparkLine values={sofar} label="Applications so far, by day" />}</div>
         </div>
         <div className={s.kpi}>
-          <div className={s.kpiHead}><span className={s.kpiName}>Set up as customers</span></div>
-          <div className={s.kpiBody}><div className={s.kpiNum}>{n0(all.setUp)}<small> {pctOf(all.setUp, all.apps)}</small></div></div>
+          <div className={s.kpiHead}><span className={s.kpiName}>Set up as customers</span><span className={`${s.pill} ${s.pillGrey}`}>{pctOf(all.setUp, all.apps)}</span></div>
+          <div className={s.kpiBody}><div className={s.kpiNum}>{n0(all.setUp)}</div></div>
         </div>
         <div className={s.kpi}>
-          <div className={s.kpiHead}><span className={s.kpiName}>Have ordered</span></div>
-          <div className={s.kpiBody}><div className={s.kpiNum}>{n0(all.ordered)}<small> {pctOf(all.ordered, all.apps)}</small></div></div>
+          <div className={s.kpiHead}><span className={s.kpiName}>Have ordered</span><span className={`${s.pill} ${s.pillGrey}`}>{pctOf(all.ordered, all.apps)}</span></div>
+          <div className={s.kpiBody}><div className={s.kpiNum}>{n0(all.ordered)}</div></div>
         </div>
         <div className={s.kpi}>
           <div className={s.kpiHead}><span className={s.kpiName}>Invoiced, ex GST</span></div>
-          <div className={s.kpiBody}><div className={`${s.kpiNum} ${s.accentNum || ""}`}>{money(all.invoiced)}</div></div>
+          <div className={s.kpiBody}><div className={`${s.kpiNum} ${s.accentNum}`}>{money(all.invoiced)}</div></div>
         </div>
       </section>
 
-      <div className={s.grid2} style={{ marginTop: 14 }}>
-        {Object.entries(TRADE_SITE).map(([id, site]) => {
-          const x = stats(d.applicants.filter((r) => r.site === id));
-          const rows = [
-            ["Web applications", n0(x.apps)],
-            [`Set up in ${site.system}`, `${n0(x.setUp)} (${pctOf(x.setUp, x.apps)})`],
-            ["Not set up yet", n0(x.waiting)],
-            ["Have ordered", n0(x.ordered)],
-            ["Invoiced, ex GST", money(x.invoiced)],
-          ];
-          return (
-            <section key={id} className={s.card} style={{ boxShadow: `inset 3px 0 0 ${site.colour}` }}>
-              <div className={s.cardHead}>
-                <h2 className={`${s.cardTitle} ${s.titleRow}`}><span className={s.titleIcon}><Logo id={id} /></span><span>{site.name}</span></h2>
-                <Range>{W}</Range>
-              </div>
-              <div className={s.tableWrap}>
-                <table className={s.table}>
-                  <caption className="sr-only">{site.name}: applications from the website</caption>
-                  <tbody>{rows.map(([label, now]) => (
-                    <tr key={label}><td>{label}</td><td style={{ textAlign: "right", fontWeight: 600 }}>{now}</td></tr>
-                  ))}</tbody>
-                </table>
-              </div>
-            </section>
-          );
-        })}
-      </div>
+      <section className={s.card} style={{ marginTop: 14 }}>
+        <div className={s.cardHead}><Title icon="users">By site</Title><Range>{dShort(d.window.from)} to {dShort(d.window.to)}</Range></div>
+        <div className={s.tableWrap}>
+          <table className={s.table}>
+            <caption className="sr-only">Web applications by site</caption>
+            <thead><tr><th scope="col">Site</th><th scope="col" style={R}>Applications</th><th scope="col" style={R}>Set up</th><th scope="col" style={R}>Waiting</th><th scope="col" style={R}>Ordered</th><th scope="col" style={R}>Invoiced, ex GST</th></tr></thead>
+            <tbody>
+              {bySite.map((x) => (
+                <tr key={x.id}>
+                  <td><SiteName id={x.id} /></td>
+                  <td style={R}>{n0(x.apps)}</td>
+                  <td style={R}>{n0(x.setUp)} <span className={s.rowMeta}>{pctOf(x.setUp, x.apps)}</span></td>
+                  <td style={R}>{x.waiting ? n0(x.waiting) : none}</td>
+                  <td style={R}>{x.ordered ? n0(x.ordered) : none}</td>
+                  <td style={R}>{x.invoiced ? money(x.invoiced) : none}</td>
+                </tr>
+              ))}
+              <tr style={{ fontWeight: 600 }}>
+                <td>Total</td><td style={R}>{n0(all.apps)}</td><td style={R}>{n0(all.setUp)} <span className={s.rowMeta}>{pctOf(all.setUp, all.apps)}</span></td>
+                <td style={R}>{all.waiting ? n0(all.waiting) : none}</td><td style={R}>{all.ordered ? n0(all.ordered) : none}</td><td style={R}>{all.invoiced ? money(all.invoiced) : none}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
 
       <section className={s.card} style={{ marginTop: 14 }}>
         <div className={s.cardHead}>
-          <Title icon="calendar">Every web application</Title>
+          <Title icon="calendar">Applications</Title>
           <div className={s.seg} role="group" aria-label="Which applications">
-            {[["all", "All"], ["worthyproducts", "Worthy Products"], ["dutchrusk", "Dutch Rusk"], ["waiting", "Not set up yet"]].map(([id, l]) => (
+            {[["all", "All"], ["worthyproducts", "Worthy Products"], ["dutchrusk", "Dutch Rusk"], ["waiting", `Waiting${all.waiting ? ` ${all.waiting}` : ""}`]].map(([id, l]) => (
               <button key={id} type="button" className={show === id ? s.segOn : ""} aria-pressed={show === id} onClick={() => setShow(id)}>{l}</button>
             ))}
           </div>
@@ -2586,20 +2596,20 @@ function TradeTab({ nonce = 0, onRead }) {
         {!list.length ? <div className={s.empty}>None</div> : (
           <div className={s.tableWrap}>
             <table className={s.table}>
-              <caption className="sr-only">Every web application</caption>
-              <thead><tr><th scope="col">Applied</th><th scope="col">Site</th><th scope="col">Customer</th><th scope="col">Set up in system</th><th scope="col">Set up on</th><th scope="col">Account in our system</th><th scope="col" style={{ textAlign: "right" }}>Orders</th><th scope="col" style={{ textAlign: "right" }}>Invoiced, ex GST</th></tr></thead>
+              <caption className="sr-only">Every web application, newest first</caption>
+              <thead><tr><th scope="col">Applied</th><th scope="col">Site</th><th scope="col">Customer</th><th scope="col">Set up in system</th><th scope="col">Set up on</th><th scope="col">Account in our system</th><th scope="col" style={R}>Orders</th><th scope="col" style={R}>Invoiced, ex GST</th></tr></thead>
               <tbody>{list.map((r) => {
-                const [lf, cls] = SETUP[r.setUp] || [() => "Not yet", s.pillGrey]; const label = lf(TRADE_SITE[r.site]?.system);
+                const [label, cls] = status(r);
                 return (
                   <tr key={r.id}>
                     <td style={{ whiteSpace: "nowrap" }}>{dShort(r.applied)}</td>
-                    <td style={{ whiteSpace: "nowrap" }}><span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}><Logo id={r.site} />{TRADE_SITE[r.site]?.name}</span></td>
-                    <td>{r.business}</td>
+                    <td><SiteName id={r.site} /></td>
+                    <td style={{ fontWeight: 500 }}>{tidy(r.business)}</td>
                     <td style={{ whiteSpace: "nowrap" }}><span className={`${s.pill} ${cls}`}>{label}</span></td>
-                    <td style={{ whiteSpace: "nowrap" }}>{r.setUpOn ? dShort(r.setUpOn) : "-"}</td>
-                    <td>{r.account || "-"}</td>
-                    <td style={{ textAlign: "right", fontWeight: r.orders ? 600 : 400 }}>{r.orders || "-"}</td>
-                    <td style={{ textAlign: "right", fontWeight: r.invoiced ? 600 : 400, whiteSpace: "nowrap" }}>{r.invoiced ? money(r.invoiced) : "-"}</td>
+                    <td style={{ whiteSpace: "nowrap" }}>{r.setUpOn ? dShort(r.setUpOn) : none}</td>
+                    <td>{r.account || none}</td>
+                    <td style={R}>{r.orders || none}</td>
+                    <td style={{ ...R, whiteSpace: "nowrap" }}>{r.invoiced ? money(r.invoiced) : none}</td>
                   </tr>
                 );
               })}</tbody>
