@@ -26,6 +26,7 @@ const CC_TABS = [
   { id: "listings", label: "Listings", icon: "pin" },
   { id: "pipeline", label: "Pipeline", icon: "flow" },
   { id: "meeting", label: "Ecom x Marketing", icon: "calendar" },
+  { id: "trade", label: "Trade sign-ups", icon: "users" },
 ];
 /* Groups by relationship, most used first */
 const GROUPS = [

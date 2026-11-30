@@ -131,6 +131,7 @@
 .pillInk { background: rgba(20,22,20,.09); color: var(--ink); }
 .pillSoft { background: transparent; color: var(--ink2); box-shadow: inset 0 0 0 1px rgba(20,22,20,.16); }
 .pillGrey { background: #eceeea; color: var(--mute); }
+.pillGreen { background: var(--up-bg); color: var(--up); }
 .pillAccent { background: var(--orange-bg); color: #b5620e; }
 .pillAccent::before { background: var(--orange); }
 .pillPlain::before { display: none; }
@@ -662,8 +663,33 @@ div + div > .usGroupHead { margin-top: 14px; }
 .usActions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
 .usOk { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-radius: 14px; background: var(--up-bg); color: var(--up); font-size: 14px; }
 .usDanger { color: var(--down); }
+.usSteps { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.usSteps li { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 12px; align-items: start; font-size: 15px; line-height: 1.6; color: var(--ink2); }
+.usSteps li > div { display: block; padding-top: 2px; }
+.usSteps li > div > .btn, .usSteps li > div > a, .usSteps li > div > button { margin: 6px 0 0 8px; vertical-align: middle; }
+.usStepNo { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 999px; background: #fff; border: 1px solid var(--line); font-family: var(--font-figure); font-size: 14px; color: var(--ink); }
+.usStepFirst { background: var(--orange); border-color: var(--orange); color: #fff; }
+.usCode { font-family: Consolas, Menlo, monospace; font-size: 13px; padding: 3px 9px; border-radius: 8px; background: var(--tube-bg); border: 1px solid var(--line); color: var(--ink); word-break: break-all; }
+/* MAIN CARDS (30 Nov 2026, Pratham's reference, every page): label top left, change top right, the figure bottom left,
+   its trend line bottom right; then last year's figure and the dates. */
+.kpiHead { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 26px; }
+.kpiName { font-size: 14.5px; font-weight: 500; color: var(--ink); display: inline-flex; align-items: center; gap: 7px; min-width: 0; }
+.kpi { container-type: inline-size; }
+.kpiBody { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 10px 12px; margin-top: 16px; min-width: 0; }
+.kpiBody .kpiNum { white-space: nowrap; }
+.kpiBody .sparkLine { margin-left: auto; }   /* on its own line under a long figure, it stays at the right */
+.kpiBody > :first-child { min-width: 0; }
+.sparkLine { flex: none; display: block; overflow: visible; transition: transform var(--hover-time, .2s) ease; }
+.kpi:hover .sparkLine { transform: scale(var(--hover-scale)); }
+@media (max-width: 520px) { .sparkLine { width: 84px; height: 32px; } }
+/* Older card markup (figure first, label below) takes the same order: label and change on top, the figure below */
+.kpi { display: flex; flex-direction: column; }
+.kpi > .kpiLabel { order: -1; margin: 0 0 16px; justify-content: space-between; font-size: 14.5px; font-weight: 500; color: var(--ink); }
+.kpi > .kpiTop .chip { display: none; }
 .usLayout { display: grid; grid-template-columns: minmax(280px, 360px) minmax(0, 1fr); gap: var(--gap); align-items: start; }
-@media (max-width: 900px) { .usLayout { grid-template-columns: minmax(0, 1fr); } }
+/* the People list stays in view beside the long person panel, so the column never reads as empty space */
+.usLayout > :first-child { position: sticky; top: 14px; max-height: calc(100vh - 28px); overflow-y: auto; }
+@media (max-width: 900px) { .usLayout { grid-template-columns: minmax(0, 1fr); } .usLayout > :first-child { position: static; max-height: none; } }
 /* A person: who they are and how they sign in on the left, what their AI may use on the right */
 .usTop2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; align-items: start; margin-bottom: 14px; }
 @media (max-width: 1100px) { .usTop2 { grid-template-columns: minmax(0, 1fr); } }

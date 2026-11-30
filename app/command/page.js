@@ -52,6 +52,7 @@ const TABS = [
   { id: "listings", label: "Listings", icon: "pin" },
   { id: "pipeline", label: "Pipeline", icon: "flow" },
   { id: "meeting", label: "Ecom x Marketing", icon: "calendar" },
+  { id: "trade", label: "Trade sign-ups", icon: "users" },
 ];
 
 // ── formatting ──────────────────────────────────────────────────────────────────────────────────────
@@ -482,7 +483,7 @@ export default function CommandCenter() {
   };
   const person = data?.person || "";
   const newItem = (kind, extra = {}) => { setSaveErr(""); setEditing({ kind, status: KINDS[kind].statuses[0], site: site === "all" ? "" : site, owner: person ? cap(person) : "", ...extra }); };
-  const defaultKind = { dashboard: "pipeline", search: "authority", social: "pipeline", outreach: "outreach", listings: "listing", pipeline: "pipeline", meeting: "pipeline", email: "pipeline" }[tab];
+  const defaultKind = { dashboard: "pipeline", search: "authority", social: "pipeline", outreach: "outreach", listings: "listing", pipeline: "pipeline", meeting: "pipeline", email: "pipeline", trade: "pipeline" }[tab];
 
   // ── derived numbers ──
   const today = data?.today || nzTodayIso();
@@ -743,6 +744,7 @@ export default function CommandCenter() {
         {!ccLocked && tab === "outreach" && <BoardTab kind="outreach" items={items} site={site} today={today} onEdit={(x) => { setSaveErr(""); setEditing(x); }} onAdd={newItem} onMove={quickStatus} />}
         {!ccLocked && tab === "listings" && <BoardTab kind="listing" items={items} site={site} today={today} onEdit={(x) => { setSaveErr(""); setEditing(x); }} onAdd={newItem} onMove={quickStatus} />}
         {!ccLocked && tab === "pipeline" && <BoardTab kind="pipeline" onExt={ext} items={[...items, ...external]} site={site} today={today} onEdit={(x) => { setSaveErr(""); setEditing(x); }} onAdd={newItem} onMove={quickStatus} />}
+        {!ccLocked && tab === "trade" && <TradeTab />}
         {!ccLocked && tab === "meeting" && (
           <MeetingTab todayNow={todayNow} data={data} onEvents={openEvents} onExt={ext} external={external} asanaTasks={asanaTasks} asana={asana} site={site} items={items} today={today} w30={w30} start={rStart} end={rEnd} daily={daily} nbClicks={nbClicks} searchRange={searchRange} liveNow={liveNow}
             onEdit={(x) => { setSaveErr(""); setEditing(x); }} onAdd={newItem} onDone={(x) => quickStatus(x, "done")} saving={saving} />
@@ -2482,6 +2484,96 @@ function SocialTab({ site, start, end, nonce = 0 }) {
 // ── Today so far (since midnight NZ) ────────────────────────────────────────────────────────────────
 // ── Ecom and Marketing weekly summary (lib/ecomSummary.js): last week against the week before. A draft to copy or open as
 //    an email; nothing is sent from here. Company sales, salespeople and stock are the management summary on the Overview. ──
+/* TRADE SIGN-UPS (30 Nov 2026): is the step-wise trade form (live 10 Nov on worthyproducts.nz and dutchrusk.co.nz)
+   bringing in new customers? Each site against the same number of days from 10 Oct (the old PDF page), then every web
+   application: set up or not, by whom, and whether it has ordered (lib/tradeTracker.js, one shared read every 30 min). */
+const TRADE_SITE = {
+  worthyproducts: { name: "Worthy Products", system: "Odoo", logo: "/logos/worthy-products-mark.png", colour: "var(--co-north)" },
+  dutchrusk: { name: "Dutch Rusk", system: "Ostendo", logo: "/logos/dutch-rusk.png", colour: "var(--co-south)" },
+};
+function TradeTab() {
+  const [d, setD] = useState(null);
+  const [err, setErr] = useState("");
+  const [show, setShow] = useState("all");
+  useEffect(() => {
+    let stop = false;
+    fetch("/api/trade-tracker", { cache: "no-store" }).then(async (r) => { const j = await r.json(); if (!r.ok) throw new Error(j.error || `Error ${r.status}`); return j; })
+      .then((j) => { if (!stop) setD(j); }).catch((e) => { if (!stop) setErr(String(e.message || e)); });
+    return () => { stop = true; };
+  }, []);
+  if (err && !d) return <section className={s.card} style={{ marginTop: 14 }}><div className={s.err} role="alert">The trade sign-up figures could not load: {err}</div></section>;
+  if (!d) return <section className={s.card} style={{ marginTop: 14 }}><div className={s.skeleton} style={{ height: 260 }} /></section>;
+  const W = `${dShort(d.window.from)} to ${dShort(d.window.to)}`, P = `${dShort(d.previous.from)} to ${dShort(d.previous.to)}`;
+  const pctOf = (a, b) => (b ? `${Math.floor((a / b) * 100)}%` : "-");
+  const list = d.applicants.filter((r) => show === "all" || (show === "waiting" ? !r.setUp : r.site === show));
+  const setUpText = (r) => (r.setUp === "new" ? "New account" : r.setUp === "existing" ? "Already a customer" : "Not yet");
+  return (
+    <div className={s.fade}>
+      <div className={s.grid2} style={{ marginTop: 14 }}>
+        {Object.entries(TRADE_SITE).map(([id, site]) => {
+          const x = d.sites[id];
+          const rows = [
+            ["Web applications", "-", n0(x.applications)],
+            [`New accounts in ${site.system}`, n0(x.newAccounts[1]), n0(x.newAccounts[0])],
+            ["From a web application", "-", `${n0(x.fromWeb)} (${pctOf(x.fromWeb, x.newAccounts[0])})`],
+            ["New accounts that have ordered", n0(x.ordered[1]), n0(x.ordered[0])],
+          ];
+          return (
+            <section key={id} className={s.card} style={{ boxShadow: `inset 3px 0 0 ${site.colour}` }}>
+              <div className={s.cardHead}>
+                <Title icon="users"><span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}><img src={site.logo} alt="" width="22" height="22" style={{ borderRadius: 999, objectFit: "contain", background: "#fff" }} />{site.name}</span></Title>
+                <Range>{W}</Range>
+              </div>
+              <div className={s.tableWrap}>
+                <table className={s.table}>
+                  <caption className="sr-only">{site.name}: new form against the old page</caption>
+                  <thead><tr><th scope="col" /><th scope="col" style={{ textAlign: "right" }}>Old page<br /><span className={s.rowMeta}>{P}</span></th><th scope="col" style={{ textAlign: "right" }}>New form<br /><span className={s.rowMeta}>{W}</span></th></tr></thead>
+                  <tbody>{rows.map(([label, before, now]) => (
+                    <tr key={label}><td>{label}</td><td style={{ textAlign: "right" }} className={s.rowMeta}>{before}</td><td style={{ textAlign: "right", fontWeight: 600 }}>{now}</td></tr>
+                  ))}</tbody>
+                </table>
+              </div>
+              <div className={s.rowMeta} style={{ marginTop: 10 }}>Applicants: {n0(x.setUpNew)} set up as new accounts{x.existing ? `, ${n0(x.existing)} already customers` : ""}, {n0(x.applications - x.setUpNew - x.existing)} not set up yet, {n0(x.applicantsOrdered)} ordered</div>
+            </section>
+          );
+        })}
+      </div>
+
+      <section className={s.card} style={{ marginTop: 14 }}>
+        <div className={s.cardHead}>
+          <Title icon="calendar">Every web application</Title>
+          <div className={s.seg} role="group" aria-label="Which applications">
+            {[["all", "All"], ["worthyproducts", "Worthy Products"], ["dutchrusk", "Dutch Rusk"], ["waiting", "Not set up yet"]].map(([id, l]) => (
+              <button key={id} type="button" className={show === id ? s.segOn : ""} aria-pressed={show === id} onClick={() => setShow(id)}>{l}</button>
+            ))}
+          </div>
+        </div>
+        {!list.length ? <div className={s.empty}>None</div> : (
+          <div className={s.tableWrap}>
+            <table className={s.table}>
+              <caption className="sr-only">Every web application</caption>
+              <thead><tr><th scope="col">Applied</th><th scope="col">Site</th><th scope="col">Business</th><th scope="col">Set up</th><th scope="col">On</th><th scope="col">By</th><th scope="col">Account</th><th scope="col">First order</th><th scope="col" style={{ textAlign: "right" }}>Orders</th></tr></thead>
+              <tbody>{list.map((r) => (
+                <tr key={r.id}>
+                  <td style={{ whiteSpace: "nowrap" }}>{dShort(r.applied)}</td>
+                  <td style={{ whiteSpace: "nowrap" }}>{TRADE_SITE[r.site]?.name}</td>
+                  <td>{r.business}</td>
+                  <td style={{ whiteSpace: "nowrap" }}><span className={`${s.pill} ${r.setUp === "new" ? s.pillGreen : r.setUp ? "" : s.pillGrey}`}>{setUpText(r)}</span>{r.match === "name" ? <span className={s.rowMeta}> by name</span> : null}</td>
+                  <td style={{ whiteSpace: "nowrap" }}>{r.setUpOn ? dShort(r.setUpOn) : "-"}</td>
+                  <td>{r.setUpBy || "-"}</td>
+                  <td>{r.account || "-"}</td>
+                  <td style={{ whiteSpace: "nowrap" }}>{r.firstOrder ? dShort(r.firstOrder) : "-"}</td>
+                  <td style={{ textAlign: "right" }}>{r.orders || "-"}</td>
+                </tr>
+              ))}</tbody>
+            </table>
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
+
 function WeeklySummary() {
   const [d, setD] = useState(() => cache.get("cc-ecom-summary-v6", 10 * 60 * 1000));
   const [err, setErr] = useState("");
