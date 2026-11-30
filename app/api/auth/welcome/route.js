@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 import { signSession, homeFor } from '@/lib/auth';
 import { findByKey, effective } from '@/lib/directory';
-import { readLink, useLink, setPassword, passwordRule } from '@/lib/credentials';
+import { readLink, useLink, setPassword, passwordRule, endSessions } from '@/lib/credentials';
+import { accessFor } from '@/lib/access';
 import { logActivity } from '@/lib/access';
 
 export const dynamic = 'force-dynamic';
@@ -30,13 +31,14 @@ export async function POST(request) {
   if (bad) return NextResponse.json({ error: bad }, { status: 400 });
   if (!(await useLink(b.t))) return NextResponse.json({ error: 'This link has expired or was already used. Ask for a new one.' }, { status: 404 });
   await setPassword(hit.u.key, String(b.password));
+  await endSessions(hit.u.key);   // any older sign-in ends
   await logActivity({ kind: 'password-set', person: hit.u.key, how: hit.x.kind });
 
   const { base: group, dashboard, connector } = hit.e;
   const res = NextResponse.json({ ok: true, dashboard: Boolean(dashboard && group), connector, rep: hit.u.rep, home: dashboard && group ? homeFor(group) : null });
   if (dashboard && group) {
     await logActivity({ kind: 'signin', person: hit.u.key, role: group });
-    res.cookies.set('worthy_auth', await signSession(group, hit.u.key), { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/', maxAge: 60 * 60 * 24 * 30 });
+    res.cookies.set('worthy_auth', await signSession(group, hit.u.key, (await accessFor(hit.u.key, { fresh: true })).sv || 0), { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/', maxAge: 60 * 60 * 24 * 30 });
   }
   return res;
 }

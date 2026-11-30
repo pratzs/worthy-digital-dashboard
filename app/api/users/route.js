@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { ROLES, groupDef, allGroups, USER_ADMIN_GROUPS } from '@/lib/auth';
-import { LOCKABLE, LOCK_IDS, GRANTABLE, accessFor, setAccess, clearAccess, logActivity, recentActivity, labelOf, customGroups, saveCustomGroups, seenAll } from '@/lib/access';
+import { LOCKABLE, LOCK_IDS, GRANTABLE, accessFor, setAccess, clearAccess, logActivity, recentActivity, labelOf, customGroups, saveCustomGroups, seenAll, run } from '@/lib/access';
 import { recentUsage, recentSignins } from '@/lib/repStore';
 import { aiScopeFor, AI_AREAS, AI_AREA_IDS } from '@/lib/aiScope';
 import { repAreasFor, REP_AREA_IDS } from '@/lib/repScope';
@@ -170,7 +170,8 @@ export async function POST(request) {
     if (!name) return bad('Enter their name');
     if (!EMAIL.test(email)) return bad('Enter a valid email');
     if (!(await groupDef(group))) return bad('Choose a group');
-    if (group === 'admin' && (await effective(await findByKey(by))).group !== 'admin') return bad('Only an Administrator can make someone an Administrator');
+    const byP = await findByKey(by);
+    if (group === 'admin' && (!byP || (await effective(byP)).group !== 'admin')) return bad('Only an Administrator can make someone an Administrator');
     if (await findByEmail(email)) return bad('Someone with that email is already listed');
     if (!body.dashboard && !body.connector) return bad('Give them dashboard or connector access, or both');
     const key = await newKey(name, email);
@@ -235,6 +236,7 @@ export async function POST(request) {
       return NextResponse.json({ ok: true });
     }
     await saveTeams({ leads: leads.filter((x) => x.key !== d.key), reps: teams().reps });
+    await run(['SADD', 'removedkeys:v1', d.key]); await run(['DEL', `invitecur:v1:${d.key}`]);
     await clearPassword(d.key);
     await clearAccess(d.key);
     await setLimitFor(d.key, null);
@@ -328,6 +330,7 @@ export async function POST(request) {
     const list = await addedUsers();
     if (body.action === 'remove') {
       await saveAddedUsers(list.filter((x) => x.key !== u.key));
+      await run(['SADD', 'removedkeys:v1', u.key]); await run(['DEL', `invitecur:v1:${u.key}`]);
       await clearAccess(u.key); await clearPassword(u.key);
       await logActivity({ kind: 'user-removed', by, person: u.key, name: u.name });
       return NextResponse.json({ ok: true });
@@ -339,7 +342,7 @@ export async function POST(request) {
     if (other && other.key !== u.key) return bad('Someone else already has that email');
     await saveAddedUsers(list.map((x) => (x.key === u.key ? { ...x, name, email } : x)));
     const a = await accessFor(u.key, { fresh: true });
-    await setAccess(u.key, { ...a, name });
+    await setAccess(u.key, { ...a, name, email });
     await logActivity({ kind: 'user-edited', by, person: u.key });
     return NextResponse.json({ ok: true });
   }

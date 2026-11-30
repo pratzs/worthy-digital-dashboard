@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
-import { verifySession, groupDef } from '@/lib/auth';
+import { verifySession, groupDef, signSession } from '@/lib/auth';
 import { findByKey, findByEmail, effective, addedUsers, saveAddedUsers } from '@/lib/directory';
-import { credentialOf, passwordOk, setPassword, passwordRule, issueLink, sendInviteEmail, underLimit } from '@/lib/credentials';
+import { credentialOf, passwordOk, setPassword, passwordRule, issueLink, sendInviteEmail, underLimit, endSessions } from '@/lib/credentials';
 import { accessFor, setAccess, logActivity } from '@/lib/access';
 
 export const dynamic = 'force-dynamic';
@@ -59,8 +59,11 @@ export async function POST(request) {
     if (rule) return bad(rule);
     if (String(b.next) === String(b.current)) return bad('Choose a password different from the current one');
     await setPassword(u.key, String(b.next));
+    await endSessions(u.key);   // other devices sign in again; this one gets a fresh cookie below
     await logActivity({ kind: 'password-set', person: u.key, how: 'settings' });
-    return NextResponse.json({ ok: true });
+    const res = NextResponse.json({ ok: true });
+    res.cookies.set('worthy_auth', await signSession(m.s.role, u.key, (await accessFor(u.key, { fresh: true })).sv || 0), { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/', maxAge: 60 * 60 * 24 * 30 });
+    return res;
   }
 
   if (b.action === 'reset-link') {
