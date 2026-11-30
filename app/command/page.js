@@ -2506,11 +2506,12 @@ function TradeTab({ nonce = 0 }) {
   }, [nonce]);
   if (err && !d) return <section className={s.card} style={{ marginTop: 14 }}><div className={s.err} role="alert">The trade sign-up figures could not load: {err}</div></section>;
   if (!d) return <section className={s.card} style={{ marginTop: 14 }}><div className={s.skeleton} style={{ height: 260 }} /></section>;
-  const W = `${dShort(d.window.from)} to ${dShort(d.window.to)}`, P = `${dShort(d.previous.from)} to ${dShort(d.previous.to)}`;
+  const W = `${dShort(d.window.from)} to ${dShort(d.window.to)}`;
   const pctOf = (a, b) => (b ? `${Math.floor((a / b) * 100)}%` : "-");
-  const both = (f) => f(d.sites.worthyproducts) + f(d.sites.dutchrusk);
-  const apps = both((x) => x.applications), newNow = both((x) => x.newAccounts[0]), newBefore = both((x) => x.newAccounts[1]);
-  const fromWeb = both((x) => x.fromWeb), ordNow = both((x) => x.ordered[0]), ordBefore = both((x) => x.ordered[1]);
+  // Ecommerce view: only applications made on the websites, what became of them and what they have bought since
+  const stats = (rs) => ({ apps: rs.length, setUp: rs.filter((r) => r.setUp).length, waiting: rs.filter((r) => !r.setUp).length,
+    ordered: rs.filter((r) => r.orders).length, invoiced: rs.reduce((t, r) => t + (r.invoiced || 0), 0) });
+  const all = stats(d.applicants);
   // Applications so far, day by day since the launch (a real series, full days only)
   const weeks = [];
   for (let t = Date.parse(`${d.window.from}T12:00:00Z`), e = Date.parse(`${d.window.to}T12:00:00Z`); t <= e; t += 864e5) {
@@ -2518,37 +2519,38 @@ function TradeTab({ nonce = 0 }) {
     weeks.push(d.applicants.filter((r) => r.applied <= z).length);
   }
   const list = d.applicants.filter((r) => show === "all" || (show === "waiting" ? !r.setUp : r.site === show));
-  const SETUP = { new: [d => `New account in ${d}`, s.pillGreen], existing: [d => `Already in ${d}`, s.pillInk] };
+  const SETUP = { new: [(x) => `New account in ${x}`, s.pillGreen], existing: [(x) => `Already in ${x}`, s.pillInk] };
   const Logo = ({ id, size = 18 }) => <img src={TRADE_SITE[id].logo} alt="" width={size} height={size} style={{ borderRadius: 999, objectFit: "contain", background: "#fff", flex: "none" }} />;
   return (
     <div className={s.fade}>
       <section className={s.kpis}>
         <div className={s.kpi}>
           <div className={s.kpiHead}><span className={s.kpiName}>Web applications</span></div>
-          <div className={s.kpiBody}><div className={s.kpiNum}>{n0(apps)}</div>{weeks.length > 1 && <SparkLine values={weeks} label="Applications so far, by day" />}</div>
+          <div className={s.kpiBody}><div className={s.kpiNum}>{n0(all.apps)}</div>{weeks.length > 1 && <SparkLine values={weeks} label="Applications so far, by day" />}</div>
         </div>
         <div className={s.kpi}>
-          <div className={s.kpiHead}><span className={s.kpiName}>New accounts</span><Delta now={newNow} before={newBefore} /></div>
-          <div className={s.kpiBody}><div className={s.kpiNum}>{n0(newNow)}</div></div>
+          <div className={s.kpiHead}><span className={s.kpiName}>Set up as customers</span></div>
+          <div className={s.kpiBody}><div className={s.kpiNum}>{n0(all.setUp)}<small> {pctOf(all.setUp, all.apps)}</small></div></div>
         </div>
         <div className={s.kpi}>
-          <div className={s.kpiHead}><span className={s.kpiName}>New accounts from the form</span></div>
-          <div className={s.kpiBody}><div className={s.kpiNum}>{n0(fromWeb)}<small> {pctOf(fromWeb, newNow)}</small></div></div>
+          <div className={s.kpiHead}><span className={s.kpiName}>Have ordered</span></div>
+          <div className={s.kpiBody}><div className={s.kpiNum}>{n0(all.ordered)}<small> {pctOf(all.ordered, all.apps)}</small></div></div>
         </div>
         <div className={s.kpi}>
-          <div className={s.kpiHead}><span className={s.kpiName}>New accounts that ordered</span><Delta now={ordNow} before={ordBefore} /></div>
-          <div className={s.kpiBody}><div className={s.kpiNum}>{n0(ordNow)}</div></div>
+          <div className={s.kpiHead}><span className={s.kpiName}>Invoiced, ex GST</span></div>
+          <div className={s.kpiBody}><div className={`${s.kpiNum} ${s.accentNum || ""}`}>{money(all.invoiced)}</div></div>
         </div>
       </section>
 
       <div className={s.grid2} style={{ marginTop: 14 }}>
         {Object.entries(TRADE_SITE).map(([id, site]) => {
-          const x = d.sites[id];
+          const x = stats(d.applicants.filter((r) => r.site === id));
           const rows = [
-            ["Web applications", "-", n0(x.applications)],
-            [`New accounts in ${site.system}`, n0(x.newAccounts[1]), n0(x.newAccounts[0])],
-            ["From a web application", "-", `${n0(x.fromWeb)} (${pctOf(x.fromWeb, x.newAccounts[0])})`],
-            ["New accounts that have ordered", n0(x.ordered[1]), n0(x.ordered[0])],
+            ["Web applications", n0(x.apps)],
+            [`Set up in ${site.system}`, `${n0(x.setUp)} (${pctOf(x.setUp, x.apps)})`],
+            ["Not set up yet", n0(x.waiting)],
+            ["Have ordered", n0(x.ordered)],
+            ["Invoiced, ex GST", money(x.invoiced)],
           ];
           return (
             <section key={id} className={s.card} style={{ boxShadow: `inset 3px 0 0 ${site.colour}` }}>
@@ -2558,14 +2560,12 @@ function TradeTab({ nonce = 0 }) {
               </div>
               <div className={s.tableWrap}>
                 <table className={s.table}>
-                  <caption className="sr-only">{site.name}: new form against the old page</caption>
-                  <thead><tr><th scope="col" /><th scope="col" style={{ textAlign: "right" }}>Old page<br /><span className={s.rowMeta}>{P}</span></th><th scope="col" style={{ textAlign: "right" }}>New form<br /><span className={s.rowMeta}>{W}</span></th></tr></thead>
-                  <tbody>{rows.map(([label, before, now]) => (
-                    <tr key={label}><td>{label}</td><td style={{ textAlign: "right" }} className={s.rowMeta}>{before}</td><td style={{ textAlign: "right", fontWeight: 600 }}>{now}</td></tr>
+                  <caption className="sr-only">{site.name}: applications from the website</caption>
+                  <tbody>{rows.map(([label, now]) => (
+                    <tr key={label}><td>{label}</td><td style={{ textAlign: "right", fontWeight: 600 }}>{now}</td></tr>
                   ))}</tbody>
                 </table>
               </div>
-              <div className={s.rowMeta} style={{ marginTop: 10 }}>Applicants: {n0(x.setUpNew)} set up as new accounts{x.existing ? `, ${n0(x.existing)} already customers` : ""}, {n0(x.applications - x.setUpNew - x.existing)} not set up yet, {n0(x.applicantsOrdered)} ordered</div>
             </section>
           );
         })}
