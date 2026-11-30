@@ -2472,6 +2472,7 @@ function SocialTab({ site, start, end, nonce = 0 }) {
             {manual && (
               <section className={s.card}>
                 <div className={s.cardHead}><T icon="users">LinkedIn and TikTok</T><Link className={`${s.btn} ${s.btnSmall}`} href="/social-web">Enter figures</Link></div>
+                <SocialConnect />
                 {manualMonths.length === 0 && <div className={s.empty}>No figures entered yet</div>}
                 {manual.accounts.map((acc) => {
                   const m = manualMonths.find((mm) => manual.values?.[acc.id]?.[mm]);
@@ -2491,6 +2492,53 @@ function SocialTab({ site, start, end, nonce = 0 }) {
           </>
         </div>
       </>)}
+    </div>
+  );
+}
+
+/* LinkedIn and TikTok connections (1 Dec 2026, lib/socialApis.js): whether each is read automatically, a one-time link to
+   send the page admin (they need no dashboard login), read now, disconnect. */
+function SocialConnect() {
+  const [st, setSt] = useState(null);
+  const [msg, setMsg] = useState({});
+  const [busy, setBusy] = useState("");
+  useEffect(() => { fetch("/api/social-web/connect", { cache: "no-store" }).then((r) => r.json()).then((j) => !j.error && setSt(j)).catch(() => {}); }, []);
+  const act = async (platform, action) => {
+    setBusy(`${platform}:${action}`); setMsg((m) => ({ ...m, [platform]: "" }));
+    try {
+      const r = await fetch("/api/social-web/connect", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ platform, action }) });
+      const j = await r.json(); if (!r.ok || j.error) throw new Error(j.error || `Error ${r.status}`);
+      if (action === "link") {
+        try { await navigator.clipboard.writeText(j.link); setMsg((m) => ({ ...m, [platform]: "Link copied. Send it to the admin; it works once, for 7 days." })); }
+        catch { setMsg((m) => ({ ...m, [platform]: j.link })); }
+      } else setSt(j);
+    } catch (e) { setMsg((m) => ({ ...m, [platform]: String(e.message || e) })); } finally { setBusy(""); }
+  };
+  if (!st) return null;
+  return (
+    <div style={{ display: "grid", gap: 8, marginBottom: 10 }}>
+      {Object.entries(st).map(([p, x]) => {
+        const state = x.connected ? (x.lastError ? ["Needs attention", s.pillWarn] : ["Read automatically", s.pillGreen]) : x.configured ? ["Not connected", s.pillGrey] : ["Waiting for app approval", s.pillGrey];
+        return (
+          <div key={p} className={s.row} style={{ flexWrap: "wrap", gap: 8 }}>
+            <div style={{ minWidth: 0, flex: "1 1 220px" }}>
+              <div className={s.rowTitle} style={{ display: "flex", alignItems: "center", gap: 8 }}>{x.label}<span className={`${s.pill} ${state[1]}`}>{state[0]}</span></div>
+              <div className={s.rowMeta}>
+                {x.connected ? `${x.accounts?.length ? x.accounts.join(", ") : "Connected"}${x.lastRead ? ` · read ${nzTime(x.lastRead)} ${dShort(x.lastRead.slice(0, 10))}` : ""}${x.lastError ? ` · ${x.lastError}` : ""}`
+                  : x.configured ? "Copy the link and send it to the page admin" : "The app keys go in once the app is approved"}
+              </div>
+              {msg[p] && <div className={s.rowMeta} style={{ marginTop: 4, wordBreak: "break-all" }}>{msg[p]}</div>}
+            </div>
+            {x.configured && (
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                <button type="button" className={`${s.btn} ${s.btnSmall || ""}`} disabled={Boolean(busy)} onClick={() => act(p, "link")}>{x.connected ? "New connect link" : "Copy connect link"}</button>
+                {x.connected && <button type="button" className={`${s.btn} ${s.btnSmall || ""}`} disabled={Boolean(busy)} onClick={() => act(p, "sync")}>{busy === `${p}:sync` ? "Reading" : "Read now"}</button>}
+                {x.connected && <button type="button" className={`${s.btn} ${s.btnSmall || ""}`} disabled={Boolean(busy)} onClick={() => act(p, "disconnect")}>Disconnect</button>}
+              </div>
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }
