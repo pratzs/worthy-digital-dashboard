@@ -573,7 +573,7 @@ export default function CommandCenter() {
   const [tFrom, setTFrom] = useState("");
   const [tTo, setTTo] = useState("");
   const [tStart, tEnd] = tradeRange(tPreset, tFrom, tTo, nzTodayIso());
-  const tradeText = `${dShort(tStart)}${tStart.slice(0, 4) !== tEnd.slice(0, 4) ? ` ${tStart.slice(0, 4)}` : ""} to ${dShort(tEnd)} ${tEnd.slice(0, 4)}`;
+  const tradeText = tStart === tEnd ? `${dShort(tEnd)} ${tEnd.slice(0, 4)}` : `${dShort(tStart)}${tStart.slice(0, 4) !== tEnd.slice(0, 4) ? ` ${tStart.slice(0, 4)}` : ""} to ${dShort(tEnd)} ${tEnd.slice(0, 4)}`;
   const refreshAll = () => { load(true); setNonce((n) => n + 1); };
   // Typing a date switches to your own dates, keeping the other end where it was
   const pickDates = (a, b) => { setPreset("custom"); setFrom(a); setTo(b); };
@@ -2600,7 +2600,7 @@ function TradeTab({ nonce = 0, onRead, from, to }) {
       </section>
 
       <section className={s.card} style={{ marginTop: 14 }}>
-        <div className={s.cardHead}><Title icon="users">By site</Title><Range>{dShort(from)} to {dShort(to)}</Range></div>
+        <div className={s.cardHead}><Title icon="users">By site</Title><Range>{from === to ? dShort(to) : `${dShort(from)} to ${dShort(to)}`}</Range></div>
         <div className={s.tableWrap}>
           <table className={s.table}>
             <caption className="sr-only">Web applications by site</caption>
