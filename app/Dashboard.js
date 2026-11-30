@@ -59,7 +59,8 @@ const generateEmptyYear = () =>
 // Dutch Rusk / Worthy South financial year: April → March
 const FY_MONTHS = ["Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec","Jan","Feb","Mar"];
 
-const calcGrowth = (c, p) => (!p || p === 0) ? null : +((( c - p) / p) * 100).toFixed(1);
+// No growth against a nothing-or-negative base (a credit-heavy month): -1,000 to 500 is not "-150%" (30 Nov 2026)
+const calcGrowth = (c, p) => (!p || p <= 0) ? null : +((( c - p) / p) * 100).toFixed(1);
 const fmt   = (n, cur = "NZD") => new Intl.NumberFormat("en-NZ", { style: "currency", currency: cur, maximumFractionDigits: 0 }).format(n || 0);
 const fmtK  = (n, cur = "NZD") => {
   if (n === null || n === undefined) return "-";
@@ -2772,7 +2773,8 @@ export default function EcommerceDashboard({ section = "overview" }) {
                       .filter(k => k.startsWith(`fy:${activeStore.id}:`))
                       .map(k => cacheRef.current[k]?.dataAvailable?.first)
                       .find(Boolean);
-  const thisFY = (() => { const n = new Date(); return n.getMonth() >= 3 ? n.getFullYear() : n.getFullYear() - 1; })();
+  // The NZ date decides the financial year (a viewer abroad on 31 March / 1 April NZ time must not see the wrong year)
+  const thisFY = (() => { const [y, m] = new Intl.DateTimeFormat('en-CA', { timeZone: 'Pacific/Auckland', year: 'numeric', month: '2-digit' }).format(new Date()).split('-').map(Number); return m >= 4 ? y : y - 1; })();
   const yearsForStore = onFYView() && fyFirst
     ? Array.from({ length: thisFY - fyOf(fyFirst) + 1 }, (_, i) => fyOf(fyFirst) + i)
     : ALL_YEARS;
@@ -2831,8 +2833,9 @@ export default function EcommerceDashboard({ section = "overview" }) {
       marginPct:   d.marginPct   !== undefined ? d.marginPct   : dynMargin,
       prevRevenue:  prev[i]?.revenue || 0,
       prevOrders:   prev[i]?.orders  || 0,
-      prevMarginPct: (() => { const pr = prev[i]?.revenue || 0, pc = prev[i]?.totalCost || 0; return (prev[i]?.hasCostData && pr > 0) ? marginPct1(pr - pc, pr) : null; })(),
-      momGrowth:    (prevLoaded && d.priorComparable !== false && monthStarted(i))
+      // Last year's margin on the same base as this year's: only the sales that have a cost (30 Nov 2026)
+      prevMarginPct: (() => { const p = prev[i]; const pr = p?.marginableRevenue ?? p?.revenue ?? 0, pc = p?.marginCost ?? p?.totalCost ?? 0; return (p?.hasCostData && pr > 0) ? marginPct1(pr - pc, pr) : null; })(),
+      momGrowth:    (prevLoaded && d.priorComparable !== false && monthComparable(i))   // never a part month against a whole one
                       ? calcGrowth(rev, prev[i]?.revenue || 0) : null,
     };
   });
@@ -2918,10 +2921,11 @@ export default function EcommerceDashboard({ section = "overview" }) {
   const prevLatestMonth   = latestMonthIdx >= 0 ? (prev[latestMonthIdx] || null) : null;
   const prevLatestRev     = prevLatestMonth?.revenue    || 0;
   const prevLatestOrd     = prevLatestMonth?.orders     || 0;
-  const prevLatestCost    = prevLatestMonth?.totalCost  || 0;
+  const prevLatestCost    = prevLatestMonth?.marginCost ?? prevLatestMonth?.totalCost ?? 0;   // same base as this month's margin
+  const prevLatestMargRev = prevLatestMonth?.marginableRevenue ?? prevLatestRev;
   const prevLatestHasCost = prevLatestMonth?.hasCostData || false;
-  const prevLatestMargin  = prevLatestHasCost && prevLatestRev > 0
-    ? marginPct1(prevLatestRev - prevLatestCost, prevLatestRev) : null;
+  const prevLatestMargin  = prevLatestHasCost && prevLatestMargRev > 0
+    ? marginPct1(prevLatestMargRev - prevLatestCost, prevLatestMargRev) : null;
 
   const kpiRev  = view === "weekly"  ? weeklyDataCtx.reduce((s, w) => s + (w.revenue   || 0), 0)
                 : view === "monthly" ? (latestMonth?.revenue    || 0)
@@ -3019,7 +3023,8 @@ export default function EcommerceDashboard({ section = "overview" }) {
 
   // YoY comparison text shown under each KPI card
   const prevHasCost = prev.some(d => d.hasCostData);
-  const prevGP      = prevHasCost ? Math.round(prevRev - prevCost) : null;
+  // Last year's gross profit on the same base as this year's (sales that have a cost), so "2025: $X" and the growth compare like with like
+  const prevGP      = prevHasCost ? Math.round(prevMargRev > 0 ? prevMargRev - prevMarginCost : prevRev - prevCost) : null;
   const yoyCompare  = view === "yoy" && prevLoaded;
   const cmpYear     = selectedYear - 1;
   const cmpRev      = yoyCompare ? `${cmpYear}: ${fmtK(prevRev, activeStore.currency)}` : null;

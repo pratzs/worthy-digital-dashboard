@@ -45,7 +45,8 @@ function GroupCompareInner({ months = [], company = "worthy", name = "", range, 
     { label: "Sales", now: avg((x) => x.revenue), before: avg((x) => x.prior?.revenue), fmt: moneyShort },
     // Margin on the same base as each month's own margin: profit over the sales that have a cost (marginRevenue), so the
     // average matches the bars (30 Nov 2026: it divided by all sales and read 17.7% against bars averaging 17.8%)
-    ...(isMgmt ? [{ label: "Margin", now: mg(full, (x) => x.marginRevenue ?? x.revenue, (x) => x.grossProfit), before: mg(full, (x) => x.prior?.marginRevenue ?? x.prior?.revenue, (x) => x.prior?.grossProfit), fmt: pctFmt, pts: true }] : []),
+    // North and Oceania carry costedRevenue, South marginRevenue; months whose margin is withheld (no cost yet) are left out
+    ...(isMgmt ? [{ label: "Margin", now: mg(full.filter((x) => x.grossProfit != null), (x) => x.marginRevenue ?? x.costedRevenue ?? x.revenue, (x) => x.grossProfit), before: mg(full.filter((x) => x.prior?.grossProfit != null), (x) => x.prior?.marginRevenue ?? x.prior?.costedRevenue ?? x.prior?.revenue, (x) => x.prior?.grossProfit), fmt: pctFmt, pts: true }] : []),
     { label: "Orders", now: avg((x) => x.invoices), before: avg((x) => x.prior?.invoices), fmt: intFmt },
   ];
   const change = (p) => {
