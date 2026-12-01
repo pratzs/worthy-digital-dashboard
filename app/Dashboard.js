@@ -1453,11 +1453,12 @@ const SalesVsTargetTableInner = ({ payload, company = "north" }) => {
         { key: "gpPct", label: "GP % (target)", align: "right", color: INK, format: (v, _cur, row) => {
           const actual = v == null ? <span style={{ color: COLORS.mute }}>-</span> : <span style={{ fontWeight: 500, color: row.targetGpPct != null && v < row.targetGpPct ? ORANGE : (v < 0 ? ORANGE : INK) }}>{v.toFixed(1)}%</span>;
           if (row.targetGpPct == null) return actual;
-          // The editor opens as a small card below the figure, so the table never widens or moves (2 Dec 2026)
+          // The editor opens as a small card below the figure (above it on the last rows, where the table would cut it off),
+          // so the table never widens or moves (2 Dec 2026)
           if (editing?.rep === row.rep) return (
             <span style={{ position: "relative", display: "inline-block" }}>
               {actual} <span style={{ color: COLORS.mute }}>({row.targetGpPct.toFixed(1)}%)</span>
-              <span role="dialog" aria-label={`Target margin for ${row.rep}`} style={{ position: "absolute", right: 0, top: "calc(100% + 8px)", zIndex: 20, display: "flex", alignItems: "center", gap: 6, padding: 10, borderRadius: 16, background: "#fff", boxShadow: "0 10px 30px rgba(20,22,20,.14)", border: `1px solid ${inkA(0.08)}`, whiteSpace: "nowrap" }}>
+              <span role="dialog" aria-label={`Target margin for ${row.rep}`} style={{ position: "absolute", right: 0, ...(allRows.findIndex((x) => x.rep === row.rep) >= allRows.length - 3 ? { bottom: "calc(100% + 8px)" } : { top: "calc(100% + 8px)" }), zIndex: 20, display: "flex", alignItems: "center", gap: 6, padding: 10, borderRadius: 16, background: "#fff", boxShadow: "0 10px 30px rgba(20,22,20,.14)", border: `1px solid ${inkA(0.08)}`, whiteSpace: "nowrap" }}>
               <input type="number" min="0" max="99" step="0.5" value={editing.value} autoFocus aria-label={`Target margin % for ${row.rep}`}
                 onChange={(e) => setEditing({ rep: row.rep, value: e.target.value })}
                 onKeyDown={(e) => { if (e.key === "Enter") saveTarget(); if (e.key === "Escape") { setEditing(null); setEditErr(""); } }}
