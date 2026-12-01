@@ -1453,9 +1453,11 @@ const SalesVsTargetTableInner = ({ payload, company = "north" }) => {
         { key: "gpPct", label: "GP % (target)", align: "right", color: INK, format: (v, _cur, row) => {
           const actual = v == null ? <span style={{ color: COLORS.mute }}>-</span> : <span style={{ fontWeight: 500, color: row.targetGpPct != null && v < row.targetGpPct ? ORANGE : (v < 0 ? ORANGE : INK) }}>{v.toFixed(1)}%</span>;
           if (row.targetGpPct == null) return actual;
+          // The editor opens as a small card below the figure, so the table never widens or moves (2 Dec 2026)
           if (editing?.rep === row.rep) return (
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 6, justifyContent: "flex-end" }}>
-              {actual}
+            <span style={{ position: "relative", display: "inline-block" }}>
+              {actual} <span style={{ color: COLORS.mute }}>({row.targetGpPct.toFixed(1)}%)</span>
+              <span role="dialog" aria-label={`Target margin for ${row.rep}`} style={{ position: "absolute", right: 0, top: "calc(100% + 8px)", zIndex: 20, display: "flex", alignItems: "center", gap: 6, padding: 10, borderRadius: 16, background: "#fff", boxShadow: "0 10px 30px rgba(20,22,20,.14)", border: `1px solid ${inkA(0.08)}`, whiteSpace: "nowrap" }}>
               <input type="number" min="0" max="99" step="0.5" value={editing.value} autoFocus aria-label={`Target margin % for ${row.rep}`}
                 onChange={(e) => setEditing({ rep: row.rep, value: e.target.value })}
                 onKeyDown={(e) => { if (e.key === "Enter") saveTarget(); if (e.key === "Escape") { setEditing(null); setEditErr(""); } }}
@@ -1463,7 +1465,8 @@ const SalesVsTargetTableInner = ({ payload, company = "north" }) => {
               <span style={{ color: COLORS.mute }}>%</span>
               <button type="button" className={`${ui.btn} ${ui.btnSmall}`} disabled={saving} onClick={saveTarget}>{saving ? "Saving" : "Save"}</button>
               <button type="button" className={`${ui.btn} ${ui.btnSmall}`} disabled={saving} onClick={() => { setEditing(null); setEditErr(""); }}>Cancel</button>
-              {editErr && <span style={{ color: ORANGE, fontSize: 12 }}>{editErr}</span>}
+              {editErr && <span style={{ color: ORANGE, fontSize: 12, whiteSpace: "normal", maxWidth: 220 }}>{editErr}</span>}
+              </span>
             </span>);
           const target = <span style={{ color: COLORS.mute }}>({row.targetGpPct.toFixed(1)}%)</span>;
           return <span>{actual} {canEdit && !custom
