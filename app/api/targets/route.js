@@ -8,7 +8,8 @@ export const dynamic = 'force-dynamic';
 // Dashboard sign-in only (middleware protects everything that is not listed as public): the Sales vs Target table loads
 // the targets here instead of having them built into the page's JavaScript, which anyone could download.
 export async function GET() {
-  return NextResponse.json({ targets: await ensureTargets() }, { headers: { 'Cache-Control': 'no-store' } });
+  const session = await verifySession((await cookies()).get('worthy_auth')?.value).catch(() => null);
+  return NextResponse.json({ targets: await ensureTargets(), canEdit: Boolean(session && USER_ADMIN_GROUPS.has(session.group)) }, { headers: { 'Cache-Control': 'no-store' } });
 }
 
 /* Change a rep's target margin % (2 Dec 2026). Administrator and Management only, like the Users page. */

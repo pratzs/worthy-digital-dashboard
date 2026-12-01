@@ -1320,7 +1320,23 @@ const SalesVsTargetTableInner = ({ payload, company = "north" }) => {
   const year = payload?.fy;
   // Targets are private: loaded from the dashboard-login-only /api/targets, never built into the page's JavaScript.
   const [allTargets, setAllTargets] = useState([]);
-  useEffect(() => { fetch("/api/targets", { cache: "no-store" }).then(r => (r.ok ? r.json() : { targets: [] })).then(j => setAllTargets(Array.isArray(j.targets) ? j.targets : [])).catch(() => setAllTargets([])); }, []);
+  /* Administrator and Management change a rep's target margin here (2 Dec 2026, lib/repTargets.js): known at once by this
+     table, the reps' assistant and the AI. */
+  const [canEdit, setCanEdit] = useState(false);
+  const [editing, setEditing] = useState(null);   // { rep, value }
+  const [saving, setSaving] = useState(false);
+  const [editErr, setEditErr] = useState("");
+  useEffect(() => { fetch("/api/targets", { cache: "no-store" }).then(r => (r.ok ? r.json() : { targets: [] })).then(j => { setAllTargets(Array.isArray(j.targets) ? j.targets : []); setCanEdit(j.canEdit === true); }).catch(() => setAllTargets([])); }, []);
+  const saveTarget = async () => {
+    if (!editing) return;
+    setSaving(true); setEditErr("");
+    try {
+      const r = await fetch("/api/targets", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ rep: editing.rep, fy: year, company, targetGpPct: Number(editing.value) }) });
+      const j = await r.json();
+      if (!r.ok || j.error) throw new Error(j.error || `Error ${r.status}`);
+      setAllTargets(j.targets || []); setEditing(null);
+    } catch (e) { setEditErr(String(e.message || e)); } finally { setSaving(false); }
+  };
   const targets = allTargets.filter(t => t.fy === year && (t.company || "north") === company);
   /* Chosen dates (27 Nov 2026): the target is the budget for THOSE dates (each month's budget, pro-rated to the days
      chosen, from whichever financial year the month belongs to), never the whole year's. */
@@ -1434,9 +1450,27 @@ const SalesVsTargetTableInner = ({ payload, company = "north" }) => {
           <span className={`${ui.trend} ${v < 0 ? ui.trendDown : ""}`} style={{ fontSize: 14 }}><Icon n={v >= 0 ? "tri-up" : "tri-down"} size={8} />{v >= 0 ? "+" : "-"}{KPI_CENTS(Math.abs(v))}</span>) },
         { key: "monthSales", label: "This Month", align: "right", color: INK, format: (v, _cur, row) => row.monthLabel
           ? (row.monthTarget == null ? KPI_CENTS(v) : <span>{KPI_CENTS(v)} <span style={{ color: COLORS.mute }}>of {KPI_CENTS(row.monthTarget)}</span></span>) : "-" },
-        { key: "gpPct", label: "GP % (target)", align: "right", color: INK, format: (v, _cur, row) => v == null ? "-"
-          : row.targetGpPct == null ? <span style={{ fontWeight: 500, color: v < 0 ? ORANGE : INK }}>{v.toFixed(1)}%</span>
-          : <span><span style={{ fontWeight: 500, color: v >= row.targetGpPct ? INK : ORANGE }}>{v.toFixed(1)}%</span> <span style={{ color: COLORS.mute }}>({row.targetGpPct.toFixed(1)}%)</span></span> },
+        { key: "gpPct", label: "GP % (target)", align: "right", color: INK, format: (v, _cur, row) => {
+          const actual = v == null ? <span style={{ color: COLORS.mute }}>-</span> : <span style={{ fontWeight: 500, color: row.targetGpPct != null && v < row.targetGpPct ? ORANGE : (v < 0 ? ORANGE : INK) }}>{v.toFixed(1)}%</span>;
+          if (row.targetGpPct == null) return actual;
+          if (editing?.rep === row.rep) return (
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 6, justifyContent: "flex-end" }}>
+              {actual}
+              <input type="number" min="0" max="99" step="0.5" value={editing.value} autoFocus aria-label={`Target margin % for ${row.rep}`}
+                onChange={(e) => setEditing({ rep: row.rep, value: e.target.value })}
+                onKeyDown={(e) => { if (e.key === "Enter") saveTarget(); if (e.key === "Escape") { setEditing(null); setEditErr(""); } }}
+                style={{ width: 64, height: 30, padding: "0 8px", borderRadius: 999, border: `1px solid ${inkA(0.18)}`, font: "inherit", fontSize: 13, textAlign: "right" }} />
+              <span style={{ color: COLORS.mute }}>%</span>
+              <button type="button" className={`${ui.btn} ${ui.btnSmall}`} disabled={saving} onClick={saveTarget}>{saving ? "Saving" : "Save"}</button>
+              <button type="button" className={`${ui.btn} ${ui.btnSmall}`} disabled={saving} onClick={() => { setEditing(null); setEditErr(""); }}>Cancel</button>
+              {editErr && <span style={{ color: ORANGE, fontSize: 12 }}>{editErr}</span>}
+            </span>);
+          const target = <span style={{ color: COLORS.mute }}>({row.targetGpPct.toFixed(1)}%)</span>;
+          return <span>{actual} {canEdit && !custom
+            ? <button type="button" onClick={() => { setEditing({ rep: row.rep, value: row.targetGpPct }); setEditErr(""); }} title="Change the target margin" aria-label={`Change ${row.rep}'s target margin, now ${row.targetGpPct.toFixed(1)}%`}
+                style={{ border: 0, background: "transparent", padding: "2px 6px", borderRadius: 999, cursor: "pointer", font: "inherit", display: "inline-flex", alignItems: "center", gap: 4 }}>{target}<Icon n="edit" size={12} style={{ color: COLORS.mute }} /></button>
+            : target}</span>;
+        } },
         { key: "gpYtd", label: custom ? "GP $ (target)" : "GP $ to Date (FY target)", align: "right", color: INK, format: (v, _cur, row) => v == null ? "-"
           : row.gpTarget == null ? KPI_CENTS(v) : <span>{KPI_CENTS(v)} <span style={{ color: COLORS.mute }}>({KPI_CENTS(row.gpTarget)})</span></span> },
       ]}
