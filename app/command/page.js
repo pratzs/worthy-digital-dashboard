@@ -2423,7 +2423,7 @@ function SocialTab({ site, start, end, nonce = 0 }) {
   const conn = useSocialConnect(() => setTick((t) => t + 1));
   const [err, setErr] = useState("");
   const want = `${start}|${end}`;
-  const ck = `cc-social-v4:${want}`;
+  const ck = `cc-social-v5:${want}`;   // v5 (2 Dec 2026): TikTok follows the dates
   useEffect(() => {
     let stop = false;
     // Within 30 minutes the server would send the same figures, so the browser's copy is used; Refresh always asks again.
