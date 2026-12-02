@@ -2525,30 +2525,27 @@ function SocialTab({ site, start, end, nonce = 0 }) {
                 <Mini icon="eye">Views by account</Mini>
                 <BarList switchable rows={accounts.map((a) => ({ name: a.name, views: a.totals?.views?.[0] || 0 }))} k="views" />
               </div>
-              {/* Every account side by side (30 Nov 2026): followers, views, how many engaged and the change, so the card answers
-                  "which account is working" without scrolling to each account's own card below */}
-              <div style={{ marginTop: 20 }}>
-                <Mini icon="users">Accounts</Mini>
-                <div className={s.tableWrap}>
-                  <table className={s.table}>
-                    <thead><tr><th scope="col">Account</th><th scope="col" style={{ textAlign: "right" }}>Followers</th><th scope="col" style={{ textAlign: "right" }}>Views</th><th scope="col" style={{ textAlign: "right" }}>Engaged</th><th scope="col" style={{ textAlign: "right" }}>Change</th></tr></thead>
-                    <tbody>
-                      {accounts.map((a) => {
-                        const v = a.totals?.views, e = a.totals?.engagements;
-                        return (
-                          <tr key={a.platform + a.name}>
-                            <td><div style={{ fontWeight: 500 }}>{a.name}</div><div className={s.rowMeta}>{a.platform}</div></td>
-                            <td style={{ textAlign: "right" }}>{n0(a.followers)}</td>
-                            <td style={{ textAlign: "right" }}>{v ? n0(v[0]) : "-"}</td>
-                            <td style={{ textAlign: "right" }}>{v?.[0] && e ? `${((e[0] / v[0]) * 100).toFixed(1)}%` : "-"}</td>
-                            <td style={{ textAlign: "right" }}>{v ? <Delta now={v[0]} before={v[1]} /> : "-"}</td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
+              {/* Best posts across every account (2 Dec 2026): replaced the accounts table, which repeated "Views by account"
+                  above and the account cards below */}
+              {(() => {
+                const best = accounts.flatMap((a) => (a.posts || []).map((po) => ({ ...po, account: a.name, platform: a.platform })))
+                  .sort((x, y) => ((y.reactions || 0) + (y.comments || 0)) - ((x.reactions || 0) + (x.comments || 0))).slice(0, 3);
+                if (!best.length) return null;
+                return (
+                  <div style={{ marginTop: 20 }}>
+                    <Mini icon="star">Best posts</Mini>
+                    {best.map((po, i) => (
+                      <a key={i} href={po.link} target="_blank" rel="noreferrer" className={s.row} style={{ textDecoration: "none", color: "inherit" }}>
+                        <div style={{ minWidth: 0 }}>
+                          <div className={s.rowTitle} style={{ fontWeight: 400 }}>{po.text || "(no caption)"}</div>
+                          <div className={s.rowMeta}>{po.account} · {po.platform} · {dShort(String(po.when).slice(0, 10))} · {n0(po.reactions)} likes · {n0(po.comments)} comments</div>
+                        </div>
+                        <Icon n="out" size={14} />
+                      </a>
+                    ))}
+                  </div>
+                );
+              })()}
             </section>
           )}
         </div>
