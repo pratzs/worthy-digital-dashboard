@@ -10,6 +10,7 @@
  *   GET ?events=worthy&start=&end=   each key event (enquiry) on that site: time, event, page, source, town, device
  *   GET ?live=1    visitors right now, the Asana meeting tasks and the ClickUp cards, for the page's 30-second refresh
  *   GET ?spend=1&start=&end=          Google Ads (via GA4 advertiserAdCost) and Meta ads spend by month (lib/adSpend.js)
+ *   GET ?meeting-sync=1              follow the meeting actions in Asana now and log changes (daily on its own)
  *   GET ?meeting=1                   meeting notes, discussion points, actions and the Asana members (lib/meeting.js)
  *   GET ?asana-activity=<ISO time>  every Asana comment and change in the Ecom x Marketing project since then (lib/asana.js)
  *   POST           { action: 'meeting-notes' | 'meeting-read' | 'meeting-edit' | 'meeting-send' | 'meeting-point', ... }
@@ -75,6 +76,11 @@ export async function GET(request) {
     try { return NextResponse.json(await asanaActivity(q.get('asana-activity'))); }
     catch (e) { return NextResponse.json({ error: String(e.message || e).slice(0, 200) }, { status: 400 }); }
   }
+  // Follow the meeting actions in Asana now (the warm-up job does this once a day)
+  if (q.get('meeting-sync') === '1') {
+    try { const { syncMeetingActions } = await import('@/lib/meeting'); return NextResponse.json(await syncMeetingActions({ force: true })); }
+    catch (e) { return NextResponse.json({ error: String(e.message || e).slice(0, 200) }, { status: 502 }); }
+  }
   if (q.get('meeting') === '1') {
     try { return NextResponse.json(await meetingState()); }
     catch (e) { return NextResponse.json({ error: String(e.message || e).slice(0, 200) }, { status: 502 }); }
@@ -115,8 +121,9 @@ export async function POST(request) {
         return NextResponse.json(await readNotes(body.date, person, { trialText: body.trialText }));
       }
       if (body.action === 'meeting-read') {
-        await readNotes(body.date, person);
-        await logEvent({ what: 'read into points and actions', kind: 'meeting', title: `Meeting notes ${body.date}`, person });
+        const st0 = await readNotes(body.date, person);
+        const rr = st0.meetings?.[body.date]?.readReport || {};
+        await logEvent({ what: `read into ${rr.points ?? 0} points and ${rr.actions ?? 0} actions${rr.unused?.length ? `, ${rr.unused.length} lines kept for the record` : ''}${rr.notFound?.length ? `, ${rr.notFound.length} to check against the notes` : ''}`, kind: 'meeting', title: `Meeting notes ${body.date}`, person });
       } else if (body.action === 'meeting-edit') {
         await editAction(body.id, body.patch || {});
       } else if (body.action === 'meeting-send') {

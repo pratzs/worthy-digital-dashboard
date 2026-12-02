@@ -80,6 +80,9 @@ export async function GET() {
   // Worthy Products sales this financial year, the chat's and connector's most asked figure: each month is kept (closed 6 hours,
   // current 10 minutes, lib/salesBasis.js), so this reads Odoo only when a month's copy has run out
   if (Date.now() - began < BUDGET_MS) { const t = Date.now(); try { await wpSales(`${fy}-04-01`, new Intl.DateTimeFormat('en-CA', { timeZone: 'Pacific/Auckland' }).format(new Date())); out.push({ wpSales: 'ok', ms: Date.now() - t }); } catch (e) { out.push({ wpSales: 'error', error: String(e.message).slice(0, 80) }); } }
+  // Meeting actions followed in Asana once a day: done, reopened, new due date or owner, logged (lib/meeting.js)
+  try { const { syncMeetingActions } = await import('@/lib/meeting'); out.push({ meetingActions: await syncMeetingActions() }); }
+  catch (e) { out.push({ meetingActions: 'error', error: String(e.message).slice(0, 80) }); }
   // LinkedIn and TikTok, once a day when connected (lib/socialApis.js)
   try { out.push({ social: await syncSocialDaily() }); } catch (e) { out.push({ social: 'error', error: String(e.message).slice(0, 80) }); }
   // Trade sign-ups' daily read of Odoo and Ostendo: the first warm-up of the NZ day does it, every other call is answered from the copy
