@@ -2521,7 +2521,7 @@ function SocialConnect({ onChanged }) {
       {Object.entries(st).map(([p, x]) => {
         const state = x.connected ? (x.lastError ? ["Needs attention", s.pillWarn] : ["Read automatically", s.pillGreen]) : x.configured ? ["Not connected", s.pillGrey] : ["Waiting for app approval", s.pillGrey];
         return (
-          <div key={p} className={s.row} style={{ flexDirection: "column", alignItems: "stretch", gap: 8 }}>
+          <div key={p} className={s.row} style={{ display: "flex", flexDirection: "column", alignItems: "stretch", gap: 8 }}>
             <div style={{ minWidth: 0 }}>
               <div className={s.rowTitle} style={{ display: "flex", alignItems: "center", gap: 8 }}>{x.label}<span className={`${s.pill} ${state[1]}`}>{state[0]}</span></div>
               <div className={s.rowMeta}>
