@@ -11,7 +11,7 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "rea
 import Link from "next/link";
 import s from "./command.module.css";
 import { Icon } from "../design/icons";
-import { SparkLine, Win, SERIES, BarList, Ring, MonthBars, moneyShort as uMoneyShort } from "@/app/design/ui";
+import { SparkLine, Win, SERIES, BarList, Ring, MonthBars, Fold, moneyShort as uMoneyShort } from "@/app/design/ui";
 
 // ── constants ───────────────────────────────────────────────────────────────────────────────────────
 const SITES = [
@@ -86,6 +86,7 @@ const ago = (iso, now) => {
 const nzNow = () => new Date(new Date().toLocaleString("en-US", { timeZone: "Pacific/Auckland" }));
 const nzTodayIso = () => { const d = nzNow(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 const nzTime = (iso) => new Date(iso).toLocaleTimeString("en-NZ", { timeZone: "Pacific/Auckland", hour: "numeric", minute: "2-digit" });
+const nzWhen = (iso) => new Date(iso).toLocaleString("en-NZ", { timeZone: "Pacific/Auckland", weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 const cap = (t) => String(t || "").charAt(0).toUpperCase() + String(t || "").slice(1);
 
 // ── browser cache ───────────────────────────────────────────────────────────────────────────────────
@@ -1089,6 +1090,31 @@ function MeetingNotes({ asanaTasks, today, onAsana }) {
           )}
           {err && <div className={s.err}>{err}</div>}
           {note && <div className={s.rowMeta} style={{ marginTop: 8 }}>{note}</div>}
+          {/* What the last read found (3 Dec 2026): every line of the notes is accounted for, nothing trimmed or added */}
+          {(() => {
+            const rr = m.meetings[date]?.readReport;
+            if (!rr) return null;
+            return (
+              <div style={{ marginTop: 14 }}>
+                <Fold id="meet-read" icon="eye" title="What the last read found"
+                  summary={`${rr.points} points · ${rr.actions} actions · ${rr.unused?.length || 0} kept for the record`}>
+                  {rr.notFound?.length > 0 && (
+                    <div className={s.rowMeta} style={{ color: "var(--orange-ink)", marginBottom: 10 }}>
+                      Check against the notes: {rr.notFound.join("; ")}
+                    </div>
+                  )}
+                  {(rr.unused || []).length === 0
+                    ? <div className={s.empty}>Every line became a point or an action</div>
+                    : rr.unused.map((u, i) => (
+                      <div key={i} className={s.row}>
+                        <div style={{ minWidth: 0 }}><div className={s.rowTitle} style={{ fontWeight: 400 }}>{u.line}</div><div className={s.rowMeta}>{u.why}</div></div>
+                      </div>
+                    ))}
+                  <div className={s.rowMeta} style={{ marginTop: 8 }}>Read {nzWhen(rr.at)}{rr.by ? ` by ${rr.by}` : ""}</div>
+                </Fold>
+              </div>
+            );
+          })()}
         </div>
 
         {/* what the notes say: actions to send, and the agenda that carries forward */}
@@ -1154,6 +1180,24 @@ function MeetingNotes({ asanaTasks, today, onAsana }) {
                 </div>
               ))}
             </>
+          )}
+          {/* Each action's record (3 Dec 2026): read, sent, and every change Asana showed since, checked daily */}
+          {sent.length > 0 && (
+            <div style={{ marginTop: 16 }}>
+              <Fold id="meet-history" icon="hourglass" title="Action history"
+                summary={`${sent.length} actions · checked ${m.syncedAt ? nzWhen(m.syncedAt) : "daily"}`}>
+                {[...sent].sort((x, y) => (y.sentAt || "").localeCompare(x.sentAt || "")).map((a) => (
+                  <div key={a.id} className={s.row} style={{ alignItems: "flex-start" }}>
+                    <div style={{ minWidth: 0 }}>
+                      <a className={s.rowTitle} href={a.url} target="_blank" rel="noreferrer" style={{ color: "inherit", textDecoration: "none" }}>{a.title}</a>
+                      {(a.history || []).map((h, i) => <div key={i} className={s.rowMeta}>{nzWhen(h.at)} · {h.change}</div>)}
+                      {!(a.history || []).length && <div className={s.rowMeta}>Sent {a.sentAt ? nzWhen(a.sentAt) : ""}{a.sentBy ? ` by ${a.sentBy}` : ""}</div>}
+                    </div>
+                    <span className={`${s.pill} ${a.asanaDone ? `${s.pillDark} ${s.pillPlain}` : s.pillGrey}`}>{a.asanaDone ? "Done" : "Open"}</span>
+                  </div>
+                ))}
+              </Fold>
+            </div>
           )}
         </div>
       </div>
