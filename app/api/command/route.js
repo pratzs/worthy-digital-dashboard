@@ -11,6 +11,7 @@
  *   GET ?live=1    visitors right now, the Asana meeting tasks and the ClickUp cards, for the page's 30-second refresh
  *   GET ?spend=1&start=&end=          Google Ads (via GA4 advertiserAdCost) and Meta ads spend by month (lib/adSpend.js)
  *   GET ?meeting=1                   meeting notes, discussion points, actions and the Asana members (lib/meeting.js)
+ *   GET ?asana-activity=<ISO time>  every Asana comment and change in the Ecom x Marketing project since then (lib/asana.js)
  *   POST           { action: 'meeting-notes' | 'meeting-read' | 'meeting-edit' | 'meeting-send' | 'meeting-point', ... }
  *   POST           { action: 'save' | 'delete', item }  change the typed-in board
  *   POST           { action: 'external', source: 'asana' | 'clickup', id, op, value, title }  change the task in Asana or ClickUp
@@ -18,7 +19,7 @@
 import { NextResponse } from 'next/server';
 import { setOidcToken } from '@/lib/ga4';
 import { commandData, liveVisitors, writeBoard, readLog, logEvent, keyEventDetail, searchForRange, todaySoFar } from '@/lib/command';
-import { asanaSafe, asanaWrite } from '@/lib/asana';
+import { asanaSafe, asanaWrite, asanaActivity } from '@/lib/asana';
 import { clickupSafe, clickupWrite } from '@/lib/clickup';
 import { aiReferrals, latestChecks, runChecks, readGoogleAi, saveGoogleAi } from '@/lib/aiVisibility';
 import { shoppingData } from '@/lib/shopping';
@@ -67,6 +68,11 @@ export async function GET(request) {
   }
   if (q.get('spend') === '1') {
     try { return NextResponse.json(await adSpend(q.get('start'), q.get('end'), { fresh: q.get('fresh') === '1' })); }
+    catch (e) { return NextResponse.json({ error: String(e.message || e).slice(0, 200) }, { status: 400 }); }
+  }
+  // Asana comments and changes since a moment, e.g. the last meeting (the Thursday notes draft reads this)
+  if (q.get('asana-activity')) {
+    try { return NextResponse.json(await asanaActivity(q.get('asana-activity'))); }
     catch (e) { return NextResponse.json({ error: String(e.message || e).slice(0, 200) }, { status: 400 }); }
   }
   if (q.get('meeting') === '1') {
