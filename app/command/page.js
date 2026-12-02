@@ -2112,13 +2112,20 @@ function manualAccounts(manual) {
   return (manual.accounts || []).map((acc) => {
     const months = Object.keys(manual.values?.[acc.id] || {}).sort();
     if (!months.length) return { ...acc, id: acc.id, empty: true };
-    const curKey = months[months.length - 1], prevKey = months[months.length - 2];
-    const cur = manual.values[acc.id][curKey] || {}, prev = (prevKey && manual.values[acc.id][prevKey]) || {};
+    /* Never a part month against a whole one (2 Dec 2026): in the first week of a month the last full month is shown; later
+       the month so far is shown on its own. A change is only shown between two full months. */
+    const nzToday = new Intl.DateTimeFormat("en-CA", { timeZone: "Pacific/Auckland" }).format(new Date());
+    const thisMonth = nzToday.slice(0, 7), dayOfMonth = Number(nzToday.slice(8, 10));
+    let i = months.length - 1;
+    if (months[i] === thisMonth && dayOfMonth < 8 && i > 0) i -= 1;
+    const curKey = months[i], prevKey = months[i - 1];
+    const partial = curKey === thisMonth;
+    const cur = manual.values[acc.id][curKey] || {}, prev = (!partial && prevKey && manual.values[acc.id][prevKey]) || {};
     const pair = (k) => (cur[k] == null ? null : [Number(cur[k]), prev[k] == null ? null : Number(prev[k])]);
     const followers = [...months].reverse().map((m) => manual.values[acc.id][m]?.followers).find((x) => x != null);
     return {
       id: acc.id, platform: acc.platform, name: acc.name, link: acc.link, followers: followers ?? null,
-      periodNote: `${monthLabel(curKey)}${prevKey ? ` vs ${monthLabel(prevKey)}` : ""}`,
+      periodNote: partial ? `${monthLabel(curKey)} so far` : `${monthLabel(curKey)}${prev && prevKey && Object.keys(prev).length ? ` vs ${monthLabel(prevKey)}` : ""}`,
       by: cur.by || null, totals: { views: pair("views"), engagements: pair("engagements"), posts: pair("posts") },
     };
   });
