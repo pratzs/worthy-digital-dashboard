@@ -1190,7 +1190,7 @@ function MeetingNotes({ asanaTasks, today, onAsana }) {
                   <div key={a.id} className={s.row} style={{ alignItems: "flex-start" }}>
                     <div style={{ minWidth: 0 }}>
                       <a className={s.rowTitle} href={a.url} target="_blank" rel="noreferrer" style={{ color: "inherit", textDecoration: "none" }}>{a.title}</a>
-                      {(a.history || []).map((h, i) => <div key={i} className={s.rowMeta}>{nzWhen(h.at)} · {h.change}</div>)}
+                      {(a.history || []).map((h, i) => <div key={i} className={s.rowMeta}>{nzWhen(h.at)} · {h.change.replace(/(\d{4})-(\d{2})-(\d{2})/g, (m0, y, mo, d) => `${Number(d)} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][Number(mo) - 1]}`)}</div>)}
                       {!(a.history || []).length && <div className={s.rowMeta}>Sent {a.sentAt ? nzWhen(a.sentAt) : ""}{a.sentBy ? ` by ${a.sentBy}` : ""}</div>}
                     </div>
                     <span className={`${s.pill} ${a.asanaDone ? `${s.pillDark} ${s.pillPlain}` : s.pillGrey}`}>{a.asanaDone ? "Done" : "Open"}</span>
