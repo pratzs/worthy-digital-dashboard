@@ -8,7 +8,6 @@ import { webStats, customPeriods, periods } from '@/lib/webStats';
 import { setOidcToken, ga4Properties } from '@/lib/ga4';
 import { metaStats } from '@/lib/socialMeta';
 import { readManual, readProfiles, MANUAL_ACCOUNTS, MANUAL_FIELDS } from '@/lib/socialManual';
-import { periods } from '@/lib/webStats';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
