@@ -551,10 +551,10 @@ export default function CommandCenter() {
     const fromClickup = (clickup?.tasks || []).filter(inS)
       .map((t) => ({ id: `cu_${t.id}`, src: "clickup", rid: t.id, rawStatus: t.status, kind: "pipeline", source: "ClickUp", title: t.name, url: t.url, owner: t.owner, due: t.due, site: one(t), sites: t.sites,
         status: st(t, (x) => (/progress|review/i.test(x.status) ? "in progress" : "next")), label: cap(t.status), doneAt: t.doneAt }));
-    void fromAsana;   // Asana is the Ecom x Marketing tab's, not the department pipeline
-    return fromClickup;
+    // Pipeline shows ClickUp AND Asana together (Pratham, 3 Dec 2026: "why pipeline just shows clickup and not everything including asana")
+    return [...fromAsana, ...fromClickup];
   }, [asana, clickup, site, today]);
-  const cuOpen = external.filter((x) => x.source === "ClickUp" && x.status !== "done").map((x) => ({ ...x, kind: "asana", status: x.label }));
+  const cuOpen = external.filter((x) => x.status !== "done").map((x) => ({ ...x, kind: "asana", status: x.label }));
   void asanaOpen;
   const upcomingAll = [...upcoming, ...cuOpen].sort((a, b) => (a.due || "9999").localeCompare(b.due || "9999"));
   const overdue = upcomingAll.filter((x) => x.due && x.due < today).length;
