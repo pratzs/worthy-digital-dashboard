@@ -2318,6 +2318,7 @@ function EmailTab({ site, start, end, nonce = 0 }) {
 
 function SocialTab({ site, start, end, nonce = 0 }) {
   const [d, setD] = useState(null);
+  const [tick, setTick] = useState(0);   // LinkedIn / TikTok just read or disconnected: load the figures again (2 Dec 2026)
   const [err, setErr] = useState("");
   const want = `${start}|${end}`;
   const ck = `cc-social-v4:${want}`;
@@ -2325,13 +2326,13 @@ function SocialTab({ site, start, end, nonce = 0 }) {
     let stop = false;
     // Within 30 minutes the server would send the same figures, so the browser's copy is used; Refresh always asks again.
     const fresh = nonce > 0;
-    if (!fresh && cache.entry(ck, 0.5 * HOUR)) return () => { stop = true; };
+    if (!fresh && !tick && cache.entry(ck, 0.5 * HOUR)) return () => { stop = true; };
     fetch(`/api/social-web?from=${start}&to=${end}${fresh ? "&fresh=1" : ""}`, { cache: "no-store" })
       .then((r) => r.json().then((j) => (r.ok ? j : Promise.reject(new Error(j.error || r.status)))))
       .then((j) => { if (!stop) { cache.set(ck, j); setD({ ...j, key: `${start}|${end}` }); setErr(""); } })
       .catch((e) => { if (!stop) setErr(`${start}|${end}|${String(e.message || e)}`); });
     return () => { stop = true; };
-  }, [start, end, ck, nonce]);
+  }, [start, end, ck, nonce, tick]);
   // Figures for an earlier date range are never shown while the new range loads; this range's saved copy shows at once.
   const saved = useMemo(() => cache.get(ck, 24 * HOUR), [ck]);
   const cur = d && d.key === want ? d : saved ? { ...saved, key: want } : null;
@@ -2472,7 +2473,7 @@ function SocialTab({ site, start, end, nonce = 0 }) {
             {manual && (
               <section className={s.card}>
                 <div className={s.cardHead}><T icon="users">LinkedIn and TikTok</T><Link className={`${s.btn} ${s.btnSmall}`} href="/social-web">Enter figures</Link></div>
-                <SocialConnect />
+                <SocialConnect onChanged={() => setTick((t) => t + 1)} />
                 {manualMonths.length === 0 && <div className={s.empty}>No figures entered yet</div>}
                 {manual.accounts.map((acc) => {
                   const m = manualMonths.find((mm) => manual.values?.[acc.id]?.[mm]);
@@ -2498,7 +2499,7 @@ function SocialTab({ site, start, end, nonce = 0 }) {
 
 /* LinkedIn and TikTok connections (1 Dec 2026, lib/socialApis.js): whether each is read automatically, a one-time link to
    send the page admin (they need no dashboard login), read now, disconnect. */
-function SocialConnect() {
+function SocialConnect({ onChanged }) {
   const [st, setSt] = useState(null);
   const [msg, setMsg] = useState({});
   const [busy, setBusy] = useState("");
@@ -2511,7 +2512,7 @@ function SocialConnect() {
       if (action === "link") {
         try { await navigator.clipboard.writeText(j.link); setMsg((m) => ({ ...m, [platform]: "Link copied. Send it to the admin; it works once, for 7 days." })); }
         catch { setMsg((m) => ({ ...m, [platform]: j.link })); }
-      } else setSt(j);
+      } else { setSt(j); onChanged?.(); }
     } catch (e) { setMsg((m) => ({ ...m, [platform]: String(e.message || e) })); } finally { setBusy(""); }
   };
   if (!st) return null;
@@ -2520,8 +2521,8 @@ function SocialConnect() {
       {Object.entries(st).map(([p, x]) => {
         const state = x.connected ? (x.lastError ? ["Needs attention", s.pillWarn] : ["Read automatically", s.pillGreen]) : x.configured ? ["Not connected", s.pillGrey] : ["Waiting for app approval", s.pillGrey];
         return (
-          <div key={p} className={s.row} style={{ flexWrap: "wrap", gap: 8 }}>
-            <div style={{ minWidth: 0, flex: "1 1 220px" }}>
+          <div key={p} className={s.row} style={{ flexDirection: "column", alignItems: "stretch", gap: 8 }}>
+            <div style={{ minWidth: 0 }}>
               <div className={s.rowTitle} style={{ display: "flex", alignItems: "center", gap: 8 }}>{x.label}<span className={`${s.pill} ${state[1]}`}>{state[0]}</span></div>
               <div className={s.rowMeta}>
                 {x.connected ? `${x.accounts?.length ? x.accounts.join(", ") : "Connected"}${x.lastRead ? ` · read ${nzTime(x.lastRead)} ${dShort(x.lastRead.slice(0, 10))}` : ""}${x.lastError ? ` · ${x.lastError}` : ""}`
