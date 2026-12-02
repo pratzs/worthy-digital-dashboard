@@ -2127,6 +2127,7 @@ function manualAccounts(manual) {
       id: acc.id, platform: acc.platform, name: acc.name, link: acc.link, followers: followers ?? null,
       periodNote: partial ? `${monthLabel(curKey)} so far` : `${monthLabel(curKey)}${prev && prevKey && Object.keys(prev).length ? ` vs ${monthLabel(prevKey)}` : ""}`,
       by: cur.by || null, totals: { views: pair("views"), engagements: pair("engagements"), posts: pair("posts") },
+      postsTotal: manual.profiles?.[acc.id]?.videoCount ?? null, posts: manual.profiles?.[acc.id]?.recent || [],
     };
   });
 }

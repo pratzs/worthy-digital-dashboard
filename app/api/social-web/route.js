@@ -7,7 +7,7 @@ import { NextResponse } from 'next/server';
 import { webStats, customPeriods, periods } from '@/lib/webStats';
 import { setOidcToken, ga4Properties } from '@/lib/ga4';
 import { metaStats } from '@/lib/socialMeta';
-import { readManual, MANUAL_ACCOUNTS, MANUAL_FIELDS } from '@/lib/socialManual';
+import { readManual, readProfiles, MANUAL_ACCOUNTS, MANUAL_FIELDS } from '@/lib/socialManual';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -31,8 +31,8 @@ export async function GET(request) {
     const usual = periods();
     if (period.start === usual.start && period.end === usual.end) period = null;
   }
-  const [web, meta, manual] = await Promise.all([
-    webStats({ fresh, period }), metaStats({ fresh, period }), readManual(),
+  const [web, meta, manual, profiles] = await Promise.all([
+    webStats({ fresh, period }), metaStats({ fresh, period }), readManual(), readProfiles(),
   ]);
-  return NextResponse.json({ web, meta, manual: { accounts: MANUAL_ACCOUNTS, fields: MANUAL_FIELDS, values: manual } });
+  return NextResponse.json({ web, meta, manual: { accounts: MANUAL_ACCOUNTS, fields: MANUAL_FIELDS, values: manual, profiles } });
 }
