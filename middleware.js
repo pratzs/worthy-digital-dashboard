@@ -21,6 +21,8 @@ const PUBLIC_PATHS = [
   '/api/public/social-connect', '/api/public/social-callback/linkedin', '/api/public/social-callback/tiktok', // LinkedIn / TikTok one-time connect link and sign-in return (lib/socialApis.js checks a one-time code)
   '/api/public/trade-ingest', // the trade form tells us about an application; checks the shared reports key itself
   '/api/public/sell-with-us', // rounded customer counts for the worthy.nz form only, no names or amounts; one shared copy a day
+  '/privacy', '/terms', // the Worthy Reports app's own Privacy Policy and Terms (TikTok and LinkedIn need public ones)
+  '/tiktok73Av2bHP4akK3iThaHKtEB4y3TROqH6A.txt', // TikTok's proof that we own this address
   '/logo-black.png',
   '/logo-white.png',
   '/favicon.ico',
