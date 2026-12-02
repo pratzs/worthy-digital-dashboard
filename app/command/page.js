@@ -1097,7 +1097,7 @@ function MeetingNotes({ asanaTasks, today, onAsana }) {
             return (
               <div style={{ marginTop: 14 }}>
                 <Fold id="meet-read" icon="eye" title="What the last read found"
-                  summary={`${rr.points} points · ${rr.actions} actions · ${rr.unused?.length || 0} kept for the record`}>
+                  summary={`${rr.points} ${rr.points === 1 ? "point" : "points"} · ${rr.actions} ${rr.actions === 1 ? "action" : "actions"} · ${rr.unused?.length || 0} kept for the record`}>
                   {rr.notFound?.length > 0 && (
                     <div className={s.rowMeta} style={{ color: "var(--orange-ink)", marginBottom: 10 }}>
                       Check against the notes: {rr.notFound.join("; ")}
@@ -1185,7 +1185,7 @@ function MeetingNotes({ asanaTasks, today, onAsana }) {
           {sent.length > 0 && (
             <div style={{ marginTop: 16 }}>
               <Fold id="meet-history" icon="hourglass" title="Action history"
-                summary={`${sent.length} actions · checked ${m.syncedAt ? nzWhen(m.syncedAt) : "daily"}`}>
+                summary={`${sent.length} ${sent.length === 1 ? "action" : "actions"} · checked ${m.syncedAt ? nzWhen(m.syncedAt) : "daily"}`}>
                 {[...sent].sort((x, y) => (y.sentAt || "").localeCompare(x.sentAt || "")).map((a) => (
                   <div key={a.id} className={s.row} style={{ alignItems: "flex-start" }}>
                     <div style={{ minWidth: 0 }}>
