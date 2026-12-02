@@ -2551,31 +2551,37 @@ function SocialTab({ site, start, end, nonce = 0 }) {
         <div className={s.stack} style={{ marginTop: 14 }}>
           {sites.map((x) => <WebSiteCard key={x.id} x={x} range={range} end={p?.end || end} />)}
         </div>
-        {/* 4. each social account, in an even grid of columns */}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 320px), 1fr))", gap: 14, marginTop: 14, alignItems: "stretch" }}>
-          <>
-            {cur.meta?.status !== "ok" && <section className={s.card}><T icon="megaphone">Facebook and Instagram</T><div className={s.empty}>{cur.meta?.status === "not_connected" ? "Not connected yet" : `Could not load: ${cur.meta?.error || ""}`}</div></section>}
-            {cur.meta?.status === "ok" && accounts.length === 0 && <section className={s.card}><T icon="megaphone">Social media</T><div className={s.empty}>No social accounts for {siteName(site)}</div></section>}
-            {accounts.map((a) => <SocialAccount key={a.platform + a.name} a={a} />)}
-            {/* LinkedIn and TikTok, a card each like the accounts above (2 Dec 2026) */}
-            {(() => {
-              const list = manualAccounts(manual).filter((m) => site === "all" || MANUAL_SITE[m.id] === site);
-              const out = [];
-              for (const platform of ["TikTok", "LinkedIn"]) {
-                const mine = list.filter((m) => m.platform === platform);
-                if (!mine.length) continue;
-                const key = platform.toLowerCase();
-                const footer = <ConnectFooter platform={key} {...conn} />;
-                const withData = mine.filter((m) => !m.empty);
-                if (!withData.length) {
-                  out.push(<SocialAccount key={key} a={{ platform, name: mine.map((m) => m.name).join(" and "), link: mine[0].link }} footer={footer}
-                    empty={<div className={s.empty}>No figures yet</div>} />);
-                } else withData.forEach((m, i) => out.push(<SocialAccount key={m.id} a={m} footer={i === withData.length - 1 ? footer : null} />));
-              }
-              return out;
-            })()}
-          </>
-        </div>
+        {/* 4. each social account, grouped by business (2 Dec 2026): the account with posts (tall) beside a stack of that
+            business's shorter cards, so related accounts sit together and no card is left with an empty half */}
+        {cur.meta?.status !== "ok" && <section className={s.card} style={{ marginTop: 14 }}><T icon="megaphone">Facebook and Instagram</T><div className={s.empty}>{cur.meta?.status === "not_connected" ? "Not connected yet" : `Could not load: ${cur.meta?.error || ""}`}</div></section>}
+        {(() => {
+          // Every card with the business it belongs to
+          const cards = accounts.map((a) => ({ site: socialSite(a), tall: (a.posts || []).length > 0, el: <SocialAccount key={a.platform + a.name} a={a} /> }));
+          const list = manualAccounts(manual).filter((m) => site === "all" || MANUAL_SITE[m.id] === site);
+          for (const platform of ["TikTok", "LinkedIn"]) {
+            const mine = list.filter((m) => m.platform === platform);
+            if (!mine.length) continue;
+            const key = platform.toLowerCase();
+            const footer = <ConnectFooter platform={key} {...conn} />;
+            const withData = mine.filter((m) => !m.empty);
+            if (!withData.length) cards.push({ site: MANUAL_SITE[mine[0].id], tall: false, el: <SocialAccount key={key} a={{ platform, name: mine.map((m) => m.name).join(" and "), link: mine[0].link }} footer={footer} empty={<div className={s.empty}>No figures yet</div>} /> });
+            else withData.forEach((m, i) => cards.push({ site: MANUAL_SITE[m.id], tall: false, el: <SocialAccount key={m.id} a={m} footer={i === withData.length - 1 ? footer : null} /> }));
+          }
+          if (!cards.length) return <section className={s.card} style={{ marginTop: 14 }}><T icon="megaphone">Social media</T><div className={s.empty}>No social accounts for {siteName(site)}</div></section>;
+          const rows = [];
+          for (const biz of ["worthyproducts", "worthy"]) {
+            const mine = cards.filter((c) => c.site === biz);
+            if (!mine.length) continue;
+            const tall = mine.filter((c) => c.tall), shortOnes = mine.filter((c) => !c.tall);
+            rows.push(
+              <div key={biz} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 340px), 1fr))", gap: 14, marginTop: 14, alignItems: "stretch" }}>
+                {tall.map((c) => c.el)}
+                {shortOnes.length > 0 && <div style={{ display: "grid", gap: 14, gridAutoRows: "1fr" }}>{shortOnes.map((c) => c.el)}</div>}
+              </div>
+            );
+          }
+          return rows;
+        })()}
       </>)}
     </div>
   );
