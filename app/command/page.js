@@ -2123,6 +2123,12 @@ function manualAccounts(manual) {
     const cur = manual.values[acc.id][curKey] || {}, prev = (!partial && prevKey && manual.values[acc.id][prevKey]) || {};
     const pair = (k) => (cur[k] == null ? null : [Number(cur[k]), prev[k] == null ? null : Number(prev[k])]);
     const followers = [...months].reverse().map((m) => manual.values[acc.id][m]?.followers).find((x) => x != null);
+    // Read automatically with every video kept (TikTok): the page's own dates, like Facebook and Instagram (2 Dec 2026)
+    const r = manual.ranged?.[acc.id];
+    if (r) return {
+      id: acc.id, platform: acc.platform, name: acc.name, link: acc.link, followers: r.followers ?? followers ?? null,
+      totals: r.totals, postsTotal: manual.profiles?.[acc.id]?.videoCount ?? null, posts: manual.profiles?.[acc.id]?.recent || [],
+    };
     return {
       id: acc.id, platform: acc.platform, name: acc.name, link: acc.link, followers: followers ?? null,
       periodNote: partial ? `${monthLabel(curKey)} so far` : `${monthLabel(curKey)}${prev && prevKey && Object.keys(prev).length ? ` vs ${monthLabel(prevKey)}` : ""}`,

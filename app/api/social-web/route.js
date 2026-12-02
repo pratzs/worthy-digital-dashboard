@@ -8,9 +8,25 @@ import { webStats, customPeriods, periods } from '@/lib/webStats';
 import { setOidcToken, ga4Properties } from '@/lib/ga4';
 import { metaStats } from '@/lib/socialMeta';
 import { readManual, readProfiles, MANUAL_ACCOUNTS, MANUAL_FIELDS } from '@/lib/socialManual';
+import { periods } from '@/lib/webStats';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
+
+/* TikTok for the dates on the page (2 Dec 2026): the videos posted in those dates, and their views and engagements so far,
+   against the same number of days just before; followers as of the latest read. */
+const nzDay = (sec) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Pacific/Auckland' }).format(new Date(sec * 1000));
+function ranged(profiles, p) {
+  const out = {};
+  for (const [id, pr] of Object.entries(profiles || {})) {
+    if (!Array.isArray(pr.videos)) continue;
+    const sum = (a, b) => { const vs = pr.videos.filter((v) => { const d = nzDay(v.t); return d >= a && d <= b; }); return { posts: vs.length, views: vs.reduce((t, v) => t + v.v, 0), engagements: vs.reduce((t, v) => t + v.l + v.c + v.s, 0) }; };
+    const cur = sum(p.start, p.end), prev = sum(p.prevStart, p.prevEnd);
+    out[id] = { from: p.start, to: p.end, totals: { views: [cur.views, prev.views], engagements: [cur.engagements, prev.engagements], posts: [cur.posts, prev.posts] }, followers: pr.followers ?? null };
+  }
+  return out;
+}
+const slim = (profiles) => Object.fromEntries(Object.entries(profiles || {}).map(([id, { videos, ...rest }]) => [id, rest]));
 
 export async function GET(request) {
   if (!request.headers.get('x-worthy-role')   /* who may open the Command Center is decided in middleware.js by their menus (a Marketing group built on Purchasing too, 1 Dec 2026); a Management-only check here sent Anu back to the sign-in page */) return NextResponse.json({ error: 'Not available to your department' }, { status: 403 });
@@ -34,5 +50,5 @@ export async function GET(request) {
   const [web, meta, manual, profiles] = await Promise.all([
     webStats({ fresh, period }), metaStats({ fresh, period }), readManual(), readProfiles(),
   ]);
-  return NextResponse.json({ web, meta, manual: { accounts: MANUAL_ACCOUNTS, fields: MANUAL_FIELDS, values: manual, profiles } });
+  return NextResponse.json({ web, meta, manual: { accounts: MANUAL_ACCOUNTS, fields: MANUAL_FIELDS, values: manual, profiles: slim(profiles), ranged: ranged(profiles, period || periods()) } });
 }
