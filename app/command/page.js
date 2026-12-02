@@ -2034,49 +2034,136 @@ function WebSiteCard({ x, range, end }) {
   );
 }
 
-const SOCIAL_KEYS = [["views", "Views"], ["reach", "Reach"], ["engagements", "Engagements"], ["profileViews", "Profile visits"], ["newFollows", "New followers"]];
+const SOCIAL_KEYS = [["views", "Views"], ["reach", "Reach"], ["engagements", "Engagements"], ["profileViews", "Profile visits"], ["newFollows", "New followers"], ["posts", "Posts"]];
+const PLATFORM_ICON = { Instagram: "instagram", Facebook: "facebook", TikTok: "tiktok", LinkedIn: "linkedin" };
 
-function SocialAccount({ a }) {
+/* One social account (2 Dec 2026 clean-up, the same card for every platform): name and platform, followers, then three equal
+   figures (views, engagements, engagement rate) with their change, the platform's extra figures in one small row, the
+   latest posts, and the account's own buttons at the foot so every card lines up. */
+function SocialAccount({ a, footer = null, empty = null }) {
   const t = a.totals || {};
   const v = t.views?.[0], e = t.engagements?.[0];
+  const rateNow = v ? e / v : null;
+  const rateBefore = t.views?.[1] ? (t.engagements?.[1] ?? 0) / t.views[1] : null;
+  const tiles = [
+    ["Views", v == null ? "-" : short(v), t.views],
+    ["Engagements", e == null ? "-" : short(e), t.engagements],
+    ["Engagement rate", rateNow == null ? "-" : `${(rateNow * 100).toFixed(1)}%`, rateNow != null && rateBefore != null ? [rateNow, rateBefore] : null, true],
+  ];
+  const extra = SOCIAL_KEYS.filter(([k]) => k !== "views" && k !== "engagements" && t[k] && t[k][0] != null);
   return (
-    <section className={s.site}>
-      <div className={s.siteHead}>
-        <div className={s.siteName} style={{ display: "flex", alignItems: "center", gap: 8 }}><span className={s.titleIcon}><Icon n={a.platform === "Instagram" ? "instagram" : "facebook"} size={15} /></span>{a.name}</div>
-        <span className={`${s.pill} ${s.pillGrey}`}>{a.platform}</span>
-      </div>
-      <div className={s.siteSub}>{n0(a.followers)} followers{a.postsTotal ? ` · ${n0(a.postsTotal)} posts` : ""}</div>
-      {v ? (
-        <Chain steps={[
-          { label: "Views", value: short(v), pair: t.views },
-          { label: "Engagements", value: short(e), pair: t.engagements, link: v && e !== undefined ? `${((e / v) * 100).toFixed(1)}% engaged` : "", accent: true },
-        ]} compact />
-      ) : <div className={s.empty}>No views recorded in this period</div>}
-      <div className={`${s.statLine} ${s.statTight}`} style={{ marginTop: 12 }}>
-        {SOCIAL_KEYS.filter(([k]) => k !== "views" && k !== "engagements" && t[k]).map(([k, l]) => (
-          <div key={k} className={s.stat}>
-            <div className={s.statNum} style={{ fontSize: 20 }}>{n0(t[k][0])}</div>
-            <div className={s.statLabel}>{l}</div>
-            <Trend now={t[k][0]} before={t[k][1]} />
-          </div>
-        ))}
-      </div>
-      {a.posts?.length > 0 && (
-        <div style={{ marginTop: 12 }}>
-          {a.posts.slice(0, 3).map((po, i) => (
-            <a key={i} href={po.link} target="_blank" rel="noreferrer" className={s.row} style={{ textDecoration: "none", color: "inherit" }}>
-              <div style={{ minWidth: 0 }}>
-                <div className={s.rowTitle} style={{ fontWeight: 400 }}>{po.text || "(no caption)"}</div>
-                <div className={s.rowMeta}>{dShort(String(po.when).slice(0, 10))} · {n0(po.reactions)} likes · {n0(po.comments)} comments</div>
-              </div>
-              <Icon n="out" size={14} />
-            </a>
-          ))}
+    <section className={s.site} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+      <div>
+        <div className={s.siteHead}>
+          <div className={s.siteName} style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}><span className={s.titleIcon}><Icon n={PLATFORM_ICON[a.platform] || "users"} size={15} /></span><span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{a.name}</span></div>
+          <span className={`${s.pill} ${s.pillGrey}`}>{a.platform}</span>
         </div>
+        <div className={s.siteSub}>{[a.followers != null ? `${n0(a.followers)} followers` : null, a.postsTotal ? `${n0(a.postsTotal)} posts` : null, a.periodNote].filter(Boolean).join(" · ")}</div>
+      </div>
+      {empty || (
+        <>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8 }}>
+            {tiles.map(([label, value, pair, points]) => (
+              <div key={label} className={s.chainBox} style={{ padding: "12px 12px 10px" }}>
+                <div className={s.chainNum} style={{ fontSize: 24 }}>{value}</div>
+                <div className={s.statLabel}>{label}</div>
+                {pair && <div style={{ marginTop: 4 }}><Trend now={pair[0]} before={pair[1]} points={points} /></div>}
+              </div>
+            ))}
+          </div>
+          {extra.length > 0 && (
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "6px 18px" }}>
+              {extra.map(([k, l]) => (
+                <div key={k} style={{ display: "flex", alignItems: "baseline", gap: 6 }}>
+                  <b style={{ fontWeight: 500 }}>{n0(t[k][0])}</b><span className={s.rowMeta}>{l}</span><Trend now={t[k][0]} before={t[k][1]} />
+                </div>
+              ))}
+            </div>
+          )}
+          {a.posts?.length > 0 && (
+            <div>
+              <div className={s.statLabel} style={{ marginBottom: 2 }}>Latest posts</div>
+              {a.posts.slice(0, 3).map((po, i) => (
+                <a key={i} href={po.link} target="_blank" rel="noreferrer" className={s.row} style={{ textDecoration: "none", color: "inherit" }}>
+                  <div style={{ minWidth: 0 }}>
+                    <div className={s.rowTitle} style={{ fontWeight: 400 }}>{po.text || "(no caption)"}</div>
+                    <div className={s.rowMeta}>{dShort(String(po.when).slice(0, 10))} · {n0(po.reactions)} likes · {n0(po.comments)} comments</div>
+                  </div>
+                  <Icon n="out" size={14} />
+                </a>
+              ))}
+            </div>
+          )}
+        </>
       )}
-      <div className={s.siteBtns}><a href={a.link} target="_blank" rel="noreferrer"><Icon n="out" size={13} />Open</a></div>
+      <div style={{ marginTop: "auto", display: "grid", gap: 8 }}>
+        {footer}
+        {a.link && <div className={s.siteBtns} style={{ gridTemplateColumns: "1fr" }}><a href={a.link} target="_blank" rel="noreferrer"><Icon n="out" size={13} />Open {a.platform}</a></div>}
+      </div>
     </section>
   );
+}
+
+/* LinkedIn and TikTok as accounts (lib/socialApis.js reads them by itself once connected; until then typed in on the Social
+   and web page): this month so far against last month. */
+const MANUAL_SITE = { "li-worthynz": "worthy", "li-vjtrading": "worthyproducts", "tt-worthyprod": "worthyproducts" };
+function manualAccounts(manual) {
+  if (!manual) return [];
+  return (manual.accounts || []).map((acc) => {
+    const months = Object.keys(manual.values?.[acc.id] || {}).sort();
+    if (!months.length) return { ...acc, id: acc.id, empty: true };
+    const curKey = months[months.length - 1], prevKey = months[months.length - 2];
+    const cur = manual.values[acc.id][curKey] || {}, prev = (prevKey && manual.values[acc.id][prevKey]) || {};
+    const pair = (k) => (cur[k] == null ? null : [Number(cur[k]), prev[k] == null ? null : Number(prev[k])]);
+    const followers = [...months].reverse().map((m) => manual.values[acc.id][m]?.followers).find((x) => x != null);
+    return {
+      id: acc.id, platform: acc.platform, name: acc.name, link: acc.link, followers: followers ?? null,
+      periodNote: `${monthLabel(curKey)}${prevKey ? ` vs ${monthLabel(prevKey)}` : ""}`,
+      by: cur.by || null, totals: { views: pair("views"), engagements: pair("engagements"), posts: pair("posts") },
+    };
+  });
+}
+
+/* The connection line at the foot of a LinkedIn or TikTok card: read automatically, or how to connect. */
+function ConnectFooter({ platform, st, busy, msg, act }) {
+  const x = st?.[platform];
+  if (!x) return null;
+  const state = x.connected ? (x.lastError ? ["Needs attention", s.pillWarn] : ["Read automatically", s.pillGreen]) : x.configured ? ["Not connected", s.pillGrey] : ["Waiting for app approval", s.pillGrey];
+  return (
+    <div style={{ borderTop: "1px solid rgba(40,32,20,.08)", paddingTop: 10, display: "grid", gap: 8 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+        <span className={`${s.pill} ${state[1]}`}>{state[0]}</span>
+        <span className={s.rowMeta}>{x.connected ? (x.lastRead ? `read ${nzTime(x.lastRead)} ${dShort(x.lastRead.slice(0, 10))}` : "") : x.configured ? "send the admin a connect link" : "typed in until the app is approved"}</span>
+      </div>
+      {x.lastError && <div className={s.rowMeta} style={{ color: "var(--orange-ink)" }}>{x.lastError}</div>}
+      {msg?.[platform] && <div className={s.rowMeta} style={{ wordBreak: "break-all" }}>{msg[platform]}</div>}
+      <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+        {x.configured && <button type="button" className={`${s.btn} ${s.btnSmall || ""}`} disabled={Boolean(busy)} onClick={() => act(platform, "link")}>{x.connected ? "New connect link" : "Copy connect link"}</button>}
+        {x.connected && <button type="button" className={`${s.btn} ${s.btnSmall || ""}`} disabled={Boolean(busy)} onClick={() => act(platform, "sync")}>{busy === `${platform}:sync` ? "Reading" : "Read now"}</button>}
+        {x.connected && <button type="button" className={`${s.btn} ${s.btnSmall || ""}`} disabled={Boolean(busy)} onClick={() => act(platform, "disconnect")}>Disconnect</button>}
+        <Link className={`${s.btn} ${s.btnSmall || ""}`} href="/social-web">Enter figures</Link>
+      </div>
+    </div>
+  );
+}
+
+function useSocialConnect(onChanged) {
+  const [st, setSt] = useState(null);
+  const [msg, setMsg] = useState({});
+  const [busy, setBusy] = useState("");
+  useEffect(() => { fetch("/api/social-web/connect", { cache: "no-store" }).then((r) => r.json()).then((j) => !j.error && setSt(j)).catch(() => {}); }, []);
+  const act = async (platform, action) => {
+    setBusy(`${platform}:${action}`); setMsg((m) => ({ ...m, [platform]: "" }));
+    try {
+      const r = await fetch("/api/social-web/connect", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ platform, action }) });
+      const j = await r.json(); if (!r.ok || j.error) throw new Error(j.error || `Error ${r.status}`);
+      if (action === "link") {
+        try { await navigator.clipboard.writeText(j.link); setMsg((m) => ({ ...m, [platform]: "Link copied. Send it to the admin; it works once, for 7 days." })); }
+        catch { setMsg((m) => ({ ...m, [platform]: j.link })); }
+      } else { setSt(j); onChanged?.(); }
+    } catch (e) { setMsg((m) => ({ ...m, [platform]: String(e.message || e) })); } finally { setBusy(""); }
+  };
+  return { st, msg, busy, act };
 }
 
 // ── Email tab: Brevo campaigns and automations per shop (lib/brevo.js, /api/email). Brevo's own counts. ──
@@ -2319,6 +2406,7 @@ function EmailTab({ site, start, end, nonce = 0 }) {
 function SocialTab({ site, start, end, nonce = 0 }) {
   const [d, setD] = useState(null);
   const [tick, setTick] = useState(0);   // LinkedIn / TikTok just read or disconnected: load the figures again (2 Dec 2026)
+  const conn = useSocialConnect(() => setTick((t) => t + 1));
   const [err, setErr] = useState("");
   const want = `${start}|${end}`;
   const ck = `cc-social-v4:${want}`;
@@ -2361,7 +2449,6 @@ function SocialTab({ site, start, end, nonce = 0 }) {
     return Object.values(m).sort((a, b) => (a.month < b.month ? -1 : 1));
   })();
   const manual = cur?.manual;
-  const manualMonths = manual ? [...new Set(Object.values(manual.values || {}).flatMap((m) => Object.keys(m)))].sort().reverse() : [];
 
   return (
     <div className={s.fade}>
@@ -2470,76 +2557,26 @@ function SocialTab({ site, start, end, nonce = 0 }) {
             {cur.meta?.status !== "ok" && <section className={s.card}><T icon="megaphone">Facebook and Instagram</T><div className={s.empty}>{cur.meta?.status === "not_connected" ? "Not connected yet" : `Could not load: ${cur.meta?.error || ""}`}</div></section>}
             {cur.meta?.status === "ok" && accounts.length === 0 && <section className={s.card}><T icon="megaphone">Social media</T><div className={s.empty}>No social accounts for {siteName(site)}</div></section>}
             {accounts.map((a) => <SocialAccount key={a.platform + a.name} a={a} />)}
-            {manual && (
-              <section className={s.card}>
-                <div className={s.cardHead}><T icon="users">LinkedIn and TikTok</T><Link className={`${s.btn} ${s.btnSmall}`} href="/social-web">Enter figures</Link></div>
-                <SocialConnect onChanged={() => setTick((t) => t + 1)} />
-                {manualMonths.length === 0 && <div className={s.empty}>No figures entered yet</div>}
-                {manual.accounts.map((acc) => {
-                  const m = manualMonths.find((mm) => manual.values?.[acc.id]?.[mm]);
-                  if (!m) return null;
-                  const vals = manual.values[acc.id][m];
-                  return (
-                    <div key={acc.id} className={s.row}>
-                      <div style={{ minWidth: 0 }}>
-                        <div className={s.rowTitle}>{acc.name}</div>
-                        <div className={s.rowMeta}>{acc.platform} · {monthLabel(m)} · {manual.fields.filter((f) => vals[f.id] !== undefined && vals[f.id] !== "").map((f) => `${f.label} ${n0(Number(vals[f.id]))}`).join(" · ")}</div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </section>
-            )}
+            {/* LinkedIn and TikTok, a card each like the accounts above (2 Dec 2026) */}
+            {(() => {
+              const list = manualAccounts(manual).filter((m) => site === "all" || MANUAL_SITE[m.id] === site);
+              const out = [];
+              for (const platform of ["TikTok", "LinkedIn"]) {
+                const mine = list.filter((m) => m.platform === platform);
+                if (!mine.length) continue;
+                const key = platform.toLowerCase();
+                const footer = <ConnectFooter platform={key} {...conn} />;
+                const withData = mine.filter((m) => !m.empty);
+                if (!withData.length) {
+                  out.push(<SocialAccount key={key} a={{ platform, name: mine.map((m) => m.name).join(" and "), link: mine[0].link }} footer={footer}
+                    empty={<div className={s.empty}>No figures yet</div>} />);
+                } else withData.forEach((m, i) => out.push(<SocialAccount key={m.id} a={m} footer={i === withData.length - 1 ? footer : null} />));
+              }
+              return out;
+            })()}
           </>
         </div>
       </>)}
-    </div>
-  );
-}
-
-/* LinkedIn and TikTok connections (1 Dec 2026, lib/socialApis.js): whether each is read automatically, a one-time link to
-   send the page admin (they need no dashboard login), read now, disconnect. */
-function SocialConnect({ onChanged }) {
-  const [st, setSt] = useState(null);
-  const [msg, setMsg] = useState({});
-  const [busy, setBusy] = useState("");
-  useEffect(() => { fetch("/api/social-web/connect", { cache: "no-store" }).then((r) => r.json()).then((j) => !j.error && setSt(j)).catch(() => {}); }, []);
-  const act = async (platform, action) => {
-    setBusy(`${platform}:${action}`); setMsg((m) => ({ ...m, [platform]: "" }));
-    try {
-      const r = await fetch("/api/social-web/connect", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ platform, action }) });
-      const j = await r.json(); if (!r.ok || j.error) throw new Error(j.error || `Error ${r.status}`);
-      if (action === "link") {
-        try { await navigator.clipboard.writeText(j.link); setMsg((m) => ({ ...m, [platform]: "Link copied. Send it to the admin; it works once, for 7 days." })); }
-        catch { setMsg((m) => ({ ...m, [platform]: j.link })); }
-      } else { setSt(j); onChanged?.(); }
-    } catch (e) { setMsg((m) => ({ ...m, [platform]: String(e.message || e) })); } finally { setBusy(""); }
-  };
-  if (!st) return null;
-  return (
-    <div style={{ display: "grid", gap: 8, marginBottom: 10 }}>
-      {Object.entries(st).map(([p, x]) => {
-        const state = x.connected ? (x.lastError ? ["Needs attention", s.pillWarn] : ["Read automatically", s.pillGreen]) : x.configured ? ["Not connected", s.pillGrey] : ["Waiting for app approval", s.pillGrey];
-        return (
-          <div key={p} className={s.row} style={{ display: "flex", flexDirection: "column", alignItems: "stretch", gap: 8 }}>
-            <div style={{ minWidth: 0 }}>
-              <div className={s.rowTitle} style={{ display: "flex", alignItems: "center", gap: 8 }}>{x.label}<span className={`${s.pill} ${state[1]}`}>{state[0]}</span></div>
-              <div className={s.rowMeta}>
-                {x.connected ? `${x.accounts?.length ? x.accounts.join(", ") : "Connected"}${x.lastRead ? ` · read ${nzTime(x.lastRead)} ${dShort(x.lastRead.slice(0, 10))}` : ""}${x.lastError ? ` · ${x.lastError}` : ""}`
-                  : x.configured ? "Copy the link and send it to the page admin" : "The app keys go in once the app is approved"}
-              </div>
-              {msg[p] && <div className={s.rowMeta} style={{ marginTop: 4, wordBreak: "break-all" }}>{msg[p]}</div>}
-            </div>
-            {x.configured && (
-              <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                <button type="button" className={`${s.btn} ${s.btnSmall || ""}`} disabled={Boolean(busy)} onClick={() => act(p, "link")}>{x.connected ? "New connect link" : "Copy connect link"}</button>
-                {x.connected && <button type="button" className={`${s.btn} ${s.btnSmall || ""}`} disabled={Boolean(busy)} onClick={() => act(p, "sync")}>{busy === `${p}:sync` ? "Reading" : "Read now"}</button>}
-                {x.connected && <button type="button" className={`${s.btn} ${s.btnSmall || ""}`} disabled={Boolean(busy)} onClick={() => act(p, "disconnect")}>Disconnect</button>}
-              </div>
-            )}
-          </div>
-        );
-      })}
     </div>
   );
 }
@@ -2855,13 +2892,14 @@ function Freshness({ data, liveAt, todayNow, asana, clickup, meeting, now }) {
     ["ClickUp", clickup?.at],
   ].filter(([, t]) => t);
   if (!items.length) return null;
-  const stale = (t) => now - Date.parse(t) > (meeting ? 5 : 30) * 60000;
+  // Search Console publishes once a day (2 to 3 days behind), so its copy is only late after 6 hours (2 Dec 2026)
+  const stale = (t, label = "") => now - Date.parse(t) > (label.startsWith("Search Console") ? 360 : meeting ? 5 : 30) * 60000;
   return (
     <div className={s.fresh}>
       <span className={s.freshIcon}><Icon n="cloud" size={13} /></span>
       {meeting && <span className={`${s.pill} ${s.pillDark}`}>Meeting day: refreshing every minute</span>}
 
-      {items.map(([label, t]) => <span key={label} className={`${s.freshItem} ${stale(t) ? s.tagStale : ""}`}>{label} <b>{nzTime(t)}</b></span>)}
+      {items.map(([label, t]) => <span key={label} className={`${s.freshItem} ${stale(t, label) ? s.tagStale : ""}`}>{label} <b>{nzTime(t)}</b></span>)}
     </div>
   );
 }
