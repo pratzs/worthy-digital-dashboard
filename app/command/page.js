@@ -545,7 +545,7 @@ export default function CommandCenter() {
     const inS = (t) => site === "all" || !t.sites?.length || t.sites.includes(site);
     const st = (t, map) => (t.done ? "done" : map(t));
     const one = (t) => (t.sites?.length === 1 ? t.sites[0] : "");
-    const fromAsana = (asana?.tasks || []).filter(inS).filter((t) => !t.done || (t.doneAt && t.doneAt.slice(0, 10) >= addDays(today, -14)))
+    const fromAsana = (asana?.tasks || []).filter(inS).filter((t) => !/^Brevo, /.test(t.name)).filter((t) => !t.done || (t.doneAt && t.doneAt.slice(0, 10) >= addDays(today, -14)))
       .map((t) => ({ id: `as_${t.id}`, src: "asana", rid: t.id, kind: "pipeline", source: "Asana", title: t.name, url: t.url, owner: t.owner, due: t.due, site: one(t), sites: t.sites,
         status: st(t, (x) => (/progress|review/i.test(x.status || "") ? "in progress" : "next")), label: t.done ? "Done" : t.status || "Open", doneAt: t.doneAt ? t.doneAt.slice(0, 10) : null }));
     const fromClickup = (clickup?.tasks || []).filter(inS)
