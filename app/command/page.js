@@ -1052,9 +1052,16 @@ function MeetingNotes({ asanaTasks, today, onAsana }) {
   const sent = m.actions.filter((a) => a.status === "sent");
   const byGid = new Map((asanaTasks || []).map((t) => [t.id, t]));
   const live = sent.map((a) => ({ ...a, t: byGid.get(a.asanaGid) }));
-  const openActions = live.filter((a) => !a.t?.done);
+  const isDone = (a) => Boolean(a.t?.done || a.asanaDone);   // the server's daily check also counts: a finished task missing from the project list is not open (3 Dec 2026)
+  const openActions = live.filter((a) => !isDone(a));
   const lastMeeting = Object.keys(m.meetings).filter((d) => d < m.current).sort().pop() || null;
-  const doneSince = live.filter((a) => a.t?.done && (!lastMeeting || (a.t.doneAt || "") >= lastMeeting));
+  const sinceDay = lastMeeting || addDays(today, -7);
+  const actionDone = live.filter((a) => isDone(a) && ((a.t?.doneAt || a.asanaDoneAt || "") >= sinceDay));
+  const seenIds = new Set(live.map((a) => a.asanaGid));
+  // Everything else finished in Asana since the last meeting, not only the actions sent from these notes (3 Dec 2026)
+  const otherDone = (asanaTasks || []).filter((t) => t.done && t.doneAt && t.doneAt.slice(0, 10) >= sinceDay && !seenIds.has(t.id))
+    .map((t) => ({ id: `as_${t.id}`, title: t.name, t: { name: t.name, owner: t.owner, doneAt: t.doneAt.slice(0, 10) } }));
+  const doneSince = [...actionDone, ...otherDone].sort((x, y) => String(y.t?.doneAt || y.asanaDoneAt || "").localeCompare(String(x.t?.doneAt || x.asanaDoneAt || "")));
   const openPoints = m.points.filter((p) => p.status === "open");
   const past = Object.keys(m.meetings).filter((d) => d !== m.current).sort().reverse();
   const shown = isCurrent ? text : (m.meetings[date]?.notes || "");
@@ -1173,12 +1180,13 @@ function MeetingNotes({ asanaTasks, today, onAsana }) {
           {doneSince.length > 0 && (
             <>
               <div className={s.miniHead} style={{ marginTop: 16 }}><Icon n="check" size={13} />Done since {lastMeeting ? dShort(lastMeeting) : "the last meeting"}</div>
-              {doneSince.map((a) => (
+              {doneSince.slice(0, 10).map((a) => (
                 <div key={a.id} className={s.row}>
-                  <div style={{ minWidth: 0 }}><div className={s.rowTitle} style={{ fontWeight: 400 }}>{a.t?.name || a.title}</div><div className={s.rowMeta}>{a.t?.owner || a.owner} · done {a.t?.doneAt ? dShort(a.t.doneAt) : ""}</div></div>
+                  <div style={{ minWidth: 0 }}><div className={s.rowTitle} style={{ fontWeight: 400 }}>{a.t?.name || a.title}</div><div className={s.rowMeta}>{a.t?.owner || a.owner} · done {(a.t?.doneAt || a.asanaDoneAt) ? dShort(a.t?.doneAt || a.asanaDoneAt) : ""}</div></div>
                   <span className={`${s.pill} ${s.pillDark} ${s.pillPlain}`}><Icon n="check" size={11} stroke={2.4} /></span>
                 </div>
               ))}
+              {doneSince.length > 10 && <div className={s.rowMeta} style={{ marginTop: 8 }}>and {doneSince.length - 10} more, listed under Done this week</div>}
             </>
           )}
           {/* Each action's record (3 Dec 2026): read, sent, and every change Asana showed since, checked daily */}
