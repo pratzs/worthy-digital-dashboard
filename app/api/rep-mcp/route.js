@@ -16,7 +16,7 @@ import { kvIncr, kvSet } from '@/lib/repStore';
 import { nzToday } from '@/lib/ostendo';
 
 export const dynamic = 'force-dynamic';
-export const maxDuration = 60;
+export const maxDuration = 120;   // a first question about a month not yet read waits for the shared Odoo/Ostendo read
 
 const SUPPORTED_VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05'];
 const negotiateVersion = (requested) => (SUPPORTED_VERSIONS.includes(requested) ? requested : SUPPORTED_VERSIONS[0]);
