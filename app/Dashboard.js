@@ -3771,6 +3771,27 @@ export default function EcommerceDashboard({ section = "overview" }) {
                       <td style={footStyle("left")}>{totalRet || "-"}</td>
                       <td style={footStyle("left")}><GrowthBadge value={revG} /></td>
                     </tr>
+                    {sisRepProps.sisterSales && sisRepProps.sisterSales.total && (() => {
+                      // Sales to our own sister companies, so this table's total ties to the headline (4 Dec 2026)
+                      const sis = sisRepProps.sisterSales.total.sales || 0;
+                      const f = (v) => (exactAmounts ? fmtExact(v, activeStore.currency) : fmtK(v, activeStore.currency));
+                      const rest = onFYView() ? 10 : 9;
+                      const lab = { fontSize: 12.5, letterSpacing: "0.04em" };
+                      return (
+                        <>
+                          <tr>
+                            <td style={{ ...footStyle("left"), borderTop: 0, fontWeight: 400, color: COLORS.mute, ...lab }}>SISTER COMPANIES</td>
+                            <td style={{ ...footStyle("left"), borderTop: 0, fontWeight: 400 }}>{f(sis)}</td>
+                            <td colSpan={rest} style={{ ...footStyle("left"), borderTop: 0, fontWeight: 400, color: COLORS.mute, fontSize: 13 }}>Dutch Rusk and Worthy Oceania, by salesperson in Sister company sales below</td>
+                          </tr>
+                          <tr>
+                            <td style={{ ...footStyle("left"), borderTop: `1px solid ${inkA(0.18)}`, ...lab }}>TOTAL INCL. SISTER COMPANIES</td>
+                            <td style={{ ...footStyle("left"), borderTop: `1px solid ${inkA(0.18)}` }}>{f(totalRev + sis)}</td>
+                            <td colSpan={rest} style={{ ...footStyle("left"), borderTop: `1px solid ${inkA(0.18)}` }} />
+                          </tr>
+                        </>
+                      );
+                    })()}
                   </tfoot>
                 </table>
               </div>
