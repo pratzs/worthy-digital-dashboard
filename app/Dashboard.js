@@ -1206,7 +1206,8 @@ const SisterSalesCardInner = ({ cur, week, weekWp, currency, companyName = "Wort
       </CardHead>
       <Mini icon="pie">Share of all product sales, {cur.custom ? "chosen dates" : "financial year to date"}</Mini>
       <ShareBar parts={parts} fmt={moneyShort} colors={parts.map((p) => companyColour(p.name))} />
-      <div style={{ overflowX: "auto", marginTop: 20 }}>
+      <div style={{ fontSize: 13, color: COLORS.mute, marginTop: 16, lineHeight: 1.5 }}>The names indented under each sister company are the salesperson on each invoice. Their sales add up to that company&apos;s figure, and the sister companies total plus Worthy Products gives All product sales, which matches the Total Revenue at the top of the page.</div>
+      <div style={{ overflowX: "auto", marginTop: 14 }}>
         <table style={{ borderCollapse: "collapse", width: "100%", minWidth: 640 }}>
           <thead>
             <tr>
@@ -1226,7 +1227,7 @@ const SisterSalesCardInner = ({ cur, week, weekWp, currency, companyName = "Wort
           <tbody>
             {rows.map(([label, sales, margin, strong, sub], ix) => (
               <tr key={label + ix} style={strong ? { background: inkA(0.035) } : undefined}>
-                <td style={sub ? { ...name, fontWeight: 400, fontSize: 13.5, color: COLORS.ink2, paddingLeft: 30 } : name}>{sub ? <>Salesperson: {label}</> : label}</td>
+                <td style={sub ? { ...name, fontWeight: 400, fontSize: 13.5, color: COLORS.ink2, paddingLeft: 30 } : name}>{sub ? <>{label}</> : label}</td>
                 {cols.map((c) => [
                   <td key={c.label + "s"} style={{ ...td, fontWeight: strong ? 500 : 400, ...(sub ? { fontSize: 13.5, color: COLORS.ink2 } : {}) }}>{sub ? (c.chosen ? "" : (sales(c) ? money(sales(c)) : "-")) : money(sales(c))}</td>,
                   <td key={c.label + "m"} style={{ ...td, color: COLORS.ink2, ...(sub ? { fontSize: 13.5 } : {}) }}>{sub ? (c.chosen || !sales(c) ? "" : pctTxt(margin(c))) : pctTxt(margin(c))}</td>,
@@ -4017,7 +4018,7 @@ export default function EcommerceDashboard({ section = "overview" }) {
           const done = (cur.weeks || []).filter((w) => w.sisters);
           const picked = view === "weekly"
             ? done.find((w) => MONTH_IDX[w.monthLabel] === weeklyMonth && w.week === selectedWeek)
-            : [...done].reverse().find((w) => w.complete);
+            : [...done].reverse()[0];   // the current week so far, the same week the headline shows (4 Dec 2026); it was the last complete week
           // The week's Worthy Products cost comes from the weekly route; load that month's weeks if they are not here yet.
           const wkData = picked ? cacheRef.current[odooWeekKey(activeStore.id, picked.monthKey)] : null;
           if (picked && !wkData) setTimeout(() => fetchOdooWeeks(activeStore.id, picked.monthKey), 0);
