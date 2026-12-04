@@ -40,7 +40,8 @@ async function connect(cid) {
 
 const dayOf = (v) => String(v ?? '').substring(0, 10);
 // Weeks run Monday to Sunday, clipped to the month (week 1 may be a short stub); same rule as lib/odooFy.js.
-const weekOf = (iso) => {
+const weekOf = (iso, month) => {
+  if (iso.substring(0, 7) < month) return 1;   // the Monday to Sunday week that straddles into this month is this month's week 1
   const lead = (new Date(`${iso.substring(0, 7)}-01T00:00:00Z`).getUTCDay() + 6) % 7;
   return Math.floor((Number(iso.substring(8, 10)) - 1 + lead) / 7) + 1;
 };
@@ -50,7 +51,12 @@ export async function GET(request) {
   const cid = parseInt(p.get('company') || '4', 10);
   const month = p.get('month');                       // "2026-09"
   if (!/^\d{4}-\d{2}$/.test(month || '')) return NextResponse.json({ error: 'month=YYYY-MM required' }, { status: 400 });
-  const start = `${month}-01`;
+  /* A week that straddles two months is one week and belongs to the month it ends in (lib/odooFy.js), so this month's
+     figures begin on the Monday of the week that holds the 1st. The financial year's first month (April) starts on the 1st. */
+  const lead1 = (new Date(`${month}-01T00:00:00Z`).getUTCDay() + 6) % 7;
+  const start = lead1 > 0 && month.slice(5) !== '04'
+    ? new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)) - 1, 1 - lead1)).toISOString().slice(0, 10)
+    : `${month}-01`;
   const lastDay = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).getUTCDate();
   const end = `${month}-${String(lastDay).padStart(2, '0')}`;
 
@@ -89,7 +95,7 @@ export async function GET(request) {
       ids.add(r.invoice_user_id ? r.invoice_user_id[0] : false); groups.set(name, ids);
       if (financeBasis) continue;
       const sign = r.move_type === 'out_refund' ? -1 : 1;
-      const k = `${name}|${weekOf(d)}`;
+      const k = `${name}|${weekOf(d, month)}`;
       revenue.set(k, (revenue.get(k) || 0) + toCents(r.amount_untaxed ?? 0) * sign);
     }
 
@@ -130,7 +136,7 @@ export async function GET(request) {
         const d = dayOf(r.__range?.['date:day']?.from); if (!d) continue;
         const pid = r.product_id && r.product_id[0];
         const unit = std.get(pid) || 0;
-        const k = `${name}|${weekOf(d)}`;
+        const k = `${name}|${weekOf(d, month)}`;
         // balance is in company currency and already signed (a credit note is negative once negated)
         if (financeBasis) revenue.set(k, (revenue.get(k) || 0) + toCents(-(Number(r.balance) || 0)));
         const a = agg.get(`${pid}|${d}`) || { k, rev: 0, std: 0, qty: 0, unit };
