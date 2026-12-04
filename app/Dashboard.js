@@ -1874,7 +1874,7 @@ const SalesRepBreakdownInner = ({ sisterSales = null, sisterMonths = null, siste
                 <tr>
                   <th style={{ ...headStyle, textAlign: "left" }}>Rep</th>
                   {Array.from({ length: maxWeeks }, (_, i) => <th key={i} style={headStyle}>Week {i + 1}<div style={{ fontSize: 12.5, fontWeight: 500, letterSpacing: 0, textTransform: "none", color: T.textMuted, marginTop: 2 }}>{weekRangeOf(i + 1) || " "}</div></th>)}
-                  <th style={{ ...headStyle, color: INK }}>Month Total</th>
+                  <th style={{ ...headStyle, color: INK }}>Total of weeks shown</th>
                   {hasMargin && <th style={headStyle}>Gross Profit</th>}
                   {hasMargin && <th style={headStyle}>Margin</th>}
                 </tr>
@@ -1887,9 +1887,15 @@ const SalesRepBreakdownInner = ({ sisterSales = null, sisterMonths = null, siste
                 ) : repPg.shown.map((rep, i) => {
                   // weeklyMonth is a calendar index (8 = Sep) but the months array
                   // is in financial-year order, so match on the name.
-                  const mo   = (marginByName[rep.name]?.months || [])
-                                 .find(m => m.month === MONTH_NAMES[weeklyMonth]);
                   const repW = marginByName[rep.name]?.weeks || [];
+                  /* Total, gross profit and margin all come from the weeks shown, so a week that starts in the month before
+                     (30 Nov to 6 Dec) is counted the same way in every column (4 Dec 2026). */
+                  const mo = (() => {
+                    const ws = Array.from({ length: maxWeeks }, (_, wi) => repW.find(x => x.month === weeklyMonth && x.week === wi + 1)).filter(w => w && w.grossProfit != null);
+                    if (!ws.length) return null;
+                    const gp = ws.reduce((t, w) => t + w.grossProfit, 0), rv = ws.reduce((t, w) => t + (w.marginRevenue ?? w.revenue ?? 0), 0);
+                    return { grossProfit: gp, marginPct: rv > 0 ? parseFloat(((gp / rv) * 100).toFixed(1)) : null };
+                  })();
                   const sisW = (wi) => (((sisterWeekReps || []).find((x) => x.month === weeklyMonth && x.week === wi + 1) || {}).reps || {})[rep.name] || 0;
                   const sisMonth = Array.from({ length: maxWeeks }, (_, wi) => sisW(wi)).reduce((t, v) => t + v, 0);
                   return (
@@ -1961,11 +1967,11 @@ const SalesRepBreakdownInner = ({ sisterSales = null, sisterMonths = null, siste
                 })()}
               </tbody>
               {weeklyPivot.length > 0 && (() => {
-                const monthOf = (rep) => (marginByName[rep.name]?.months || []).find(m => m.month === MONTH_NAMES[weeklyMonth]);
                 const weekOf  = (rep, wi) => (marginByName[rep.name]?.weeks || []).find(x => x.month === weeklyMonth && x.week === wi + 1);
                 const monthRev = weeklyPivot.reduce((s, r) => s + r.monthTotal, 0);
-                const mGP  = weeklyPivot.reduce((s, r) => s + (monthOf(r)?.grossProfit ?? 0), 0);
-                const mRv  = weeklyPivot.reduce((s, r) => s + (monthOf(r)?.grossProfit != null ? (monthOf(r)?.marginRevenue ?? monthOf(r)?.revenue ?? 0) : 0), 0);
+                const allWk = weeklyPivot.flatMap((r) => Array.from({ length: maxWeeks }, (_, wi) => weekOf(r, wi))).filter((w) => w && w.grossProfit != null);
+                const mGP  = allWk.reduce((s, w) => s + w.grossProfit, 0);
+                const mRv  = allWk.reduce((s, w) => s + (w.marginRevenue ?? w.revenue ?? 0), 0);
                 const mPct = hasMargin && mRv > 0 ? parseFloat(((mGP / mRv) * 100).toFixed(1)) : null;
                 const colour = mCol;
                 return (
@@ -3936,7 +3942,7 @@ export default function EcommerceDashboard({ section = "overview" }) {
                     {wTotalRev > 0 && (
                       <div style={{ textAlign: "right" }}>
                         <div className={ui.statNum} style={{ fontSize: 24 }}>{fmtK(wTotalRev, activeStore.currency)}</div>
-                        <div className={ui.statLabel}>Month Total</div>
+                        <div className={ui.statLabel}>Total of weeks shown</div>
                       </div>
                     )}
                   </div>
