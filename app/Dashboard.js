@@ -3096,6 +3096,64 @@ export default function EcommerceDashboard({ section = "overview" }) {
   // No explanatory notes on the cards (Pratham, 11 Nov 2026): how a figure is worked out lives in docs/, not on the page.
   const cmpMgn      = yoyCompare && prevGPMargin !== null ? `${cmpYear}: ${prevGPMargin}%` : null;
   const cmpGP       = yoyCompare && prevGP !== null ? `${cmpYear}: ${fmtK(prevGP, activeStore.currency)}` : null;
+  /* Worthy Products North headline, including the sister companies (Kishan, 4 Dec 2026: "even here the full amount
+     should show, including everything"). Revenue and margin add the sales to Dutch Rusk and Worthy Oceania and say so;
+     the Gross Profit box becomes the three margins. Comparisons use last year's sister figures too, or say "No comparison". */
+  const sisHead = (() => {
+    if (!(activeStore.id === "worthy" && channelTab === "odoo")) return null;
+    const d = fyPayload(selectedYear); if (!d) return null;
+    const flat = view === "yoy" || customOn;
+    let s = flat ? d.sisterSales : view === "monthly" ? d.months?.[latestMonthIdx]?.sisters : null;
+    if (view === "weekly" && !customOn) { const w0 = weeklyDataCtx[0]; s = w0 ? (d.weeks || []).find((w) => w.start === w0.start)?.sisters : null; }
+    const t = s?.total; if (!t || t.sales == null) return null;
+    const kish = Object.values(s).filter((x) => x && Array.isArray(x.reps)).flatMap((x) => x.reps).filter((r) => r.rep === "Kishan Patel")
+      .reduce((a, r) => ({ cost: a.cost + (r.cost || 0), costed: a.costed + (r.costedSales || 0), ok: a.ok && r.costedSales != null }), { cost: 0, costed: 0, ok: true });
+    let wpRev = null, wpCost = null;
+    if (partCost) { wpRev = partCost.rev; wpCost = partCost.cost; }
+    else if (flat && d.totals?.costedRevenue > 0) { wpRev = d.totals.costedRevenue; wpCost = d.totals.cost; }
+    const repK = (d.reps || []).find((r) => r.name === "Kishan Patel");
+    const own = flat ? repK : view === "monthly" ? repK?.months?.[latestMonthIdx] : null;
+    const kCosted = (own?.costedRevenue || 0) + kish.costed, kCost = (own?.cost || 0) + kish.cost;
+    return {
+      sales: t.sales, cost: t.cost, costed: t.costedSales,
+      sisMargin: t.costedSales > 0 ? marginPct1(t.costedSales - t.cost, t.costedSales) : null,
+      wpMargin: wpRev > 0 ? marginPct1(wpRev - wpCost, wpRev) : null,
+      allMargin: wpRev != null && wpRev + t.costedSales > 0 ? marginPct1((wpRev - wpCost) + (t.costedSales - t.cost), wpRev + t.costedSales) : null,
+      kishMargin: kCosted > 0 && kish.ok ? marginPct1(kCosted - kCost, kCosted) : null,
+      kishSisterOnly: view === "weekly" && !customOn,
+    };
+  })();
+  const priorD = sisHead && !customOn ? fyPayload(selectedYear - 1) : null;
+  const sumSisMonths = (payload) => { let sales = 0, cost = 0, costed = 0, n = 0; (payload?.months || []).forEach((m, i) => { if (monthComparable(i)) { const x = m.sisters?.total; if (x) { sales += x.sales; cost += x.cost; costed += x.costedSales; n++; } } }); return n ? { sales, cost, costed } : null; };
+  const sisPrior = (() => {
+    if (!sisHead || !priorD) return null;
+    if (view === "monthly") { const x = priorD.months?.[latestMonthIdx]?.sisters?.total; return x && x.sales != null ? { sales: x.sales, cost: x.cost, costed: x.costedSales } : null; }
+    if (view === "yoy") return sumSisMonths(priorD);
+    return null;
+  })();
+  const sisCurComp = sisHead && view === "yoy" && !customOn ? sumSisMonths(fyPayload(selectedYear)) : null;
+  const kpiRevAll = sisHead ? kpiRev + sisHead.sales : kpiRev;
+  const kpiRevAllGrowth = !sisHead ? kpiGrowth : (customOn || view === "weekly") ? null
+    : view === "monthly" ? (prevLoaded && sisPrior ? calcGrowth(kpiRevAll, prevLatestRev + sisPrior.sales) : null)
+    : (prevLoaded && comparablePrior && sisPrior && sisCurComp ? calcGrowth(currComparableRev + sisCurComp.sales, prevRev + sisPrior.sales) : null);
+  const priorAllMargin = !sisHead || !sisPrior ? null
+    : view === "monthly" && prevLatestHasCost && prevLatestMargRev > 0 ? marginPct1((prevLatestMargRev - prevLatestCost) + (sisPrior.costed - sisPrior.cost), prevLatestMargRev + sisPrior.costed)
+    : view === "yoy" && prevMargRev > 0 ? marginPct1((prevMargRev - prevMarginCost) + (sisPrior.costed - sisPrior.cost), prevMargRev + sisPrior.costed) : null;
+  const kpiMarginAllGrowth = !sisHead ? kpiMarginGrowth : (prevLoaded && !customOn && sisHead.allMargin != null && priorAllMargin != null ? ppChange(sisHead.allMargin, priorAllMargin) : null);
+  const cmpRevAll = !sisHead ? cmpRev : (yoyCompare && sisPrior ? `${cmpYear}: ${fmtK(prevRev + sisPrior.sales, activeStore.currency)}` : null);
+  const cmpMgnAll = !sisHead ? cmpMgn : (yoyCompare && priorAllMargin != null ? `${cmpYear}: ${priorAllMargin}%` : null);
+  const sparkAll = (kind) => {
+    const d = fyPayload(selectedYear);
+    if (!sisHead || !d) return sparkOf(kind === "rev" ? "revenue" : "marginPct");
+    const v = momData.map((m, i) => ({ m, i })).filter(({ m }) => !m.notStarted && m.complete !== false).map(({ i }) => {
+      const row = d.months?.[i] || {}, x = row.sisters?.total;
+      if (kind === "rev") return (row.revenue || 0) + (x?.sales || 0);
+      const cr = (row.costedRevenue || 0) + (x?.costedSales || 0);
+      return cr > 0 ? marginPct1((row.costedRevenue || 0) - (row.cost || 0) + (x?.costedSales || 0) - (x?.cost || 0), cr) : null;
+    });
+    return v.filter((q) => q != null).length >= 3 ? v : null;
+  };
+
 
   // Gross profit has its own growth. It was previously showing revenue growth,
   // which moves differently whenever margin changes.
@@ -3457,10 +3515,25 @@ export default function EcommerceDashboard({ section = "overview" }) {
 
         {/* 1. HEADLINE FIGURES, each with the dates it covers (month, week, financial year or chosen dates) */}
                 <section className={`${ui.kpis} ${isMgmt ? "" : st.kpis2}`}>
-          <KPICard label="Total Revenue"  value={curLoading && !kpiRev ? null : kpiRev} growth={kpiGrowth}    icon="dollar"  sub="currency" animated={animated} currency={activeStore.currency} exact={exactAmounts} compareText={cmpRev} range={kpiRange()} spark={sparkOf("revenue")} />
+          <KPICard label={sisHead ? "Total Revenue (incl. sister companies)" : "Total Revenue"}  value={curLoading && !kpiRevAll ? null : kpiRevAll} growth={kpiRevAllGrowth}    icon="dollar"  sub="currency" animated={animated} currency={activeStore.currency} exact={exactAmounts} compareText={cmpRevAll} range={kpiRange()} spark={sparkAll("rev")} />
           <KPICard label="Total Orders"   value={curLoading && !kpiOrd ? null : kpiOrd} growth={kpiOrdGrowth} icon="bag"     sub="count"    animated={animated} currency={activeStore.currency} compareText={cmpOrd} range={kpiRange()} spark={sparkOf("orders")} />
-          {isMgmt && <KPICard label="Gross Margin %" value={kpiGPMargin} growth={kpiMarginGrowth} growthUnit=" pts" icon="percent" sub="pct" animated={animated} currency={activeStore.currency} compareText={cmpMgn} range={kpiRange()} spark={sparkOf("marginPct")} />}
-          {isMgmt && <KPICard label={(kpiHasCost || partCost) && kpiGPMargin !== null ? `Gross Profit · ${kpiGPMargin}% margin` : "Gross Profit"} value={(kpiHasCost || partCost) ? kpiGP : null} growth={kpiGPGrowth} icon="wallet" sub="currency" animated={animated} currency={activeStore.currency} exact={exactAmounts} compareText={cmpGP} range={kpiRange()} spark={sparkOf("grossProfit")} />}
+          {isMgmt && <KPICard label={sisHead ? "Gross Margin % (incl. sister companies)" : "Gross Margin %"} value={sisHead ? sisHead.allMargin : kpiGPMargin} growth={kpiMarginAllGrowth} growthUnit=" pts" icon="percent" sub="pct" animated={animated} currency={activeStore.currency} compareText={cmpMgnAll} range={kpiRange()} spark={sparkAll("mgn")} />}
+          {isMgmt && (sisHead ? (
+            <div className={ui.kpi}>
+              <div className={ui.kpiHead}><span className={ui.kpiName}>Margins</span></div>
+              <div style={{ display: "grid", gap: 10, marginTop: 8 }}>
+                {[["Sister companies", sisHead.sisMargin, null], ["Without sister companies", sisHead.wpMargin, null], ["Kishan Patel", sisHead.kishMargin, sisHead.kishSisterOnly ? "sister sales only, always clearance" : "always clearance"]].map(([lab, v, note]) => (
+                  <div key={lab} style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 10 }}>
+                    <span style={{ fontSize: 14, color: COLORS.ink2, lineHeight: 1.3 }}>{lab}{note && <span style={{ display: "block", fontSize: 12.5, color: COLORS.mute }}>{note}</span>}</span>
+                    <span style={{ fontSize: 22, fontWeight: 500, color: INK, whiteSpace: "nowrap" }}>{v == null ? "-" : `${Number(v).toFixed(1)}%`}</span>
+                  </div>
+                ))}
+              </div>
+              <div className={ui.kpiRange}><Icon n="calendar" size={11} />{kpiRange()}</div>
+            </div>
+          ) : (
+            <KPICard label={(kpiHasCost || partCost) && kpiGPMargin !== null ? `Gross Profit · ${kpiGPMargin}% margin` : "Gross Profit"} value={(kpiHasCost || partCost) ? kpiGP : null} growth={kpiGPGrowth} icon="wallet" sub="currency" animated={animated} currency={activeStore.currency} exact={exactAmounts} compareText={cmpGP} range={kpiRange()} spark={sparkOf("grossProfit")} />
+          ))}
         </section>
 
         {/* 2. THE YEAR BY MONTH for the company picked at the top: this year against last year, Sales / Margin / Orders
