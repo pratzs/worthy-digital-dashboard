@@ -1209,6 +1209,7 @@ const SisterSalesCardInner = ({ cur, week, weekWp, currency, companyName = "Wort
       <div style={{ fontSize: 13, color: COLORS.mute, marginTop: 16, lineHeight: 1.5 }}>The names indented under each sister company are the salesperson on each invoice. Their sales add up to that company&apos;s figure, and the sister companies total plus Worthy Products gives All product sales, which matches the Total Revenue at the top of the page.</div>
       <div style={{ overflowX: "auto", marginTop: 14 }}>
         <table style={{ borderCollapse: "collapse", width: "100%", minWidth: 640 }}>
+          <caption className="sr-only">Sales to the sister companies, with the salesperson on each invoice under each company, for the week, month to date and financial year to date, compared with Worthy Products' own sales</caption>
           <thead>
             <tr>
               <th style={{ ...th, textAlign: "left", borderBottom: 0 }}>Company</th>
@@ -1227,7 +1228,7 @@ const SisterSalesCardInner = ({ cur, week, weekWp, currency, companyName = "Wort
           <tbody>
             {rows.map(([label, sales, margin, strong, sub], ix) => (
               <tr key={label + ix} style={strong ? { background: inkA(0.035) } : undefined}>
-                <td style={sub ? { ...name, fontWeight: 400, fontSize: 13.5, color: COLORS.ink2, paddingLeft: 30 } : name}>{sub ? <>{label}</> : label}</td>
+                <th scope="row" style={sub ? { ...name, fontWeight: 400, fontSize: 13.5, color: COLORS.ink2, paddingLeft: 30 } : name}>{sub ? <><span className="sr-only">Salesperson </span>{label}</> : label}</th>
                 {cols.map((c) => [
                   <td key={c.label + "s"} style={{ ...td, fontWeight: strong ? 500 : 400, ...(sub ? { fontSize: 13.5, color: COLORS.ink2 } : {}) }}>{sub ? (c.chosen ? "" : (sales(c) ? money(sales(c)) : "-")) : money(sales(c))}</td>,
                   <td key={c.label + "m"} style={{ ...td, color: COLORS.ink2, ...(sub ? { fontSize: 13.5 } : {}) }}>{sub ? (c.chosen || !sales(c) ? "" : pctTxt(margin(c))) : pctTxt(margin(c))}</td>,
@@ -1614,6 +1615,7 @@ const SalesRepBreakdownInner = ({ sisterSales = null, sisterMonths = null, siste
       {repView === "annual" && (
         <div style={{ overflowX: "auto" }}>
           <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13.5 }}>
+            <caption className="sr-only">Sales by salesperson for the financial year to date: own customers, sales to sister companies, and the total including sister companies</caption>
             <thead>
               <tr>
                 <th style={{ ...headStyle, textAlign: "left" }}>Sales Rep</th>
@@ -1690,6 +1692,7 @@ const SalesRepBreakdownInner = ({ sisterSales = null, sisterMonths = null, siste
       {repView === "monthly" && (
         <div style={{ overflowX: "auto" }}>
           <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13.5 }}>
+            <caption className="sr-only">Sales by salesperson for each month of the financial year. Under a person's own sales, a line shows their sales to sister companies, then totals with and without sister companies</caption>
             <thead>
               <tr>
                 <th style={{ ...headStyle, textAlign: "left" }}>Rep</th>
@@ -1707,8 +1710,11 @@ const SalesRepBreakdownInner = ({ sisterSales = null, sisterMonths = null, siste
               ) : repPg.shown.map((rep, i) => {
                 const total = displayMonths.reduce((s, _, fi) => s + (monthAt(rep.months, fi)?.revenue || 0), 0);
                 const marg  = marginByName[rep.name];
+                const sisFor = (fi) => ((sisterMonthReps || [])[fi] || {})[rep.name] || 0;
+                const sisYear = displayMonths.reduce((t, _, fi) => t + sisFor(fi), 0);
                 return (
-                  <tr key={i} style={{ borderBottom: `1px solid ${T.borderFaint}` }}>
+                  <React.Fragment key={i}>
+                  <tr style={{ borderBottom: sisYear !== 0 && hasSis ? 0 : `1px solid ${T.borderFaint}` }}>
                     <td style={repCellStyle}>{rep.name}</td>
                     {displayMonths.map((mn, fi) => {
                       const m  = monthAt(rep.months, fi) || { revenue: 0, orders: 0 };
@@ -1741,8 +1747,35 @@ const SalesRepBreakdownInner = ({ sisterSales = null, sisterMonths = null, siste
                       </td>
                     )}
                   </tr>
+                  {hasSis && sisYear !== 0 && (
+                    <tr style={{ borderBottom: `1px solid ${T.borderFaint}`, background: inkA(0.035) }}>
+                      <th scope="row" style={{ ...repCellStyle, fontWeight: 400, fontSize: 13.5, color: COLORS.ink2, textAlign: "left", paddingLeft: 26 }}><span className="sr-only">{rep.name}, </span>plus sister companies</th>
+                      {displayMonths.map((_, fi) => { const v = sisFor(fi); return <td key={fi} style={{ ...cellStyle(v), fontSize: 13.5, color: COLORS.ink2 }}>{v ? money(keep(v), currency) : "-"}</td>; })}
+                      <td style={{ ...cellStyle(1), fontSize: 13.5, fontWeight: 500, color: INK }}>{money(keep(sisYear), currency)}</td>
+                      {hasMargin && <td />}
+                      {hasMargin && <td />}
+                    </tr>
+                  )}
+                  </React.Fragment>
                 );
               })}
+              {hasSis && (() => {
+                // Salespeople who only sold to sister companies have no own line above
+                const own = new Set(monthlyPivot.map((r) => r.name));
+                const names = [...new Set((sisterMonthReps || []).flatMap((o) => Object.keys(o)))].filter((n) => !own.has(n));
+                return names.map((n) => {
+                  const v = (fi) => ((sisterMonthReps || [])[fi] || {})[n] || 0;
+                  return (
+                    <tr key={"sisonly-" + n} style={{ borderBottom: `1px solid ${T.borderFaint}`, background: inkA(0.035) }}>
+                      <th scope="row" style={{ ...repCellStyle, fontWeight: 400, textAlign: "left" }}>{n}<span style={{ display: "block", fontSize: 13, fontWeight: 400, color: COLORS.ink2 }}>sister companies only</span></th>
+                      {displayMonths.map((_, fi) => <td key={fi} style={{ ...cellStyle(v(fi)), fontSize: 13.5, color: COLORS.ink2 }}>{v(fi) ? money(keep(v(fi)), currency) : "-"}</td>)}
+                      <td style={{ ...cellStyle(1), fontSize: 13.5, fontWeight: 500, color: INK }}>{money(keep(displayMonths.reduce((t, _, fi) => t + v(fi), 0)), currency)}</td>
+                      {hasMargin && <td />}
+                      {hasMargin && <td />}
+                    </tr>
+                  );
+                });
+              })()}
             </tbody>
             {monthlyPivot.length > 0 && (
               <tfoot>
@@ -1793,18 +1826,6 @@ const SalesRepBreakdownInner = ({ sisterSales = null, sisterMonths = null, siste
                   const lab = { ...repCellStyle, color: T.textMuted, fontSize: 12.5 };
                   return (
                     <>
-                      {(() => {
-                        const per = (n, fi) => ((sisterMonthReps || [])[fi] || {})[n] || 0;
-                        const names = [...new Set((sisterMonthReps || []).flatMap((o) => Object.keys(o)))].sort((a, b) => displayMonths.reduce((t, _, fi) => t + per(b, fi), 0) - displayMonths.reduce((t, _, fi) => t + per(a, fi), 0));
-                        return names.map((n) => (
-                          <tr key={"sis-" + n}>
-                            <td style={{ ...repCellStyle, fontWeight: 400 }}>{n}<span style={{ display: "block", fontSize: 12.5, fontWeight: 400, color: T.textMuted }}>sister companies</span></td>
-                            {displayMonths.map((_, fi) => { const v = per(n, fi); return <td key={fi} style={{ ...cellStyle(v), verticalAlign: "top" }}>{v ? money(keep(v), currency) : "-"}</td>; })}
-                            <td style={{ ...cellStyle(1), fontWeight: 500, verticalAlign: "top" }}>{money(keep(displayMonths.reduce((t, _, fi) => t + per(n, fi), 0)), currency)}</td>
-                            {gap > 0 && <td colSpan={gap} />}
-                          </tr>
-                        ));
-                      })()}
                       <tr style={{ borderTop: `1px solid ${T.border}` }}>
                         <td style={lab}>SISTER COMPANIES TOTAL</td>
                         {sisM.map((v, fi) => <td key={fi} style={cellStyle(v)}>{v ? money(keep(v), currency) : "-"}</td>)}
@@ -1837,6 +1858,7 @@ const SalesRepBreakdownInner = ({ sisterSales = null, sisterMonths = null, siste
           </div>
           <div style={{ overflowX: "auto" }}>
             <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13.5 }}>
+              <caption className="sr-only">Sales by salesperson for each week of the chosen month. Under a person's own sales, a line shows their sales to sister companies, then totals with and without sister companies</caption>
               <thead>
                 <tr>
                   <th style={{ ...headStyle, textAlign: "left" }}>Rep</th>
@@ -1857,8 +1879,11 @@ const SalesRepBreakdownInner = ({ sisterSales = null, sisterMonths = null, siste
                   const mo   = (marginByName[rep.name]?.months || [])
                                  .find(m => m.month === MONTH_NAMES[weeklyMonth]);
                   const repW = marginByName[rep.name]?.weeks || [];
+                  const sisW = (wi) => (((sisterWeekReps || []).find((x) => x.month === weeklyMonth && x.week === wi + 1) || {}).reps || {})[rep.name] || 0;
+                  const sisMonth = Array.from({ length: maxWeeks }, (_, wi) => sisW(wi)).reduce((t, v) => t + v, 0);
                   return (
-                    <tr key={i} style={{ borderBottom: `1px solid ${T.borderFaint}` }}>
+                    <React.Fragment key={i}>
+                    <tr style={{ borderBottom: sisMonth !== 0 && hasSis ? 0 : `1px solid ${T.borderFaint}` }}>
                       <td style={repCellStyle}>{rep.name}</td>
                       {rep.weeks.map((w, wi) => {
                         const wm = repW.find(x => x.month === weeklyMonth && x.week === wi + 1);
@@ -1895,8 +1920,34 @@ const SalesRepBreakdownInner = ({ sisterSales = null, sisterMonths = null, siste
                         </td>
                       )}
                     </tr>
+                    {hasSis && sisMonth !== 0 && (
+                      <tr style={{ borderBottom: `1px solid ${T.borderFaint}`, background: inkA(0.035) }}>
+                        <th scope="row" style={{ ...repCellStyle, fontWeight: 400, fontSize: 13.5, color: COLORS.ink2, textAlign: "left", paddingLeft: 26 }}><span className="sr-only">{rep.name}, </span>plus sister companies</th>
+                        {Array.from({ length: maxWeeks }, (_, wi) => { const v = sisW(wi); return <td key={wi} style={{ ...cellStyle(v), fontSize: 13.5, color: COLORS.ink2 }}>{v ? money(keep(v), currency) : "-"}</td>; })}
+                        <td style={{ ...cellStyle(1), fontSize: 13.5, fontWeight: 500, color: INK }}>{money(keep(sisMonth), currency)}</td>
+                        {hasMargin && <td />}
+                        {hasMargin && <td />}
+                      </tr>
+                    )}
+                    </React.Fragment>
                   );
                 })}
+                {hasSis && (() => {
+                  const own = new Set(weeklyPivot.map((r) => r.name));
+                  const names = [...new Set((sisterWeekReps || []).filter((x) => x.month === weeklyMonth).flatMap((x) => Object.keys(x.reps || {})))].filter((n) => !own.has(n));
+                  return names.map((n) => {
+                    const v = (wi) => (((sisterWeekReps || []).find((x) => x.month === weeklyMonth && x.week === wi + 1) || {}).reps || {})[n] || 0;
+                    return (
+                      <tr key={"sisonlyw-" + n} style={{ borderBottom: `1px solid ${T.borderFaint}`, background: inkA(0.035) }}>
+                        <th scope="row" style={{ ...repCellStyle, fontWeight: 400, textAlign: "left" }}>{n}<span style={{ display: "block", fontSize: 13, fontWeight: 400, color: COLORS.ink2 }}>sister companies only</span></th>
+                        {Array.from({ length: maxWeeks }, (_, wi) => <td key={wi} style={{ ...cellStyle(v(wi)), fontSize: 13.5, color: COLORS.ink2 }}>{v(wi) ? money(keep(v(wi)), currency) : "-"}</td>)}
+                        <td style={{ ...cellStyle(1), fontSize: 13.5, fontWeight: 500, color: INK }}>{money(keep(Array.from({ length: maxWeeks }, (_, wi) => v(wi)).reduce((t, x) => t + x, 0)), currency)}</td>
+                        {hasMargin && <td />}
+                        {hasMargin && <td />}
+                      </tr>
+                    );
+                  });
+                })()}
               </tbody>
               {weeklyPivot.length > 0 && (() => {
                 const monthOf = (rep) => (marginByName[rep.name]?.months || []).find(m => m.month === MONTH_NAMES[weeklyMonth]);
@@ -1946,19 +1997,6 @@ const SalesRepBreakdownInner = ({ sisterSales = null, sisterMonths = null, siste
                       const gap = hasMargin ? 2 : 0;
                       return (
                         <>
-                          {(() => {
-                            const per = (n, wi) => (((sisterWeekReps || []).find((x) => x.month === weeklyMonth && x.week === wi + 1) || {}).reps || {})[n] || 0;
-                            const names = [...new Set((sisterWeekReps || []).filter((x) => x.month === weeklyMonth).flatMap((x) => Object.keys(x.reps || {})))]
-                              .sort((a, b) => Array.from({ length: maxWeeks }, (_, wi) => per(b, wi)).reduce((t, v) => t + v, 0) - Array.from({ length: maxWeeks }, (_, wi) => per(a, wi)).reduce((t, v) => t + v, 0));
-                            return names.map((n) => (
-                              <tr key={"sisw-" + n}>
-                                <td style={{ ...repCellStyle, fontWeight: 400 }}>{n}<span style={{ display: "block", fontSize: 12.5, fontWeight: 400, color: T.textMuted }}>sister companies</span></td>
-                                {Array.from({ length: maxWeeks }, (_, wi) => { const v = per(n, wi); return <td key={wi} style={{ ...cellStyle(v), verticalAlign: "top" }}>{v ? money(keep(v), currency) : "-"}</td>; })}
-                                <td style={{ ...cellStyle(1), fontWeight: 500, verticalAlign: "top" }}>{money(keep(Array.from({ length: maxWeeks }, (_, wi) => per(n, wi)).reduce((t, v) => t + v, 0)), currency)}</td>
-                                {gap > 0 && <td colSpan={gap} />}
-                              </tr>
-                            ));
-                          })()}
                           <tr style={{ borderTop: `1px solid ${T.border}` }}>
                             <td style={lab}>SISTER COMPANIES TOTAL</td>
                             {sw.map((v, wi) => <td key={wi} style={cellStyle(v)}>{v ? money(keep(v), currency) : "-"}</td>)}
@@ -3626,14 +3664,14 @@ export default function EcommerceDashboard({ section = "overview" }) {
           {isMgmt && (sisHead ? (
             <div className={ui.kpi}>
               <div className={ui.kpiHead}><span className={ui.kpiName}>Margins</span></div>
-              <div style={{ display: "grid", gap: 10, marginTop: 8 }}>
+              <dl aria-label="Margins" style={{ display: "grid", gap: 10, margin: "8px 0 0" }}>
                 {[["Sister companies", sisHead.sisMargin, null], ["Without sister companies", sisHead.wpMargin, null], ["Kishan Patel", sisHead.kishMargin, sisHead.kishSisterOnly ? "sister sales only, always clearance" : "always clearance"]].map(([lab, v, note]) => (
                   <div key={lab} style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 10 }}>
-                    <span style={{ fontSize: 14, color: COLORS.ink2, lineHeight: 1.3 }}>{lab}{note && <span style={{ display: "block", fontSize: 12.5, color: COLORS.mute }}>{note}</span>}</span>
-                    <span style={{ fontSize: 22, fontWeight: 500, color: INK, whiteSpace: "nowrap" }}>{v == null ? "-" : `${Number(v).toFixed(1)}%`}</span>
+                    <dt style={{ fontSize: 14, color: COLORS.ink2, lineHeight: 1.3 }}>{lab}{note && <span style={{ display: "block", fontSize: 12.5, color: COLORS.ink2 }}>{note}</span>}</dt>
+                    <dd style={{ margin: 0, fontSize: 22, fontWeight: 500, color: INK, whiteSpace: "nowrap" }}>{v == null ? <span aria-label="not available">-</span> : `${Number(v).toFixed(1)}%`}</dd>
                   </div>
                 ))}
-              </div>
+              </dl>
               <div className={ui.kpiRange}><Icon n="calendar" size={11} />{kpiRange()}</div>
             </div>
           ) : (
