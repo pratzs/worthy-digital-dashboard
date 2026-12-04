@@ -146,7 +146,7 @@ const CustomTooltip = ({ active, payload, label, currency = "NZD" }) => {
 };
 
 /* One cell of the headline strip (the design kit's KpiStrip look), with the count-up kept. */
-const KPICard = ({ label, value, growth, icon, sub, animated, currency = "NZD", exact = false, compareText = null, growthUnit = "%", range = null, spark = null }) => {   // eslint-disable-line no-unused-vars
+const KPICard = ({ label, value, growth, icon, sub, animated, currency = "NZD", exact = false, compareText = null, growthUnit = "%", range = null, spark = null, breakdown = null }) => {   // eslint-disable-line no-unused-vars
   const [display, setDisplay] = useState(0);
   useEffect(() => {
     const t = value || 0;
@@ -178,6 +178,17 @@ const KPICard = ({ label, value, growth, icon, sub, animated, currency = "NZD", 
         {value !== null && <SparkLine values={spark} label={spark ? `${label} by month` : undefined} />}
       </div>
       {compareText && <div className={ui.statLabel} style={{ marginTop: 10 }}>{compareText}</div>}
+      {/* The parts that add up to the figure, with the total repeated at the foot (4 Dec 2026: "breakdown and total in this card") */}
+      {breakdown && value !== null && (
+        <dl aria-label={`${label}, what it is made of`} style={{ display: "grid", gap: 6, margin: "12px 0 0", paddingTop: 10, borderTop: "1px solid rgba(0,0,0,0.08)" }}>
+          {breakdown.map(([lab, v, strong]) => (
+            <div key={lab} style={{ display: "flex", justifyContent: "space-between", gap: 10, ...(strong ? { borderTop: "1px solid rgba(0,0,0,0.08)", paddingTop: 6 } : null) }}>
+              <dt style={{ fontSize: 13.5, color: strong ? INK : COLORS.ink2 }}>{lab}</dt>
+              <dd style={{ margin: 0, fontSize: 14, fontWeight: strong ? 600 : 500, color: INK, whiteSpace: "nowrap" }}>{v == null ? "-" : fmtExact(v, currency)}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
       {/* The dates this figure covers, at the foot of the tile (30 Nov 2026) */}
       {range && <div className={ui.kpiRange}><Icon n="calendar" size={11} />{range}</div>}
     </div>
@@ -3675,7 +3686,7 @@ export default function EcommerceDashboard({ section = "overview" }) {
 
         {/* 1. HEADLINE FIGURES, each with the dates it covers (month, week, financial year or chosen dates) */}
                 <section className={`${ui.kpis} ${isMgmt ? "" : st.kpis2}`}>
-          <KPICard label={sisHead ? "Total Revenue (incl. sister companies)" : "Total Revenue"}  value={curLoading && !kpiRevAll ? null : kpiRevAll} growth={kpiRevAllGrowth}    icon="dollar"  sub="currency" animated={animated} currency={activeStore.currency} exact={exactAmounts} compareText={cmpRevAll} range={kpiRange()} spark={sparkAll("rev")} />
+          <KPICard label={sisHead ? "Total Revenue (incl. sister companies)" : "Total Revenue"}  value={curLoading && !kpiRevAll ? null : kpiRevAll} growth={kpiRevAllGrowth}    icon="dollar"  sub="currency" animated={animated} currency={activeStore.currency} exact={exactAmounts} compareText={cmpRevAll} range={kpiRange()} spark={sparkAll("rev")} breakdown={sisHead ? (sisHead.clr ? [["Own customers, without clearance", sisHead.clr.cleanSales], ["Clearance (Kishan Patel)", sisHead.clr.sales], ["Sister companies", sisHead.sales], ["Total", kpiRevAll, true]] : [["Own customers", kpiRev], ["Sister companies", sisHead.sales], ["Total", kpiRevAll, true]]) : null} />
           <KPICard label="Total Orders"   value={curLoading && !kpiOrd ? null : kpiOrd} growth={kpiOrdGrowth} icon="bag"     sub="count"    animated={animated} currency={activeStore.currency} compareText={cmpOrd} range={kpiRange()} spark={sparkOf("orders")} />
           {isMgmt && <KPICard label={sisHead ? "Gross Margin % (incl. sister companies)" : "Gross Margin %"} value={sisHead ? sisHead.allMargin : kpiGPMargin} growth={kpiMarginAllGrowth} growthUnit=" pts" icon="percent" sub="pct" animated={animated} currency={activeStore.currency} compareText={cmpMgnAll} range={kpiRange()} spark={sparkAll("mgn")} />}
           {isMgmt && (sisHead ? (
