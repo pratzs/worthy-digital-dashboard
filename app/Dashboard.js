@@ -3686,7 +3686,7 @@ export default function EcommerceDashboard({ section = "overview" }) {
 
         {/* 1. HEADLINE FIGURES, each with the dates it covers (month, week, financial year or chosen dates) */}
                 <section className={`${ui.kpis} ${isMgmt ? "" : st.kpis2}`}>
-          <KPICard label={sisHead ? "Total Revenue (incl. sister companies)" : "Total Revenue"}  value={curLoading && !kpiRevAll ? null : kpiRevAll} growth={kpiRevAllGrowth}    icon="dollar"  sub="currency" animated={animated} currency={activeStore.currency} exact={exactAmounts} compareText={cmpRevAll} range={kpiRange()} spark={sparkAll("rev")} breakdown={sisHead ? (sisHead.clr ? [["Own customers, without clearance", sisHead.clr.cleanSales], ["Clearance (Kishan Patel)", sisHead.clr.sales], ["Sister companies", sisHead.sales], ["Total", kpiRevAll, true]] : [["Own customers", kpiRev], ["Sister companies", sisHead.sales], ["Total", kpiRevAll, true]]) : null} />
+          <KPICard label={sisHead ? "Total Revenue (incl. sister companies)" : "Total Revenue"}  value={curLoading && !kpiRevAll ? null : kpiRevAll} growth={kpiRevAllGrowth}    icon="dollar"  sub="currency" animated={animated} currency={activeStore.currency} exact={exactAmounts} compareText={cmpRevAll} range={kpiRange()} spark={sparkAll("rev")} breakdown={sisHead ? (sisHead.clr ? [["Route Trade", sisHead.clr.cleanSales], ["Clearance (Kishan Patel)", sisHead.clr.sales], ["Sister companies", sisHead.sales], ["Total", kpiRevAll, true]] : [["Own customers", kpiRev], ["Sister companies", sisHead.sales], ["Total", kpiRevAll, true]]) : null} />
           <KPICard label="Total Orders"   value={curLoading && !kpiOrd ? null : kpiOrd} growth={kpiOrdGrowth} icon="bag"     sub="count"    animated={animated} currency={activeStore.currency} compareText={cmpOrd} range={kpiRange()} spark={sparkOf("orders")} />
           {isMgmt && <KPICard label={sisHead ? "Gross Margin % (incl. sister companies)" : "Gross Margin %"} value={sisHead ? sisHead.allMargin : kpiGPMargin} growth={kpiMarginAllGrowth} growthUnit=" pts" icon="percent" sub="pct" animated={animated} currency={activeStore.currency} compareText={cmpMgnAll} range={kpiRange()} spark={sparkAll("mgn")} />}
           {isMgmt && (sisHead ? (
@@ -3697,8 +3697,7 @@ export default function EcommerceDashboard({ section = "overview" }) {
                   const c = sisHead.clr, $ = (v) => (v == null ? "" : fmtExact(Math.round(v), activeStore.currency).replace(/\.\d\d$/, ""));
                   const amt = (sales, gp) => (sales == null ? null : `${$(sales)} sales, ${$(gp)} profit`);
                   return [
-                    ["Own customers", sisHead.wpMargin, c ? amt(c.ownSales, c.ownGP) : null],
-                    ["Own customers without clearance", c?.cleanMargin ?? null, c ? amt(c.cleanSales, c.cleanGP) : "needs the week's costs"],
+                    ["Route Trade", c?.cleanMargin ?? null, c ? amt(c.cleanSales, c.cleanGP) : "needs the week's costs"],
                     ["Clearance (Kishan Patel)", c ? c.margin : null, c ? amt(c.sales, c.gp) : null],
                     ["Sister companies", sisHead.sisMargin, amt(sisHead.sales, sisHead.costed - sisHead.cost)],
                   ];
