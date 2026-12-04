@@ -3127,7 +3127,13 @@ export default function EcommerceDashboard({ section = "overview" }) {
   const sumSisMonths = (payload) => { let sales = 0, cost = 0, costed = 0, n = 0; (payload?.months || []).forEach((m, i) => { if (monthComparable(i)) { const x = m.sisters?.total; if (x) { sales += x.sales; cost += x.cost; costed += x.costedSales; n++; } } }); return n ? { sales, cost, costed } : null; };
   const sisPrior = (() => {
     if (!sisHead || !priorD) return null;
-    if (view === "monthly") { const x = priorD.months?.[latestMonthIdx]?.sisters?.total; return x && x.sales != null ? { sales: x.sales, cost: x.cost, costed: x.costedSales } : null; }
+    if (view === "monthly") {
+      // Last year's sister sales are a whole month, so only a finished month can be compared with them like for like
+      const mRow = fyPayload(selectedYear)?.months?.[latestMonthIdx];
+      const done = (() => { if (!mRow?.key || !mRow?.through) return false; const [y, mo] = mRow.key.split("-").map(Number); return Number(String(mRow.through).slice(8, 10)) >= new Date(Date.UTC(y, mo, 0)).getUTCDate(); })();
+      const x = done ? priorD.months?.[latestMonthIdx]?.sisters?.total : null;
+      return x && x.sales != null ? { sales: x.sales, cost: x.cost, costed: x.costedSales } : null;
+    }
     if (view === "yoy") return sumSisMonths(priorD);
     return null;
   })();
