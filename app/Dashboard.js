@@ -1171,8 +1171,14 @@ const SisterSalesCardInner = ({ cur, week, weekWp, currency, companyName = "Wort
   const name = { ...td, textAlign: "left", fontWeight: 500 };
   // Whichever sister companies this business has (lib/salesBasis.js SISTER_SETS), in that order.
   const sisterKeys = Object.keys(cur.sisterSales).filter((k) => cur.sisterSales[k] && cur.sisterSales[k].name);
+  // The salesperson on each sister company invoice, under that company (4 Dec 2026: "it can show that salesperson was X for this revenue")
+  const repRowsOf = (k) => {
+    const tot = new Map();
+    cols.forEach((c) => (c.s[k]?.reps || []).forEach((r) => tot.set(r.rep, (tot.get(r.rep) || 0) + r.sales)));
+    return [...tot.entries()].sort((a, b) => b[1] - a[1]).map(([rep]) => [rep, (c) => c.s[k]?.reps?.find((r) => r.rep === rep)?.sales ?? 0, (c) => c.s[k]?.reps?.find((r) => r.rep === rep)?.marginPct ?? null, false, true]);
+  };
   const rows = [
-    ...sisterKeys.map((k) => [cur.sisterSales[k].name, (c) => c.s[k]?.sales ?? 0, (c) => c.s[k]?.marginPct ?? null]),
+    ...sisterKeys.flatMap((k) => [[cur.sisterSales[k].name, (c) => c.s[k]?.sales ?? 0, (c) => c.s[k]?.marginPct ?? null], ...repRowsOf(k)]),
     ["Sister companies total", (c) => c.s.total.sales, (c) => c.s.total.marginPct, true],
     [companyName, (c) => c.wp.sales ?? 0, (c) => c.wp.margin],
     ["All product sales", (c) => (c.wp.sales ?? 0) + c.s.total.sales, (c) => {
@@ -1218,12 +1224,12 @@ const SisterSalesCardInner = ({ cur, week, weekWp, currency, companyName = "Wort
             </tr>
           </thead>
           <tbody>
-            {rows.map(([label, sales, margin, strong]) => (
-              <tr key={label} style={strong ? { background: inkA(0.035) } : undefined}>
-                <td style={name}>{label}</td>
+            {rows.map(([label, sales, margin, strong, sub], ix) => (
+              <tr key={label + ix} style={strong ? { background: inkA(0.035) } : undefined}>
+                <td style={sub ? { ...name, fontWeight: 400, fontSize: 13.5, color: COLORS.ink2, paddingLeft: 30 } : name}>{sub ? <>Salesperson: {label}</> : label}</td>
                 {cols.map((c) => [
-                  <td key={c.label + "s"} style={{ ...td, fontWeight: strong ? 500 : 400 }}>{money(sales(c))}</td>,
-                  <td key={c.label + "m"} style={{ ...td, color: COLORS.ink2 }}>{pctTxt(margin(c))}</td>,
+                  <td key={c.label + "s"} style={{ ...td, fontWeight: strong ? 500 : 400, ...(sub ? { fontSize: 13.5, color: COLORS.ink2 } : {}) }}>{sub ? (c.chosen ? "" : (sales(c) ? money(sales(c)) : "-")) : money(sales(c))}</td>,
+                  <td key={c.label + "m"} style={{ ...td, color: COLORS.ink2, ...(sub ? { fontSize: 13.5 } : {}) }}>{sub ? (c.chosen || !sales(c) ? "" : pctTxt(margin(c))) : pctTxt(margin(c))}</td>,
                 ])}
               </tr>
             ))}
@@ -1435,7 +1441,13 @@ const SalesVsTargetTableInner = ({ payload, company = "north" }) => {
       subtitle={custom ? "Each month's budget, pro-rated to the dates chosen, ex GST. Sales are the same figures as Sales by Rep." : "Financial year targets (April to March), ex GST. Sales are the same figures as Sales by Rep."} range={range}
       loading={!payload} currency="NZD" data={allRows} visual={visual}
       columns={[
-        { key: "rep", label: "Rep", color: INK },
+        { key: "rep", label: "Rep", color: INK, format: (v) => {
+          // A salesperson's sales to our own sister companies are not in their figures: say how much, and where it is (4 Dec 2026)
+          let tot = 0; const where = [];
+          Object.values(payload?.sisterSales || {}).forEach((x) => { if (x && x.name && Array.isArray(x.reps)) { const r = x.reps.find((y) => y.rep === v); if (r && r.sales) { tot += r.sales; where.push(x.name); } } });
+          if (!tot) return v;
+          return <span>{v}<span style={{ display: "block", marginTop: 2, fontSize: 12.5, fontWeight: 400, color: COLORS.mute, lineHeight: 1.35 }}>Plus {KPI_DOLLAR(tot)} supplied to {where.join(" and ")}, shown under Sister company sales</span></span>;
+        } },
         { key: "fyTarget", label: custom ? "Target, these dates" : "FY Target", align: "right", color: COLORS.ink2, format: v => (v == null ? <span style={{ color: COLORS.mute }}>No target</span> : KPI_CENTS(v)) },
         { key: "ytd", label: custom ? "Sales, these dates" : "FY Sales to Date", align: "right", color: INK, format: v => <span style={{ fontWeight: 500 }}>{KPI_CENTS(v)}</span> },
         { key: "pct", label: custom ? "% of target" : "% of FY Target", align: "left", format: (v, _cur, row) => v == null ? "-" : (
