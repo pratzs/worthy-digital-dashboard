@@ -3683,7 +3683,7 @@ export default function EcommerceDashboard({ section = "overview" }) {
               <div className={ui.kpiHead}><span className={ui.kpiName}>Margins</span></div>
               <dl aria-label="Margins" style={{ display: "grid", gap: 10, margin: "8px 0 0" }}>
                 {(() => {
-                  const c = sisHead.clr, $ = (v) => (v == null ? "" : money(Math.round(v), activeStore.currency));
+                  const c = sisHead.clr, $ = (v) => (v == null ? "" : fmtExact(Math.round(v), activeStore.currency).replace(/\.\d\d$/, ""));
                   const amt = (sales, gp) => (sales == null ? null : `${$(sales)} sales, ${$(gp)} profit`);
                   return [
                     ["Own customers", sisHead.wpMargin, c ? amt(c.ownSales, c.ownGP) : null],
