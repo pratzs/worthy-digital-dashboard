@@ -1497,7 +1497,7 @@ const SalesVsTargetTableInner = ({ payload, company = "north" }) => {
 // ── Sales Rep Breakdown - ONE table with annual/monthly/weekly toggle ─────────
 /* Locked for this person by management (Users page): title only, under a frosted lock */
 const SalesRepBreakdown = (props) => <Lockable id="reps.byRep" title="Sales by Rep" icon="users" style={{}}><SalesRepBreakdownInner {...props} /></Lockable>;
-const SalesRepBreakdownInner = ({ weekRangeOf = () => "", salespeople, salespeopleMonthly, salespeopleWeekly, repMargins, loading, currency, weeklyMonth, onWeeklyMonthChange, fyMonths = null, rangeLabel = null, monthRangeLabel = null, T, exact = false, partialMonth = null }) => {
+const SalesRepBreakdownInner = ({ sisterSales = null, sisterMonths = null, sisterWeeks = null, weekRangeOf = () => "", salespeople, salespeopleMonthly, salespeopleWeekly, repMargins, loading, currency, weeklyMonth, onWeeklyMonthChange, fyMonths = null, rangeLabel = null, monthRangeLabel = null, T, exact = false, partialMonth = null }) => {
   // Merge margin numbers (cost, GP, marginPct) onto each rep by name
   const marginByName = {};
   for (const m of (repMargins || [])) marginByName[m.name] = m;
@@ -1528,7 +1528,7 @@ const SalesRepBreakdownInner = ({ weekRangeOf = () => "", salespeople, salespeop
   const numStyle     = () => ({ padding: "10px 12px", textAlign: "right", color: COLORS.ink2, fontSize: 14, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" });
 
   // Annual rows (summary) - merged with cost/margin when available
-  const annualRows = (salespeople || []).map(s => {
+  const annualOwn = (salespeople || []).map(s => {
     const m = marginByName[s.name];
     return {
       name:    s.name,
@@ -1543,6 +1543,16 @@ const SalesRepBreakdownInner = ({ weekRangeOf = () => "", salespeople, salespeop
       marginPct:   m ? m.marginPct : null,
     };
   });
+  /* Sales to our own sister companies, by salesperson (4 Dec 2026): shown beside each rep's own sales so every total adds up to
+     the headline figure. Orders, average order, gross profit and margin stay on the rep's own customers. */
+  const sisByRep = {}; let sisTotal = 0;
+  Object.values(sisterSales || {}).forEach((c) => { if (c && Array.isArray(c.reps)) c.reps.forEach((r) => { sisByRep[r.rep] = (sisByRep[r.rep] || 0) + r.sales; sisTotal += r.sales; }); });
+  const hasSis = Boolean(sisterSales) && sisTotal !== 0;
+  const annualRows = (() => {
+    const rows = annualOwn.map((r) => ({ ...r, sister: sisByRep[r.name] || 0 }));
+    Object.keys(sisByRep).forEach((n) => { if (!rows.some((r) => r.name === n)) rows.push({ name: n, orders: 0, revenue: 0, aov: 0, cost: null, grossProfit: null, marginPct: null, sister: sisByRep[n] }); });
+    return hasSis ? rows.sort((a, b) => (b.revenue + b.sister) - (a.revenue + a.sister)) : rows;
+  })();
   const hasMargin = annualRows.some(r => r.marginPct !== null && r.marginPct !== undefined);
   // Reps whose margin was withheld because the source holds no cost for what they sold.
   const withheld  = (repMargins || []).filter(m => m.marginWithheld);
@@ -1607,7 +1617,9 @@ const SalesRepBreakdownInner = ({ weekRangeOf = () => "", salespeople, salespeop
               <tr>
                 <th style={{ ...headStyle, textAlign: "left" }}>Sales Rep</th>
                 <th style={headStyle}>Orders</th>
-                <th style={headStyle}>Revenue</th>
+                <th style={headStyle}>{hasSis ? "Own customers" : "Revenue"}</th>
+                {hasSis && <th style={headStyle}>Sister companies</th>}
+                {hasSis && <th style={{ ...headStyle, color: INK }}>Total incl. sister companies</th>}
                 <th style={headStyle}>Avg Order</th>
                 {hasMargin && <th style={headStyle}>Gross Profit</th>}
                 {hasMargin && <th style={headStyle}>Margin</th>}
@@ -1615,7 +1627,7 @@ const SalesRepBreakdownInner = ({ weekRangeOf = () => "", salespeople, salespeop
             </thead>
             <tbody>
               {annualRows.length === 0 ? (
-                <tr><td colSpan={hasMargin ? 6 : 4} style={{ padding: "20px 10px", textAlign: "center", color: T.textLabel }}>
+                <tr><td colSpan={(hasMargin ? 6 : 4) + (hasSis ? 2 : 0)} style={{ padding: "20px 10px", textAlign: "center", color: T.textLabel }}>
                   {loading ? "Loading…" : "No sales rep data"}
                 </td></tr>
               ) : repPg.shown.map((r, i) => (
@@ -1623,6 +1635,8 @@ const SalesRepBreakdownInner = ({ weekRangeOf = () => "", salespeople, salespeop
                   <td style={repCellStyle}>{r.name}</td>
                   <td style={numStyle()}>{r.orders.toLocaleString()}</td>
                   <td style={{ ...cellStyle(r.revenue), color: INK, fontWeight: 500 }}>{money(r.revenue, currency)}</td>
+                  {hasSis && <td style={{ ...cellStyle(r.sister), color: r.sister ? INK : COLORS.mute }}>{r.sister ? money(keep(r.sister), currency) : "-"}</td>}
+                  {hasSis && <td style={{ ...cellStyle(r.revenue + r.sister), color: INK, fontWeight: 500 }}>{money(keep(r.revenue + r.sister), currency)}</td>}
                   <td style={cellStyle(r.aov)}>{money(r.aov, currency)}</td>
                   {hasMargin && (
                     <td style={{ ...cellStyle(r.grossProfit || 0), color: (r.grossProfit ?? 0) >= 0 ? INK : ORANGE, fontWeight: 500 }}>
@@ -1656,6 +1670,8 @@ const SalesRepBreakdownInner = ({ weekRangeOf = () => "", salespeople, salespeop
                     <td style={{ ...repCellStyle, color: T.textMuted, fontSize: 12.5 }}>TOTAL</td>
                     <td style={{ ...numStyle(), color: T.textHead, fontWeight: 500 }}>{orders.toLocaleString()}</td>
                     <td style={{ ...cellStyle(revenue), color: INK, fontWeight: 500 }}>{money(keep(revenue), currency)}</td>
+                    {hasSis && <td style={{ ...cellStyle(sisTotal), color: INK, fontWeight: 500 }}>{money(keep(sisTotal), currency)}</td>}
+                    {hasSis && <td style={{ ...cellStyle(revenue + sisTotal), color: INK, fontWeight: 500 }}>{money(keep(revenue + sisTotal), currency)}</td>}
                     <td style={{ ...cellStyle(1), fontWeight: 500 }}>{orders > 0 ? money(keep(revenue / orders), currency) : "-"}</td>
                     {hasMargin && <td style={{ ...cellStyle(gp || 0), color: (gp ?? 0) >= 0 ? INK : ORANGE, fontWeight: 500 }}>{gp != null ? money(keep(gp), currency) : "-"}</td>}
                     {hasMargin && <td style={{ ...cellStyle(0), color: mCol(pct), fontWeight: 500 }}>{pct != null ? `${pct}%` : "-"}</td>}
@@ -1665,6 +1681,7 @@ const SalesRepBreakdownInner = ({ weekRangeOf = () => "", salespeople, salespeop
             })()}
           </table>
           {repPg.bar}
+          {hasSis && <div style={{ fontSize: 13, color: COLORS.mute, marginTop: 10, lineHeight: 1.5 }}>Own customers plus sales to our sister companies (Dutch Rusk and Worthy Oceania) give the total, which matches the Total Revenue at the top of the page. Orders, average order, gross profit and margin are on each person&apos;s own customers. The sister company sales are broken down in the last section of this page.</div>}
         </div>
       )}
 
@@ -1768,6 +1785,28 @@ const SalesRepBreakdownInner = ({ weekRangeOf = () => "", salespeople, salespeop
                     );
                   })()}
                 </tr>
+                {hasSis && sisterMonths && (() => {
+                  const sisM = displayMonths.map((_, fi) => sisterMonths[fi] || 0);
+                  const colOwn = displayMonths.map((_, fi) => monthlyPivot.reduce((t, rep) => t + (monthAt(rep.months, fi)?.revenue || 0), 0));
+                  const gap = (hasMargin ? 2 : 0);
+                  const lab = { ...repCellStyle, color: T.textMuted, fontSize: 12.5 };
+                  return (
+                    <>
+                      <tr>
+                        <td style={lab}>SISTER COMPANIES</td>
+                        {sisM.map((v, fi) => <td key={fi} style={cellStyle(v)}>{v ? money(keep(v), currency) : "-"}</td>)}
+                        <td style={{ ...cellStyle(1), fontWeight: 500 }}>{money(keep(sisM.reduce((a, b) => a + b, 0)), currency)}</td>
+                        {gap > 0 && <td colSpan={gap} />}
+                      </tr>
+                      <tr style={{ borderTop: `1px solid ${T.border}` }}>
+                        <td style={{ ...lab, color: INK }}>TOTAL INCL. SISTER COMPANIES</td>
+                        {sisM.map((v, fi) => <td key={fi} style={{ ...cellStyle(1), color: INK, fontWeight: 500 }}>{colOwn[fi] + v ? money(keep(colOwn[fi] + v), currency) : "-"}</td>)}
+                        <td style={{ ...cellStyle(1), color: INK, fontWeight: 500 }}>{money(keep(colOwn.reduce((a, b) => a + b, 0) + sisM.reduce((a, b) => a + b, 0)), currency)}</td>
+                        {gap > 0 && <td colSpan={gap} />}
+                      </tr>
+                    </>
+                  );
+                })()}
               </tfoot>
             )}
           </table>
@@ -1886,6 +1925,29 @@ const SalesRepBreakdownInner = ({ weekRangeOf = () => "", salespeople, salespeop
                       {hasMargin && <td style={{ ...cellStyle(mGP), color: INK, fontWeight: 500 }}>{mRv > 0 ? money(keep(mGP), currency) : "-"}</td>}
                       {hasMargin && <td style={{ ...cellStyle(0), color: colour(mPct), fontWeight: 500 }}>{mPct != null ? `${mPct}%` : "-"}</td>}
                     </tr>
+                    {hasSis && sisterWeeks && (() => {
+                      const sw = Array.from({ length: maxWeeks }, (_, wi) => (sisterWeeks.find((x) => x.month === weeklyMonth && x.week === wi + 1)?.sales) || 0);
+                      const ow = Array.from({ length: maxWeeks }, (_, wi) => weeklyPivot.reduce((t, r) => t + (r.weeks[wi]?.revenue || 0), 0));
+                      const sm = sw.reduce((a, b) => a + b, 0);
+                      const lab = { ...repCellStyle, color: T.textMuted, fontSize: 12.5 };
+                      const gap = hasMargin ? 2 : 0;
+                      return (
+                        <>
+                          <tr>
+                            <td style={lab}>SISTER COMPANIES</td>
+                            {sw.map((v, wi) => <td key={wi} style={cellStyle(v)}>{v ? money(keep(v), currency) : "-"}</td>)}
+                            <td style={{ ...cellStyle(1), fontWeight: 500 }}>{money(keep(sm), currency)}</td>
+                            {gap > 0 && <td colSpan={gap} />}
+                          </tr>
+                          <tr style={{ borderTop: `1px solid ${T.border}` }}>
+                            <td style={{ ...lab, color: INK }}>TOTAL INCL. SISTER COMPANIES</td>
+                            {sw.map((v, wi) => <td key={wi} style={{ ...cellStyle(1), color: INK, fontWeight: 500 }}>{ow[wi] + v ? money(keep(ow[wi] + v), currency) : "-"}</td>)}
+                            <td style={{ ...cellStyle(1), color: INK, fontWeight: 500 }}>{money(keep(monthRev + sm), currency)}</td>
+                            {gap > 0 && <td colSpan={gap} />}
+                          </tr>
+                        </>
+                      );
+                    })()}
                   </tfoot>
                 );
               })()}
@@ -3126,6 +3188,12 @@ export default function EcommerceDashboard({ section = "overview" }) {
       kishSisterOnly: view === "weekly" && !customOn,
     };
   })();
+  // The same sister figures, by salesperson, month and week, for the Sales by Rep tables (4 Dec 2026)
+  const sisRepProps = (() => {
+    if (!sisHead) return {};
+    const d = fyPayload(selectedYear); if (!d?.sisterSales) return {};
+    return { sisterSales: d.sisterSales, sisterMonths: (d.months || []).map((m) => m.sisters?.total?.sales ?? 0), sisterWeeks: (d.weeks || []).map((w) => ({ month: MONTH_IDX[w.monthLabel], week: w.week, sales: w.sisters?.total?.sales ?? 0 })) };
+  })();
   const priorD = sisHead && !customOn ? fyPayload(selectedYear - 1) : null;
   const sumSisMonths = (payload) => { let sales = 0, cost = 0, costed = 0, n = 0; (payload?.months || []).forEach((m, i) => { if (monthComparable(i)) { const x = m.sisters?.total; if (x) { sales += x.sales; cost += x.cost; costed += x.costedSales; n++; } } }); return n ? { sales, cost, costed } : null; };
   const sisPrior = (() => {
@@ -3926,7 +3994,7 @@ export default function EcommerceDashboard({ section = "overview" }) {
         {isSales && ((activeStore.id === "worthy" && channelTab === "odoo") || activeStore.id === "nova") && (
           <div style={{ marginTop: 14 }}>
             {activeStore.id === "worthy" && <SalesVsTargetTable payload={fyPayload(selectedYear)} />}
-            <SalesRepBreakdown partialMonth={partialMonth} weekRangeOf={(w) => weekDateRange(selectedYear, weeklyMonth, w, true)}
+            <SalesRepBreakdown {...sisRepProps} partialMonth={partialMonth} weekRangeOf={(w) => weekDateRange(selectedYear, weeklyMonth, w, true)}
               salespeople={getOdooSalespeople()}
               salespeopleMonthly={getOdooSalespeopleMonthly()}
               salespeopleWeekly={getOdooSalespeopleWeekly()}
@@ -3984,7 +4052,7 @@ export default function EcommerceDashboard({ section = "overview" }) {
         {isSales && activeStore.id === "luxe" && (
           <div style={{ marginTop: 14 }}>
             <SalesVsTargetTable payload={fyPayload(selectedYear)} company="south" />
-            <SalesRepBreakdown partialMonth={partialMonth} weekRangeOf={(w) => weekDateRange(selectedYear, weeklyMonth, w, true)}
+            <SalesRepBreakdown {...sisRepProps} partialMonth={partialMonth} weekRangeOf={(w) => weekDateRange(selectedYear, weeklyMonth, w, true)}
               salespeople={getSalespeople()}
               salespeopleMonthly={getLuxeSalespeopleMonthlyFY()}
               salespeopleWeekly={getLuxeSalespeopleWeekly()}
@@ -4010,7 +4078,7 @@ export default function EcommerceDashboard({ section = "overview" }) {
               <>
                 {/* KPI targets: North only, same targets as the Odoo KPI scheduled actions */}
                 {activeStore.id === "worthy" && <SalesVsTargetTable payload={fyPayload(selectedYear)} />}
-                <SalesRepBreakdown partialMonth={partialMonth} weekRangeOf={(w) => weekDateRange(selectedYear, weeklyMonth, w, true)}
+                <SalesRepBreakdown {...sisRepProps} partialMonth={partialMonth} weekRangeOf={(w) => weekDateRange(selectedYear, weeklyMonth, w, true)}
                   salespeople={getOdooSalespeople()}
                   salespeopleMonthly={getOdooSalespeopleMonthly()}
                   salespeopleWeekly={getOdooSalespeopleWeekly()}
@@ -4187,7 +4255,7 @@ export default function EcommerceDashboard({ section = "overview" }) {
               activeStore.id === "luxe" ? (
                 <>
                 <SalesVsTargetTable payload={fyPayload(selectedYear)} company="south" />
-                <SalesRepBreakdown partialMonth={partialMonth} weekRangeOf={(w) => weekDateRange(selectedYear, weeklyMonth, w, true)}
+                <SalesRepBreakdown {...sisRepProps} partialMonth={partialMonth} weekRangeOf={(w) => weekDateRange(selectedYear, weeklyMonth, w, true)}
                   salespeople={getSalespeople()}
                   salespeopleMonthly={getLuxeSalespeopleMonthlyFY()}
                   salespeopleWeekly={getLuxeSalespeopleWeekly()}
