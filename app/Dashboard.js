@@ -3243,13 +3243,30 @@ export default function EcommerceDashboard({ section = "overview" }) {
     const repK = (d.reps || []).find((r) => r.name === "Kishan Patel");
     const own = flat ? repK : view === "monthly" ? repK?.months?.[latestMonthIdx] : null;
     const kCosted = (own?.costedRevenue || 0) + kish.costed, kCost = (own?.cost || 0) + kish.cost;
+    /* Clearance = Kishan's own customers (Kishan, 4 Dec 2026: his sales are always clearance). Taken out of the own-customer
+       figures to give the normal trade: sales, profit and margin with and without clearance. */
+    let cRev = null, cMR = null, cCost = null;
+    if (own) { cRev = own.revenue || 0; cMR = own.costedRevenue || 0; cCost = own.cost || 0; }
+    else if (view === "weekly" && !customOn && weeklyDataCtx[0]) {
+      const wk = weeklyDataCtx[0], rw = odooWeekRows().find((x) => x.name === "Kishan Patel" && x.week === wk.week);
+      const rv = (repK?.weeks || []).find((x) => x.week === wk.week && MONTH_IDX[MONTH_NAMES[parseInt(x.monthKey.slice(5, 7), 10) - 1]] === wk.month)?.revenue;
+      if (rw && rw.cost != null && rw.grossProfit != null) { cRev = rv ?? 0; cMR = rw.grossProfit + rw.cost; cCost = rw.cost; }
+      else if (!repK || rv === 0) { cRev = 0; cMR = 0; cCost = 0; }
+    }
+    const ownSales = kpiRev, ownGP = wpRev != null ? wpRev - wpCost : null;
+    const clr = cRev == null || wpRev == null ? null : {
+      sales: cRev, gp: cMR - cCost, margin: cMR > 0 ? marginPct1(cMR - cCost, cMR) : null,
+      cleanSales: ownSales - cRev, cleanGP: ownGP - (cMR - cCost),
+      cleanMargin: wpRev - cMR > 0 ? marginPct1((wpRev - wpCost) - (cMR - cCost), wpRev - cMR) : null,
+      ownSales, ownGP,
+    };
     return {
       sales: t.sales, cost: t.cost, costed: t.costedSales,
       sisMargin: t.costedSales > 0 ? marginPct1(t.costedSales - t.cost, t.costedSales) : null,
       wpMargin: wpRev > 0 ? marginPct1(wpRev - wpCost, wpRev) : null,
       allMargin: wpRev != null && wpRev + t.costedSales > 0 ? marginPct1((wpRev - wpCost) + (t.costedSales - t.cost), wpRev + t.costedSales) : null,
       kishMargin: kCosted > 0 && kish.ok ? marginPct1(kCosted - kCost, kCosted) : null,
-      kishSisterOnly: view === "weekly" && !customOn,
+      kishSisterOnly: view === "weekly" && !customOn, clr,
     };
   })();
   // The same sister figures, by salesperson, month and week, for the Sales by Rep tables (4 Dec 2026)
@@ -3665,7 +3682,16 @@ export default function EcommerceDashboard({ section = "overview" }) {
             <div className={ui.kpi}>
               <div className={ui.kpiHead}><span className={ui.kpiName}>Margins</span></div>
               <dl aria-label="Margins" style={{ display: "grid", gap: 10, margin: "8px 0 0" }}>
-                {[["Sister companies", sisHead.sisMargin, null], ["Without sister companies", sisHead.wpMargin, null], ["Kishan Patel", sisHead.kishMargin, sisHead.kishSisterOnly ? "sister sales only, always clearance" : "always clearance"]].map(([lab, v, note]) => (
+                {(() => {
+                  const c = sisHead.clr, $ = (v) => (v == null ? "" : money(Math.round(v), activeStore.currency));
+                  const amt = (sales, gp) => (sales == null ? null : `${$(sales)} sales, ${$(gp)} profit`);
+                  return [
+                    ["Own customers", sisHead.wpMargin, c ? amt(c.ownSales, c.ownGP) : null],
+                    ["Own customers without clearance", c?.cleanMargin ?? null, c ? amt(c.cleanSales, c.cleanGP) : "needs the week's costs"],
+                    ["Clearance (Kishan Patel)", c ? c.margin : null, c ? amt(c.sales, c.gp) : null],
+                    ["Sister companies", sisHead.sisMargin, amt(sisHead.sales, sisHead.costed - sisHead.cost)],
+                  ];
+                })().map(([lab, v, note]) => (
                   <div key={lab} style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 10 }}>
                     <dt style={{ fontSize: 14, color: COLORS.ink2, lineHeight: 1.3 }}>{lab}{note && <span style={{ display: "block", fontSize: 12.5, color: COLORS.ink2 }}>{note}</span>}</dt>
                     <dd style={{ margin: 0, fontSize: 22, fontWeight: 500, color: INK, whiteSpace: "nowrap" }}>{v == null ? <span aria-label="not available">-</span> : `${Number(v).toFixed(1)}%`}</dd>
