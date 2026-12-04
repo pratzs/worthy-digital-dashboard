@@ -2539,6 +2539,9 @@ export default function EcommerceDashboard({ section = "overview" }) {
     month:          MONTH_IDX[w.monthLabel],
     week:           w.week,
     dateRange:      w.dateRange,
+    start:          w.start,
+    end:            w.end,
+    sisters:        w.sisters,
     days:           w.days,
     expectedDays:   w.expectedDays,
     complete:       w.complete,
@@ -3104,7 +3107,7 @@ export default function EcommerceDashboard({ section = "overview" }) {
     const d = fyPayload(selectedYear); if (!d) return null;
     const flat = view === "yoy" || customOn;
     let s = flat ? d.sisterSales : view === "monthly" ? d.months?.[latestMonthIdx]?.sisters : null;
-    if (view === "weekly" && !customOn) { const w0 = weeklyDataCtx[0]; s = w0 ? (d.weeks || []).find((w) => w.start === w0.start)?.sisters : null; }
+    if (view === "weekly" && !customOn) { const w0 = weeklyDataCtx[0]; s = w0 ? (w0.sisters || (d.weeks || []).find((w) => w.start === w0.start)?.sisters) : null; }
     const t = s?.total; if (!t || t.sales == null) return null;
     const kish = Object.values(s).filter((x) => x && Array.isArray(x.reps)).flatMap((x) => x.reps).filter((r) => r.rep === "Kishan Patel")
       .reduce((a, r) => ({ cost: a.cost + (r.cost || 0), costed: a.costed + (r.costedSales || 0), ok: a.ok && r.costedSales != null }), { cost: 0, costed: 0, ok: true });
