@@ -1498,7 +1498,7 @@ const SalesVsTargetTableInner = ({ payload, company = "north" }) => {
 // ── Sales Rep Breakdown - ONE table with annual/monthly/weekly toggle ─────────
 /* Locked for this person by management (Users page): title only, under a frosted lock */
 const SalesRepBreakdown = (props) => <Lockable id="reps.byRep" title="Sales by Rep" icon="users" style={{}}><SalesRepBreakdownInner {...props} /></Lockable>;
-const SalesRepBreakdownInner = ({ sisterSales = null, sisterMonths = null, sisterWeeks = null, weekRangeOf = () => "", salespeople, salespeopleMonthly, salespeopleWeekly, repMargins, loading, currency, weeklyMonth, onWeeklyMonthChange, fyMonths = null, rangeLabel = null, monthRangeLabel = null, T, exact = false, partialMonth = null }) => {
+const SalesRepBreakdownInner = ({ sisterSales = null, sisterMonths = null, sisterWeeks = null, sisterMonthReps = null, sisterWeekReps = null, weekRangeOf = () => "", salespeople, salespeopleMonthly, salespeopleWeekly, repMargins, loading, currency, weeklyMonth, onWeeklyMonthChange, fyMonths = null, rangeLabel = null, monthRangeLabel = null, T, exact = false, partialMonth = null }) => {
   // Merge margin numbers (cost, GP, marginPct) onto each rep by name
   const marginByName = {};
   for (const m of (repMargins || [])) marginByName[m.name] = m;
@@ -1793,8 +1793,20 @@ const SalesRepBreakdownInner = ({ sisterSales = null, sisterMonths = null, siste
                   const lab = { ...repCellStyle, color: T.textMuted, fontSize: 12.5 };
                   return (
                     <>
-                      <tr>
-                        <td style={lab}>SISTER COMPANIES</td>
+                      {(() => {
+                        const per = (n, fi) => ((sisterMonthReps || [])[fi] || {})[n] || 0;
+                        const names = [...new Set((sisterMonthReps || []).flatMap((o) => Object.keys(o)))].sort((a, b) => displayMonths.reduce((t, _, fi) => t + per(b, fi), 0) - displayMonths.reduce((t, _, fi) => t + per(a, fi), 0));
+                        return names.map((n) => (
+                          <tr key={"sis-" + n}>
+                            <td style={{ ...repCellStyle, fontWeight: 400 }}>{n}<span style={{ display: "block", fontSize: 12.5, fontWeight: 400, color: T.textMuted }}>sister companies</span></td>
+                            {displayMonths.map((_, fi) => { const v = per(n, fi); return <td key={fi} style={{ ...cellStyle(v), verticalAlign: "top" }}>{v ? money(keep(v), currency) : "-"}</td>; })}
+                            <td style={{ ...cellStyle(1), fontWeight: 500, verticalAlign: "top" }}>{money(keep(displayMonths.reduce((t, _, fi) => t + per(n, fi), 0)), currency)}</td>
+                            {gap > 0 && <td colSpan={gap} />}
+                          </tr>
+                        ));
+                      })()}
+                      <tr style={{ borderTop: `1px solid ${T.border}` }}>
+                        <td style={lab}>SISTER COMPANIES TOTAL</td>
                         {sisM.map((v, fi) => <td key={fi} style={cellStyle(v)}>{v ? money(keep(v), currency) : "-"}</td>)}
                         <td style={{ ...cellStyle(1), fontWeight: 500 }}>{money(keep(sisM.reduce((a, b) => a + b, 0)), currency)}</td>
                         {gap > 0 && <td colSpan={gap} />}
@@ -1934,8 +1946,21 @@ const SalesRepBreakdownInner = ({ sisterSales = null, sisterMonths = null, siste
                       const gap = hasMargin ? 2 : 0;
                       return (
                         <>
-                          <tr>
-                            <td style={lab}>SISTER COMPANIES</td>
+                          {(() => {
+                            const per = (n, wi) => (((sisterWeekReps || []).find((x) => x.month === weeklyMonth && x.week === wi + 1) || {}).reps || {})[n] || 0;
+                            const names = [...new Set((sisterWeekReps || []).filter((x) => x.month === weeklyMonth).flatMap((x) => Object.keys(x.reps || {})))]
+                              .sort((a, b) => Array.from({ length: maxWeeks }, (_, wi) => per(b, wi)).reduce((t, v) => t + v, 0) - Array.from({ length: maxWeeks }, (_, wi) => per(a, wi)).reduce((t, v) => t + v, 0));
+                            return names.map((n) => (
+                              <tr key={"sisw-" + n}>
+                                <td style={{ ...repCellStyle, fontWeight: 400 }}>{n}<span style={{ display: "block", fontSize: 12.5, fontWeight: 400, color: T.textMuted }}>sister companies</span></td>
+                                {Array.from({ length: maxWeeks }, (_, wi) => { const v = per(n, wi); return <td key={wi} style={{ ...cellStyle(v), verticalAlign: "top" }}>{v ? money(keep(v), currency) : "-"}</td>; })}
+                                <td style={{ ...cellStyle(1), fontWeight: 500, verticalAlign: "top" }}>{money(keep(Array.from({ length: maxWeeks }, (_, wi) => per(n, wi)).reduce((t, v) => t + v, 0)), currency)}</td>
+                                {gap > 0 && <td colSpan={gap} />}
+                              </tr>
+                            ));
+                          })()}
+                          <tr style={{ borderTop: `1px solid ${T.border}` }}>
+                            <td style={lab}>SISTER COMPANIES TOTAL</td>
                             {sw.map((v, wi) => <td key={wi} style={cellStyle(v)}>{v ? money(keep(v), currency) : "-"}</td>)}
                             <td style={{ ...cellStyle(1), fontWeight: 500 }}>{money(keep(sm), currency)}</td>
                             {gap > 0 && <td colSpan={gap} />}
@@ -3193,7 +3218,9 @@ export default function EcommerceDashboard({ section = "overview" }) {
   const sisRepProps = (() => {
     if (!sisHead) return {};
     const d = fyPayload(selectedYear); if (!d?.sisterSales) return {};
-    return { sisterSales: d.sisterSales, sisterMonths: (d.months || []).map((m) => m.sisters?.total?.sales ?? 0), sisterWeeks: (d.weeks || []).map((w) => ({ month: MONTH_IDX[w.monthLabel], week: w.week, sales: w.sisters?.total?.sales ?? 0 })) };
+    const repMap = (sx) => { const o = {}; Object.values(sx || {}).forEach((c) => { if (c && Array.isArray(c.reps)) c.reps.forEach((r) => { o[r.rep] = (o[r.rep] || 0) + r.sales; }); }); return o; };
+    return { sisterMonthReps: (d.months || []).map((m) => repMap(m.sisters)), sisterWeekReps: (d.weeks || []).map((w) => ({ month: MONTH_IDX[w.monthLabel], week: w.week, reps: repMap(w.sisters) })),
+             sisterSales: d.sisterSales, sisterMonths: (d.months || []).map((m) => m.sisters?.total?.sales ?? 0), sisterWeeks: (d.weeks || []).map((w) => ({ month: MONTH_IDX[w.monthLabel], week: w.week, sales: w.sisters?.total?.sales ?? 0 })) };
   })();
   const priorD = sisHead && !customOn ? fyPayload(selectedYear - 1) : null;
   const sumSisMonths = (payload) => { let sales = 0, cost = 0, costed = 0, n = 0; (payload?.months || []).forEach((m, i) => { if (monthComparable(i)) { const x = m.sisters?.total; if (x) { sales += x.sales; cost += x.cost; costed += x.costedSales; n++; } } }); return n ? { sales, cost, costed } : null; };
