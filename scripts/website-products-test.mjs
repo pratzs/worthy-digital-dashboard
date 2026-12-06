@@ -58,8 +58,15 @@ ok(none.found === false, 'unknown product: says not found');
 
 const lst = await websiteProducts({ check: 'listings' });
 ok(lst.productsChecked > 1000, `listing check read ${lst.productsChecked} products`);
-ok(!lst.listings.some((l) => /FUNPACK|SHAREPACK|1X500G/.test(l.title) && l.issues.some((i) => /unit price/.test(i))), 'no Funpack, Sharepack or 1X500G odd unit prices left');
-console.log(`        summary: ${JSON.stringify(lst.summary)}`);
+const bp = lst.byProblem || {};
+ok(['priceZero', 'noImage', 'oddUnitPrice', 'noDescription'].every((k) => bp[k] && bp[k].count === bp[k].products.length + (bp[k].more || 0)), 'problems come grouped, each group with its full count');
+ok(bp.priceZero.products.length === bp.priceZero.count && bp.noImage.products.length === bp.noImage.count, `small groups are listed in full ($0: ${bp.priceZero.count}, no image: ${bp.noImage.count})`);
+ok(!bp.oddUnitPrice.products.some((l) => /FUNPACK|SHAREPACK|1X500G/.test(l.title)), 'no Funpack, Sharepack or 1X500G odd unit prices left');
+ok(/-CLR/.test(lst.clearanceListings || '') && /not meant to be in Odoo/.test(lst.clearanceListings), `clearance listings explained as website-only: ${String(lst.clearanceListings).slice(0, 40)}...`);
+const clrQ = await websiteProducts({ query: 'clearance' });
+const clrP = clrQ.products?.find((p) => /-CLR$/i.test(p.sku || ''));
+ok(Boolean(clrP) && /not meant to be in Odoo/.test(clrP.clearance || '') && clrP.sourceDifferences.length === 0, `a -CLR listing (${clrP?.sku}) is marked website-only and never flagged against Odoo`);
+console.log(`        counts: ${Object.entries(bp).map(([k, g]) => `${k} ${g.count}`).join(', ')}`);
 const sum = await websiteProducts({});
 ok(sum.productsPublished === lst.productsChecked && sum.inStock + sum.outOfStock === sum.productsPublished, 'shop summary adds up');
 
