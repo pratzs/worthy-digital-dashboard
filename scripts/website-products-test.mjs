@@ -5,10 +5,9 @@
  *   node scripts/website-products-test.mjs
  */
 import { register } from 'node:module';
-import { pathToFileURL } from 'node:url';
 
 // Resolve the app's "@/..." imports (jsconfig paths) to the repo root, as Next does.
-const root = pathToFileURL(new URL('..', import.meta.url).pathname).href;
+const root = new URL('..', import.meta.url).href;   // already a file:// URL, right on Windows too
 register(`data:text/javascript,${encodeURIComponent(`
   export async function resolve(spec, ctx, next) {
     if (spec.startsWith('@/')) return next(${JSON.stringify(root)} + spec.slice(2) + (spec.endsWith('.js') ? '' : '.js'), ctx);
