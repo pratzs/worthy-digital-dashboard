@@ -2809,7 +2809,10 @@ export default function EcommerceDashboard({ section = "overview" }) {
     const mm = String(weeklyMonth + 1).padStart(2, "0");
     const last = new Date(Date.UTC(y, weeklyMonth + 1, 0)).getUTCDate();
     const end = `${y}-${mm}-${String(last).padStart(2, "0")}`;
-    return `${fmtDay(`${y}-${mm}-01`)} to ${fmtDay(end > _todayStr ? _todayStr : end)}`;
+    // A first week that starts in the month before (30 Nov to 6 Dec) is counted in this month, so the range starts there
+    const lead = String(getWeekly().find((w) => w.month === weeklyMonth && w.week === 1)?.dateRange || "").split("–")[0];
+    const from = /[A-Za-z]/.test(lead) ? `${lead} ${weeklyMonth === 0 ? y - 1 : y}` : fmtDay(`${y}-${mm}-01`);
+    return `${from} to ${fmtDay(end > _todayStr ? _todayStr : end)}`;
   };
   /* The dates the headline figures cover, for the foot of each tile (30 Nov 2026) */
   const kpiRange = () => {
@@ -4017,7 +4020,7 @@ export default function EcommerceDashboard({ section = "overview" }) {
                       {weeklyData.length > 0 && wTotalRev > 0 && (
                         <tfoot>
                           <tr>
-                            <td colSpan={2} style={{ ...footStyle("left"), fontSize: 12.5, color: COLORS.mute, letterSpacing: "0.04em" }}>MONTH TOTAL</td>
+                            <td colSpan={2} style={{ ...footStyle("left"), fontSize: 12.5, color: COLORS.mute, letterSpacing: "0.04em" }}>TOTAL OF WEEKS SHOWN</td>
                             <td style={footStyle("left")}>{fmtK(wTotalRev, activeStore.currency)}</td>
                             <td style={footStyle("left")}>{wTotalGP != null ? fmtK(wTotalGP, activeStore.currency) : "-"}</td>
                             <td style={footStyle("left")}>{wMarginPct != null ? <MarginBar value={wMarginPct} /> : <span style={{ color: COLORS.mute }}>-</span>}</td>
