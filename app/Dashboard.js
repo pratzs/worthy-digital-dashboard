@@ -4164,7 +4164,7 @@ export default function EcommerceDashboard({ section = "overview" }) {
         {/* MARGIN PAGE: what sets the margin and customer margin, management only */}
         {isMarginPage && isMgmt && (
           activeStore.id === "luxe"
-            ? <CustomerMargin company="south" range={customOn ? period : null} fy={selectedYear} month={`${onFYView() ? (weeklyMonth >= 3 ? selectedYear : selectedYear + 1) : selectedYear}-${String(weeklyMonth + 1).padStart(2, "0")}`} />
+            ? <><MarginMix company="south" range={customOn ? period : null} fy={selectedYear} month={`${onFYView() ? (weeklyMonth >= 3 ? selectedYear : selectedYear + 1) : selectedYear}-${String(weeklyMonth + 1).padStart(2, "0")}`} /><CustomerMargin company="south" range={customOn ? period : null} fy={selectedYear} month={`${onFYView() ? (weeklyMonth >= 3 ? selectedYear : selectedYear + 1) : selectedYear}-${String(weeklyMonth + 1).padStart(2, "0")}`} /></>
             : ((activeStore.id === "worthy" && channelTab === "odoo") || activeStore.id === "nova") && (<>
                 <MarginMix company={activeStore.id === "nova" ? 1 : 4} range={customOn ? period : null} fy={selectedYear} month={`${onFYView() ? (weeklyMonth >= 3 ? selectedYear : selectedYear + 1) : selectedYear}-${String(weeklyMonth + 1).padStart(2, "0")}`} />
                 <CustomerMargin company={activeStore.id === "nova" ? 1 : 4} range={customOn ? period : null} fy={selectedYear} month={`${onFYView() ? (weeklyMonth >= 3 ? selectedYear : selectedYear + 1) : selectedYear}-${String(weeklyMonth + 1).padStart(2, "0")}`} />
@@ -4489,7 +4489,7 @@ export default function EcommerceDashboard({ section = "overview" }) {
           <div className={st.footer}>
             <div className={st.footStats}>
               {[
-                ...(isMgmt && activeStore.id === "luxe" ? [["Rebates (already deducted)", (() => {
+                ...(isMgmt && activeStore.id === "luxe" ? [["Rebates (not in sales or margin)", (() => {
                   const r = view === "monthly" ? (latestMonth?.rebates ?? null)
                           : curr.reduce((a, m) => a + (m.rebates || 0), 0);
                   return r ? fmtExact(r, activeStore.currency) : "-";

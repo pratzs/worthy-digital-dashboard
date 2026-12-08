@@ -58,7 +58,7 @@ function MarginMixInner({ month, fy, company = 4, range = null }) {
         )}
         {d && <Range>{dLong(d.from)} to {dLong(d.to)}</Range>}
       </CardHead>
-      {err && !d && <div className={u.empty}>Could not read Odoo: {err}</div>}
+      {err && !d && <div className={u.empty}>Could not read {company === "south" ? "Ostendo" : "Odoo"}: {err}</div>}
       {!range && mode === "range" && !rangeOk && <div className={u.empty}>Pick a start and end date</div>}
       {!d && !err && period && <Skeleton height={220} />}
       {d && (
@@ -141,7 +141,7 @@ function MarginMixInner({ month, fy, company = 4, range = null }) {
 
           </Fold>
           {d.nocostProducts?.length > 0 && (
-            <Fold id={`mix-nocost-${company}`} icon="alert" title="Sold with no cost in Odoo" summary={`${d.nocostProducts.length} products · ${money(d.nocostProducts.reduce((t, r) => t + r.revenue, 0))} left out of the margin`}>
+            <Fold id={`mix-nocost-${company}`} icon="alert" title={`Sold with no cost in ${company === "south" ? "Ostendo" : "Odoo"}`} summary={`${d.nocostProducts.length} products · ${money(d.nocostProducts.reduce((t, r) => t + r.revenue, 0))} left out of the margin`}>
               <div className={u.tableWrap}>
                 <table className={u.table}>
                   <thead><tr><th scope="col">Product</th><th scope="col" className={u.num}>Sales</th><th scope="col" className={u.num}>Invoice lines</th></tr></thead>
@@ -185,7 +185,7 @@ function MarginMixInner({ month, fy, company = 4, range = null }) {
             </Fold>
           )}
           <div className={u.was} style={{ marginTop: 14, display: "flex", gap: 6, alignItems: "center" }}>
-            <Icon n="refresh" size={11} />Odoo read {new Date(d.generatedAt).toLocaleTimeString("en-NZ", { timeZone: "Pacific/Auckland", hour: "numeric", minute: "2-digit" })}{d.stale ? ", newer figures are being read" : ""}
+            <Icon n="refresh" size={11} />{company === "south" ? "Ostendo" : "Odoo"} read {new Date(d.generatedAt).toLocaleTimeString("en-NZ", { timeZone: "Pacific/Auckland", hour: "numeric", minute: "2-digit" })}{d.stale ? ", newer figures are being read" : ""}
           </div>
         </>
       )}

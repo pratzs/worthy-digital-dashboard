@@ -187,3 +187,7 @@ Still to do:
 ## 9 Dec 2026: Dutch Rusk weeks + connector freshness
 - `lib/ostendoFy.js`: South weeks now merge across month ends exactly like North (Dec W1 = 30 Nov to 6 Dec, W2 = 7 to 13 Dec); per-month week reconciliations only run when the weeks cover the whole month. Cache `ostendo-route-v4`.
 - `lib/repData.js`: cache key `rep-data-v5` now carries the NZ date and a 3-hour block, so a new day always reads fresh (a rep was told "nothing after Fri 4 Dec" from a stale saved copy).
+
+## 9 Dec 2026: What sets the margin for Dutch Rusk
+- `lib/southMix.js` + `/api/margin-mix?company=south`: same card as North, from Ostendo stock lines on the Customer Margin basis (groups: credit notes, given free, below cost, discount 20%+, under 20%, none, no cost). No clearance or short-dated groups (Ostendo does not record them). Rebates are not on lines, so not in these figures; June 2026 shows Ostendo's own lines, not finance's.
+- Footer label on the Dutch Rusk page changed from "Rebates (already deducted)" to "Rebates (not in sales or margin)": sales are before rebates (docs/SALES-BASIS.md). Independent check: margin ~20% before rebates; after rebates 30 Nov-8 Dec 17.9%, FY to date about 15%.
