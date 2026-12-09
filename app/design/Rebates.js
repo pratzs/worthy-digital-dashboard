@@ -31,8 +31,10 @@ function RebatesInner({ month, fy, range = null, defaultMode = "month" }) {
   }, [from, to]);
   if (hidden || !month) return null;
 
+  /* Claims are posted after the sales that earned them, so posted against the agreed rate only means something over a long period */
+  const longEnough = d ? (Date.parse(d.to) - Date.parse(d.from)) / 86400000 >= 90 : false;
   const flagged = d ? d.documents.filter((x) => x.flags.some((f) => f.kind !== "reversed")) : [];
-  const offRate = d ? d.customers.filter((c) => c.ratePct != null && c.postedPct != null && Math.abs(c.postedPct - c.ratePct) >= 0.5) : [];
+  const offRate = d && longEnough ? d.customers.filter((c) => c.ratePct != null && c.postedPct != null && Math.abs(c.postedPct - c.ratePct) >= 0.5) : [];
   return (
     <Card style={{ marginTop: 14 }} aria-label="Rebates">
       <CardHead icon="percent" title="Rebates">
@@ -49,7 +51,7 @@ function RebatesInner({ month, fy, range = null, defaultMode = "month" }) {
           <div className={u.miniTiles} style={{ marginBottom: 22 }}>
             <div className={`${u.stat} ${u.miniTile} ${u.miniTileLead}`}><div className={u.statNum}>{money(d.accrued)}</div><div className={u.statLabel}>Rebates earned by customers · {pctTxt(d.pct)} of {money(d.sales)} sales</div></div>
             <div className={`${u.stat} ${u.miniTile}`}><div className={u.statNum}>{money(d.posted)}</div><div className={u.statLabel}>Posted in Ostendo so far</div></div>
-            <div className={`${u.stat} ${u.miniTile}`}><div className={u.statNum} style={{ color: Math.abs(d.toClaim) >= 500 ? "var(--down)" : undefined }}>{money(d.toClaim)}</div><div className={u.statLabel}>{d.toClaim >= 0 ? "Earned, not yet posted" : "Posted, more than earned"}</div></div>
+            <div className={`${u.stat} ${u.miniTile}`}><div className={u.statNum} style={{ color: longEnough && Math.abs(d.toClaim) >= 500 ? "var(--down)" : undefined }}>{money(Math.abs(d.toClaim))}</div><div className={u.statLabel}>{d.toClaim >= 0 ? "Earned, not yet posted" : "Posted, more than earned"}</div></div>
             <div className={`${u.stat} ${u.miniTile}`}><div className={u.statNum} style={{ color: flagged.length + offRate.length ? "var(--down)" : undefined }}>{flagged.length + offRate.length}</div><div className={u.statLabel}>Things to check</div></div>
           </div>
 
@@ -59,7 +61,7 @@ function RebatesInner({ month, fy, range = null, defaultMode = "month" }) {
               <thead><tr><th scope="col">Customer</th><th scope="col" className={u.num}>Agreed rate</th><th scope="col" className={u.num}>Sales</th><th scope="col" className={u.num}>Earned</th><th scope="col" className={u.num}>Posted</th><th scope="col" className={u.num}>Posted as % of sales</th><th scope="col" className={u.num}>Not yet posted</th><th scope="col">Last posted</th></tr></thead>
               <tbody>
                 {d.customers.map((c) => {
-                  const off = c.ratePct != null && c.postedPct != null && Math.abs(c.postedPct - c.ratePct) >= 0.5;
+                  const off = longEnough && c.ratePct != null && c.postedPct != null && Math.abs(c.postedPct - c.ratePct) >= 0.5;
                   return (
                     <tr key={c.name}>
                       <td>{c.name}{c.ratePct == null && <div className={u.was}>One-off, no agreed rate</div>}</td>
@@ -103,7 +105,7 @@ function RebatesInner({ month, fy, range = null, defaultMode = "month" }) {
             </div>
           </Fold>
 
-          <Fold id="rebates-check" icon="alert" title="Who created them, and what to check" summary={`${flagged.length} documents · ${offRate.length} customers off their rate`}>
+          <Fold id="rebates-check" icon="alert" title="Who created them, and what to check" summary={`${flagged.length} documents${longEnough ? ` · ${offRate.length} customers off their rate` : ""}`}>
             {offRate.length > 0 && (
               <div className={u.tableWrap} style={{ marginBottom: 14 }}>
                 <table className={u.table}>
