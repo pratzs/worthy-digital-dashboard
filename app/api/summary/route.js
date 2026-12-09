@@ -10,7 +10,7 @@ export const maxDuration = 300;
 /* Management only (no other department lists this path, lib/auth.js). A draft for a person to send; nothing is sent here.
    ?kind=ecom is the Command Center's Ecom and Marketing summary (lib/ecomSummary.js); otherwise the management summary
    for the dashboard Overview (lib/weeklySummary.js). 30 minutes: last week does not change. */
-const cached = unstable_cache(() => weeklySummary(), ['weekly-summary-v3'], { revalidate: 1800 });
+const cached = unstable_cache(() => weeklySummary(), ['weekly-summary-v4'], { revalidate: 1800 });
 /* A summary where a source failed is never kept (30 Nov 2026: a failed shop read was saved and showed $0 for half an hour):
    it is returned as it is, and the next view reads again */
 const cachedEcom = unstable_cache(async () => { const r = await ecomSummary(); if (r.errors?.length) throw Object.assign(new Error('incomplete'), { result: r }); return r; }, ['ecom-summary-v8'], { revalidate: 1800 });
