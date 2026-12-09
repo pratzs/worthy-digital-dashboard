@@ -1316,7 +1316,11 @@ function MeetingNotes({ asanaTasks, today, onAsana }) {
           {openPoints.map((p) => (
             <div key={p.id} className={s.row}>
               <div style={{ minWidth: 0 }}><div className={s.rowTitle} style={{ fontWeight: 400 }}>{p.text}</div><div className={s.rowMeta}>To discuss · from {dShort(p.meeting)}</div></div>
-              <button type="button" className={s.toggle} aria-label={`Mark discussed: ${p.text}`} title="Discussed" onClick={() => act("point", { action: "meeting-point", id: p.id, status: "resolved" })} disabled={!!busy} />
+              <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                <button type="button" className={s.toggle} aria-label={`Mark discussed: ${p.text}`} title="Discussed" onClick={() => act("point", { action: "meeting-point", id: p.id, status: "resolved" })} disabled={!!busy} />
+                <button type="button" className={s.iconBtn} style={{ width: 32, height: 32 }} aria-label={`Remove from the list: ${p.text}`} title="Remove, not needed"
+                  onClick={() => act("point", { action: "meeting-point", id: p.id, status: "removed" })} disabled={!!busy}><Icon n="close" size={14} /></button>
+              </div>
             </div>
           ))}
           {openActions.map((a) => {
