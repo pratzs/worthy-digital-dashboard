@@ -1140,6 +1140,8 @@ function MeetingNotes({ asanaTasks, today, onAsana }) {
   const past = Object.keys(m.meetings).filter((d) => d !== m.current).sort().reverse();
   const shown = isCurrent ? text : (m.meetings[date]?.notes || "");
   const fmtDay = (iso) => `${DAYS_LONG[d0(iso).getUTCDay()]} ${dLong(iso)}`;
+  // Until something is written up, Next meeting takes the full width (no empty column beside a long list, 10 Dec 2026)
+  const hasWriteUp = Boolean(m.meetings[date]?.minutes || m.meetings[date]?.readReport) || (isCurrent && proposed.length > 0) || m.actions.some((a) => a.meeting === date && a.status === "sent");
 
   return (
     <section className={s.card} style={{ marginTop: 14 }}>
@@ -1161,7 +1163,7 @@ function MeetingNotes({ asanaTasks, today, onAsana }) {
       <div className={s.grid2} style={{ alignItems: "start" }}>
         <div>
           <div className={s.miniHead}><Icon n="megaphone" size={13} />For discussion</div>
-          <textarea className={s.notes} value={shown || ""} readOnly={!isCurrent} onChange={(e) => type(e.target.value)} aria-label="For discussion"
+          <textarea className={s.notes} style={{ minHeight: 400 }} value={shown || ""} readOnly={!isCurrent} onChange={(e) => type(e.target.value)} aria-label="For discussion"
             placeholder={"What to talk about at this meeting, for example:\nDecember banners for LOL and Skull, both shops\nInstagram views after the Christmas campaign"} />
         </div>
         <div>
@@ -1169,7 +1171,7 @@ function MeetingNotes({ asanaTasks, today, onAsana }) {
             <span style={{ display: "inline-flex", alignItems: "center", gap: 7 }}><Icon n="edit" size={13} />In the meeting</span>
             {isCurrent && <span className={`${s.pill} ${liveSave === "saved" ? s.pillGrey : s.pillWarn}`} style={{ textTransform: "none", letterSpacing: 0 }}>{liveSave === "saved" ? "Saved" : liveSave === "saving" ? "Saving" : "Not saved yet"}</span>}
           </div>
-          <textarea className={s.notes} value={(isCurrent ? liveText : m.meetings[date]?.live) || ""} readOnly={!isCurrent} onChange={(e) => typeLive(e.target.value)} aria-label="In the meeting"
+          <textarea className={s.notes} style={{ minHeight: 400 }} value={(isCurrent ? liveText : m.meetings[date]?.live) || ""} readOnly={!isCurrent} onChange={(e) => typeLive(e.target.value)} aria-label="In the meeting"
             placeholder={"Type anything as it is said, in any order, for example:\nChristmas popups live on both shops, marketing emailers done\nNilam to send LOL and Skull banners with copy by Monday\nAgreed: post at least 3 times a week on every platform"} />
           {isCurrent && (
             <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap", alignItems: "center" }}>
@@ -1184,9 +1186,9 @@ function MeetingNotes({ asanaTasks, today, onAsana }) {
         </div>
       </div>
 
-      <div className={s.grid2} style={{ alignItems: "start", marginTop: 14 }}>
+      <div className={hasWriteUp ? s.grid2 : undefined} style={{ alignItems: "start", marginTop: 14 }}>
         {/* the write-up: what was discussed, decided, who does what, what carries forward */}
-        <div>
+        {hasWriteUp && (<div>
           {(() => {
             const mn = m.meetings[date]?.minutes;
             const fmtDate = (iso) => `${DAYS_LONG[d0(iso).getUTCDay()]} ${dLong(iso)}`;
@@ -1210,7 +1212,6 @@ function MeetingNotes({ asanaTasks, today, onAsana }) {
                     </button>
                   )}
                 </div>
-                {!mn && <div className={s.empty}>Nothing written up yet</div>}
                 {mn?.discussed?.length > 0 && (
                   <div style={{ marginBottom: 14 }}>
                     <div className={s.rowMeta} style={{ fontWeight: 600, color: "var(--ink2)" }}>Discussed</div>
@@ -1307,7 +1308,7 @@ function MeetingNotes({ asanaTasks, today, onAsana }) {
               </div>
             );
           })()}
-        </div>
+        </div>)}
 
         {/* what carries forward: open points and open actions, done since, history */}
         <div>
