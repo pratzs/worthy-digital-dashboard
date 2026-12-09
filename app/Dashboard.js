@@ -3,6 +3,7 @@
 import { Lockable } from "@/app/design/Access";
 import SiteNav from "@/app/design/SiteNav";
 import MarginMix from "@/app/design/MarginMix";
+import Rebates from "@/app/design/Rebates";
 import ShortDated from "@/app/design/ShortDated";
 import StockStates from "@/app/design/StockStates";
 import GroupCompare from "@/app/design/GroupCompare";
@@ -4178,7 +4179,7 @@ export default function EcommerceDashboard({ section = "overview" }) {
         {/* MARGIN PAGE: what sets the margin and customer margin, management only */}
         {isMarginPage && isMgmt && (
           activeStore.id === "luxe"
-            ? <><MarginMix company="south" range={customOn ? period : (view === "weekly" && weeklyDataCtx[0]?.start ? { from: weeklyDataCtx[0].start, to: weeklyDataCtx[0].end } : null)} defaultMode={view === "yoy" ? "fy" : "month"} key={`mix-${view}`} fy={selectedYear} month={`${onFYView() ? (weeklyMonth >= 3 ? selectedYear : selectedYear + 1) : selectedYear}-${String(weeklyMonth + 1).padStart(2, "0")}`} /><CustomerMargin company="south" range={customOn ? period : null} fy={selectedYear} month={`${onFYView() ? (weeklyMonth >= 3 ? selectedYear : selectedYear + 1) : selectedYear}-${String(weeklyMonth + 1).padStart(2, "0")}`} /></>
+            ? <><MarginMix company="south" range={customOn ? period : (view === "weekly" && weeklyDataCtx[0]?.start ? { from: weeklyDataCtx[0].start, to: weeklyDataCtx[0].end } : null)} defaultMode={view === "yoy" ? "fy" : "month"} key={`mix-${view}`} fy={selectedYear} month={`${onFYView() ? (weeklyMonth >= 3 ? selectedYear : selectedYear + 1) : selectedYear}-${String(weeklyMonth + 1).padStart(2, "0")}`} /><Rebates range={customOn ? period : (view === "weekly" && weeklyDataCtx[0]?.start ? { from: weeklyDataCtx[0].start, to: weeklyDataCtx[0].end } : null)} defaultMode={view === "yoy" ? "fy" : "month"} key={`reb-${view}`} fy={selectedYear} month={`${onFYView() ? (weeklyMonth >= 3 ? selectedYear : selectedYear + 1) : selectedYear}-${String(weeklyMonth + 1).padStart(2, "0")}`} /><CustomerMargin company="south" range={customOn ? period : null} fy={selectedYear} month={`${onFYView() ? (weeklyMonth >= 3 ? selectedYear : selectedYear + 1) : selectedYear}-${String(weeklyMonth + 1).padStart(2, "0")}`} /></>
             : ((activeStore.id === "worthy" && channelTab === "odoo") || activeStore.id === "nova") && (<>
                 <MarginMix company={activeStore.id === "nova" ? 1 : 4} range={customOn ? period : (view === "weekly" && weeklyDataCtx[0]?.start ? { from: weeklyDataCtx[0].start, to: weeklyDataCtx[0].end } : null)} defaultMode={view === "yoy" ? "fy" : "month"} key={`mix-${view}`} fy={selectedYear} month={`${onFYView() ? (weeklyMonth >= 3 ? selectedYear : selectedYear + 1) : selectedYear}-${String(weeklyMonth + 1).padStart(2, "0")}`} />
                 <CustomerMargin company={activeStore.id === "nova" ? 1 : 4} range={customOn ? period : null} fy={selectedYear} month={`${onFYView() ? (weeklyMonth >= 3 ? selectedYear : selectedYear + 1) : selectedYear}-${String(weeklyMonth + 1).padStart(2, "0")}`} />
