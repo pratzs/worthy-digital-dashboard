@@ -11,7 +11,7 @@ const pctTxt = (v) => (v === null || v === undefined ? "-" : `${v}%`);
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const monthName = (k) => `${MONTHS[Number(k.slice(5, 7)) - 1]} ${k.slice(0, 4)}`;
 const monthEnd = (ym) => { const [y, m] = ym.split("-").map(Number); return new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10); };
-const KIND = { duplicate: "Possible duplicate", late: "Created late", reversed: "Reversed" };
+const KIND = { duplicate: "Possible duplicate, to confirm", late: "Created late", reversed: "Reversed" };
 
 function RebatesInner({ month, fy, range = null, defaultMode = "month" }) {
   const [mode, setMode] = useState(defaultMode);
