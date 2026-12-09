@@ -1055,6 +1055,11 @@ function MeetingNotes({ asanaTasks, today, onAsana }) {
   const [err, setErr] = useState("");
   const [note, setNote] = useState("");
   const timer = useRef(null);
+  // The second box, IN THE MEETING (10 Dec 2026): typed during the meeting, written up into minutes and actions
+  const [liveText, setLiveText] = useState(null);
+  const [liveSave, setLiveSave] = useState("saved");
+  const liveTimer = useRef(null);
+  const [copied, setCopied] = useState(false);
   const post = async (body) => {
     const r = await fetch("/api/command", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const j = await r.json();
@@ -1071,6 +1076,10 @@ function MeetingNotes({ asanaTasks, today, onAsana }) {
       const draft = cache.get("cc-meet-draft-v1", 7 * 24 * HOUR);
       setText(draft && draft.date === j.current && draft.text !== (j.meetings?.[j.current]?.notes || "") ? draft.text : (j.meetings?.[j.current]?.notes || ""));
       if (draft && draft.date === j.current && draft.text !== (j.meetings?.[j.current]?.notes || "")) setSaveState("unsaved");
+      const ld = cache.get("cc-meet-live-draft-v1", 7 * 24 * HOUR);
+      const savedLive = j.meetings?.[j.current]?.live || "";
+      setLiveText(ld && ld.date === j.current && ld.text !== savedLive ? ld.text : savedLive);
+      if (ld && ld.date === j.current && ld.text !== savedLive) setLiveSave("unsaved");
     }).catch((e) => { if (!stop) setErr(String(e.message || e)); });
     return () => { stop = true; };
   }, []);
@@ -1092,9 +1101,21 @@ function MeetingNotes({ asanaTasks, today, onAsana }) {
     catch (e) { setErr(String(e.message || e)); }
     finally { setBusy(""); }
   };
+  const saveLiveNow = async (value) => {
+    setLiveSave("saving");
+    try { await post({ action: "meeting-live", date: m.current, text: value }); setLiveSave("saved"); cache.del("cc-meet-live-draft-v1"); }
+    catch (e) { setLiveSave("unsaved"); setErr(String(e.message || e)); }
+  };
+  const typeLive = (v) => {
+    setLiveText(v); setLiveSave("unsaved");
+    cache.set("cc-meet-live-draft-v1", { date: m.current, text: v });
+    clearTimeout(liveTimer.current);
+    liveTimer.current = setTimeout(() => saveLiveNow(v), 1200);
+  };
   const readNotes = async () => {
-    clearTimeout(timer.current);
+    clearTimeout(timer.current); clearTimeout(liveTimer.current);
     if (saveState !== "saved") await saveNow(text);
+    if (liveSave !== "saved") await saveLiveNow(liveText);
     await act("read", { action: "meeting-read", date: m.current });
   };
   if (err && !m) return <section className={s.card} style={{ marginTop: 14 }}><div className={s.err}>Meeting notes could not load: {err}</div></section>;
@@ -1135,28 +1156,139 @@ function MeetingNotes({ asanaTasks, today, onAsana }) {
         </div>
       </div>
 
+      {/* Two boxes (Pratham, 10 Dec 2026): FOR DISCUSSION is the agenda (the automatic section plus what people add
+          before the meeting); IN THE MEETING is typed freely during it and is the only box the write-up reads. */}
       <div className={s.grid2} style={{ alignItems: "start" }}>
-        {/* notes */}
         <div>
-          <textarea className={s.notes} value={shown || ""} readOnly={!isCurrent} onChange={(e) => type(e.target.value)} aria-label="Meeting notes"
-            placeholder={"Type as you normally would, for example:\nAnu to send the December email plan by Friday\nVishva: brand page for Calypso next week\nDiscuss: Google Ads budget for January"} />
+          <div className={s.miniHead}><Icon n="megaphone" size={13} />For discussion</div>
+          <textarea className={s.notes} value={shown || ""} readOnly={!isCurrent} onChange={(e) => type(e.target.value)} aria-label="For discussion"
+            placeholder={"What to talk about at this meeting, for example:\nDecember banners for LOL and Skull, both shops\nInstagram views after the Christmas campaign"} />
+        </div>
+        <div>
+          <div className={s.miniHead} style={{ justifyContent: "space-between" }}>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 7 }}><Icon n="edit" size={13} />In the meeting</span>
+            {isCurrent && <span className={`${s.pill} ${liveSave === "saved" ? s.pillGrey : s.pillWarn}`} style={{ textTransform: "none", letterSpacing: 0 }}>{liveSave === "saved" ? "Saved" : liveSave === "saving" ? "Saving" : "Not saved yet"}</span>}
+          </div>
+          <textarea className={s.notes} value={(isCurrent ? liveText : m.meetings[date]?.live) || ""} readOnly={!isCurrent} onChange={(e) => typeLive(e.target.value)} aria-label="In the meeting"
+            placeholder={"Type anything as it is said, in any order, for example:\nChristmas popups live on both shops, marketing emailers done\nNilam to send LOL and Skull banners with copy by Monday\nAgreed: post at least 3 times a week on every platform"} />
           {isCurrent && (
             <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap", alignItems: "center" }}>
-              <button type="button" className={`${s.btn} ${s.btnDark}`} onClick={readNotes} disabled={!!busy || !(text || "").trim()}>
-                <Icon n="sparkle" size={14} />{busy === "read" ? "Reading" : <Win win="Turn talk into action">Read notes into actions</Win>}
+              <button type="button" className={`${s.btn} ${s.btnDark}`} onClick={readNotes} disabled={!!busy || !(liveText || "").trim()}>
+                <Icon n="sparkle" size={14} />{busy === "read" ? "Writing up" : <Win win="Turn talk into action">Write up the meeting</Win>}
               </button>
-              {m.meetings[m.current]?.readAt && <span className={s.rowMeta}>Last read {nzTime(m.meetings[m.current].readAt)}</span>}
+              {m.meetings[m.current]?.minutes?.at && <span className={s.rowMeta}>Last written up {nzTime(m.meetings[m.current].minutes.at)}</span>}
             </div>
           )}
           {err && <div className={s.err}>{err}</div>}
           {note && <div className={s.rowMeta} style={{ marginTop: 8 }}>{note}</div>}
+        </div>
+      </div>
+
+      <div className={s.grid2} style={{ alignItems: "start", marginTop: 14 }}>
+        {/* the write-up: what was discussed, decided, who does what, what carries forward */}
+        <div>
+          {(() => {
+            const mn = m.meetings[date]?.minutes;
+            const fmtDate = (iso) => `${DAYS_LONG[d0(iso).getUTCDay()]} ${dLong(iso)}`;
+            const asText = () => {
+              const L = [`ECOM X MARKETING MEETING, ${fmtDate(date).toUpperCase()}`, ""];
+              if (mn?.discussed?.length) { L.push("DISCUSSED"); mn.discussed.forEach((d) => L.push(`• ${d.topic}: ${d.said}`)); L.push(""); }
+              if (mn?.decided?.length) { L.push("DECIDED"); mn.decided.forEach((d) => L.push(`• ${d.text}`)); L.push(""); }
+              const acts = m.actions.filter((a) => a.meeting === date);
+              if (acts.length) { L.push("ACTIONS"); acts.forEach((a) => L.push(`• ${a.title} (${a.owner || "no owner"}${a.due ? `, due ${dShort(a.due)}` : ""}${a.status === "sent" ? ", in Asana" : ""})`)); L.push(""); }
+              if (mn?.next?.length) { L.push("FOR THE NEXT MEETING"); mn.next.forEach((t) => L.push(`• ${t}`)); }
+              return L.join("\n").trim();
+            };
+            return (
+              <>
+                <div className={s.miniHead} style={{ justifyContent: "space-between" }}>
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: 7 }}><Icon n="folder" size={13} />Meeting write-up</span>
+                  {mn && (
+                    <button type="button" className={s.btn} style={{ textTransform: "none", letterSpacing: 0, minHeight: 32, padding: "4px 12px" }}
+                      onClick={async () => { try { await navigator.clipboard.writeText(asText()); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { setErr("Copy did not work in this browser"); } }}>
+                      <Icon n="check" size={13} />{copied ? "Copied" : "Copy"}
+                    </button>
+                  )}
+                </div>
+                {!mn && <div className={s.empty}>Nothing written up yet</div>}
+                {mn?.discussed?.length > 0 && (
+                  <div style={{ marginBottom: 14 }}>
+                    <div className={s.rowMeta} style={{ fontWeight: 600, color: "var(--ink2)" }}>Discussed</div>
+                    {mn.discussed.map((d, i) => (
+                      <div key={i} className={s.row} style={{ gridTemplateColumns: "1fr" }}>
+                        <div style={{ minWidth: 0 }}><div className={s.rowTitle}>{d.topic}</div><div className={s.rowMeta} style={{ fontSize: 14, color: "var(--ink2)" }}>{d.said}</div></div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {mn?.decided?.length > 0 && (
+                  <div style={{ marginBottom: 14 }}>
+                    <div className={s.rowMeta} style={{ fontWeight: 600, color: "var(--ink2)" }}>Decided</div>
+                    {mn.decided.map((d, i) => (
+                      <div key={i} className={s.row}>
+                        <div className={s.rowTitle} style={{ fontWeight: 400 }}>{d.text}</div>
+                        <span className={`${s.pill} ${s.pillDark} ${s.pillPlain}`}><Icon n="check" size={11} stroke={2.4} /></span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {proposed.length > 0 && isCurrent && (
+                  <div style={{ marginBottom: 14 }}>
+                    <div className={s.rowMeta} style={{ fontWeight: 600, color: "var(--ink2)" }}>Actions to send</div>
+                    {proposed.map((a) => (
+                      <div key={a.id} className={s.actionRow}>
+                        <input className={s.actionTitle} defaultValue={a.title} aria-label="Action"
+                          onBlur={(e) => { if (e.target.value !== a.title) act("edit", { action: "meeting-edit", id: a.id, patch: { title: e.target.value } }); }} />
+                        <div className={s.actionMeta}>
+                          <select value={a.ownerGid || ""} aria-label="Owner" onChange={(e) => act("edit", { action: "meeting-edit", id: a.id, patch: { ownerGid: e.target.value } })}>
+                            <option value="">No owner</option>
+                            {members.map((p) => <option key={p.gid} value={p.gid}>{p.name}</option>)}
+                          </select>
+                          <input type="date" value={a.due || ""} aria-label="Due" onChange={(e) => act("edit", { action: "meeting-edit", id: a.id, patch: { due: e.target.value } })} />
+                          <button type="button" className={s.iconBtn} style={{ width: 32, height: 32 }} aria-label={`Remove ${a.title}`} title="Remove"
+                            onClick={() => act("edit", { action: "meeting-edit", id: a.id, patch: { drop: true } })}><Icon n="close" size={14} /></button>
+                        </div>
+                        {!a.ownerGid && <div className={s.rowMeta} style={{ color: "var(--orange-ink)" }}>Pick who does this</div>}
+                      </div>
+                    ))}
+                    <button type="button" className={`${s.btn} ${s.btnDark}`} style={{ marginTop: 10 }} disabled={!!busy}
+                      onClick={() => {
+                        const ready = proposed.filter((a) => a.ownerGid);
+                        if (!ready.length) { setErr("Pick an owner for each action first"); return; }
+                        if (!window.confirm(`Create ${ready.length} task${ready.length > 1 ? "s" : ""} in Asana and tell each person?\n\n${ready.map((a) => `${a.title} (${a.owner}${a.due ? `, due ${dShort(a.due)}` : ""})`).join("\n")}`)) return;
+                        act("send", { action: "meeting-send", ids: ready.map((a) => a.id) }, (j) => { setNote(`${j.created} sent to Asana${j.failed?.length ? `, ${j.failed.length} failed: ${j.failed.map((f) => f.error).join("; ")}` : ""}`); if (j.asana && onAsana) onAsana(j.asana); });
+                      }}>
+                      <Icon n="out" size={14} />{busy === "send" ? "Sending" : <Win win="Get everyone moving">{`Send ${proposed.filter((a) => a.ownerGid).length} to Asana`}</Win>}
+                    </button>
+                  </div>
+                )}
+                {(() => { const sentHere = m.actions.filter((a) => a.meeting === date && a.status === "sent"); return sentHere.length > 0 && (
+                  <div style={{ marginBottom: 14 }}>
+                    <div className={s.rowMeta} style={{ fontWeight: 600, color: "var(--ink2)" }}>Actions in Asana</div>
+                    {sentHere.map((a) => (
+                      <div key={a.id} className={s.row}>
+                        <div style={{ minWidth: 0 }}><a className={s.rowTitle} href={a.url} target="_blank" rel="noreferrer" style={{ color: "inherit", textDecoration: "none" }}>{a.title}</a><div className={s.rowMeta}>{a.owner || "No owner"}{a.due ? ` · due ${dShort(a.due)}` : ""}</div></div>
+                        <span className={`${s.pill} ${a.asanaDone ? `${s.pillDark} ${s.pillPlain}` : s.pillGrey}`}>{a.asanaDone ? "Done" : "Open"}</span>
+                      </div>
+                    ))}
+                  </div>
+                ); })()}
+                {mn?.next?.length > 0 && (
+                  <div style={{ marginBottom: 14 }}>
+                    <div className={s.rowMeta} style={{ fontWeight: 600, color: "var(--ink2)" }}>For the next meeting</div>
+                    {mn.next.map((t, i) => <div key={i} className={s.row} style={{ gridTemplateColumns: "1fr" }}><div className={s.rowTitle} style={{ fontWeight: 400 }}>{t}</div></div>)}
+                  </div>
+                )}
+              </>
+            );
+          })()}
           {/* What the last read found (3 Dec 2026): every line of the notes is accounted for, nothing trimmed or added */}
           {(() => {
             const rr = m.meetings[date]?.readReport;
             if (!rr) return null;
             return (
               <div style={{ marginTop: 14 }}>
-                <Fold id="meet-read" icon="eye" title="What the last read found"
+                <Fold id="meet-read" icon="eye" title="What the write-up used"
                   summary={`${rr.points} ${rr.points === 1 ? "point" : "points"} · ${rr.actions} ${rr.actions === 1 ? "action" : "actions"} · ${rr.unused?.length || 0} kept for the record`}>
                   {rr.notFound?.length > 0 && (
                     <div className={s.rowMeta} style={{ color: "var(--orange-ink)", marginBottom: 10 }}>
@@ -1177,39 +1309,8 @@ function MeetingNotes({ asanaTasks, today, onAsana }) {
           })()}
         </div>
 
-        {/* what the notes say: actions to send, and the agenda that carries forward */}
+        {/* what carries forward: open points and open actions, done since, history */}
         <div>
-          {proposed.length > 0 && (
-            <div style={{ marginBottom: 18 }}>
-              <div className={s.miniHead}><Icon n="flow" size={13} />Actions from these notes</div>
-              {proposed.map((a) => (
-                <div key={a.id} className={s.actionRow}>
-                  <input className={s.actionTitle} defaultValue={a.title} aria-label="Action"
-                    onBlur={(e) => { if (e.target.value !== a.title) act("edit", { action: "meeting-edit", id: a.id, patch: { title: e.target.value } }); }} />
-                  <div className={s.actionMeta}>
-                    <select value={a.ownerGid || ""} aria-label="Owner" onChange={(e) => act("edit", { action: "meeting-edit", id: a.id, patch: { ownerGid: e.target.value } })}>
-                      <option value="">No owner</option>
-                      {members.map((p) => <option key={p.gid} value={p.gid}>{p.name}</option>)}
-                    </select>
-                    <input type="date" value={a.due || ""} aria-label="Due" onChange={(e) => act("edit", { action: "meeting-edit", id: a.id, patch: { due: e.target.value } })} />
-                    <button type="button" className={s.iconBtn} style={{ width: 32, height: 32 }} aria-label={`Remove ${a.title}`} title="Remove"
-                      onClick={() => act("edit", { action: "meeting-edit", id: a.id, patch: { drop: true } })}><Icon n="close" size={14} /></button>
-                  </div>
-                  {!a.ownerGid && <div className={s.rowMeta} style={{ color: "var(--orange-ink)" }}>Pick who does this</div>}
-                </div>
-              ))}
-              <button type="button" className={`${s.btn} ${s.btnDark}`} style={{ marginTop: 10 }} disabled={!!busy}
-                onClick={() => {
-                  const ready = proposed.filter((a) => a.ownerGid);
-                  if (!ready.length) { setErr("Pick an owner for each action first"); return; }
-                  if (!window.confirm(`Create ${ready.length} task${ready.length > 1 ? "s" : ""} in Asana and tell each person?\n\n${ready.map((a) => `${a.title} (${a.owner}${a.due ? `, due ${dShort(a.due)}` : ""})`).join("\n")}`)) return;
-                  act("send", { action: "meeting-send", ids: ready.map((a) => a.id) }, (j) => { setNote(`${j.created} sent to Asana${j.failed?.length ? `, ${j.failed.length} failed: ${j.failed.map((f) => f.error).join("; ")}` : ""}`); if (j.asana && onAsana) onAsana(j.asana); });
-                }}>
-                <Icon n="out" size={14} />{busy === "send" ? "Sending" : <Win win="Get everyone moving">{`Send ${proposed.filter((a) => a.ownerGid).length} to Asana`}</Win>}
-              </button>
-            </div>
-          )}
-
           <div className={s.miniHead}><Icon n="calendar" size={13} />Next meeting</div>
           {openPoints.length === 0 && openActions.length === 0 && <div className={s.empty}>Nothing carried forward</div>}
           {openPoints.map((p) => (

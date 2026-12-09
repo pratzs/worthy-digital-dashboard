@@ -25,7 +25,7 @@ import { clickupSafe, clickupWrite } from '@/lib/clickup';
 import { aiReferrals, latestChecks, runChecks, readGoogleAi, saveGoogleAi } from '@/lib/aiVisibility';
 import { shoppingData } from '@/lib/shopping';
 import { worthyEnquiries } from '@/lib/worthyForms';
-import { meetingState, saveNotes, readNotes, editAction, sendActions, setPoint } from '@/lib/meeting';
+import { meetingState, saveNotes, saveLive, readNotes, editAction, sendActions, setPoint } from '@/lib/meeting';
 import { adSpend } from '@/lib/adSpend';
 
 export const dynamic = 'force-dynamic';
@@ -117,13 +117,15 @@ export async function POST(request) {
   if (String(body.action || '').startsWith('meeting-')) {
     try {
       if (body.action === 'meeting-notes') { await saveNotes(body.date, body.notes, person); return NextResponse.json({ ok: true, savedAt: new Date().toISOString() }); }
+      if (body.action === 'meeting-live') { await saveLive(body.date, body.text, person); return NextResponse.json({ ok: true, savedAt: new Date().toISOString() }); }
       if (body.action === 'meeting-read' && typeof body.trialText === 'string') {
         return NextResponse.json(await readNotes(body.date, person, { trialText: body.trialText }));
       }
       if (body.action === 'meeting-read') {
         const st0 = await readNotes(body.date, person);
         const rr = st0.meetings?.[body.date]?.readReport || {};
-        await logEvent({ what: `read into ${rr.points ?? 0} points and ${rr.actions ?? 0} actions${rr.unused?.length ? `, ${rr.unused.length} lines kept for the record` : ''}${rr.notFound?.length ? `, ${rr.notFound.length} to check against the notes` : ''}`, kind: 'meeting', title: `Meeting notes ${body.date}`, person });
+        const mn = st0.meetings?.[body.date]?.minutes || {};
+        await logEvent({ what: `meeting written up: ${mn.discussed?.length ?? 0} topics, ${mn.decided?.length ?? 0} decisions, ${rr.actions ?? 0} actions, ${rr.points ?? 0} to carry forward${rr.unused?.length ? `, ${rr.unused.length} lines kept for the record` : ''}${rr.notFound?.length ? `, ${rr.notFound.length} to check against the notes` : ''}`, kind: 'meeting', title: `Meeting notes ${body.date}`, person });
       } else if (body.action === 'meeting-edit') {
         await editAction(body.id, body.patch || {});
       } else if (body.action === 'meeting-send') {
