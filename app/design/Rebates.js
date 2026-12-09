@@ -34,7 +34,10 @@ function RebatesInner({ month, fy, range = null, defaultMode = "month" }) {
   /* Claims are posted after the sales that earned them, so posted against the agreed rate only means something over a long period */
   const longEnough = d ? (Date.parse(d.to) - Date.parse(d.from)) / 86400000 >= 90 : false;
   const flagged = d ? d.documents.filter((x) => x.flags.some((f) => f.kind !== "reversed")) : [];
-  const offRate = d && longEnough ? d.customers.filter((c) => c.ratePct != null && c.postedPct != null && Math.abs(c.postedPct - c.ratePct) >= 0.5) : [];
+  /* Earned (to the end of the last complete month) less posted: only a real gap, not the month in progress, and not under 5% of what was earned */
+  const isOff = (c) => longEnough && c.ratePct != null && Math.abs(c.toClaim) >= Math.max(500, 0.05 * c.earnedClosed);
+  const offRate = d ? d.customers.filter(isOff) : [];
+  const upTo = d ? dShort(d.closedTo) : "";
   return (
     <Card style={{ marginTop: 14 }} aria-label="Rebates">
       <CardHead icon="percent" title="Rebates">
@@ -51,17 +54,17 @@ function RebatesInner({ month, fy, range = null, defaultMode = "month" }) {
           <div className={u.miniTiles} style={{ marginBottom: 22 }}>
             <div className={`${u.stat} ${u.miniTile} ${u.miniTileLead}`}><div className={u.statNum}>{money(d.accrued)}</div><div className={u.statLabel}>Rebates earned by customers · {pctTxt(d.pct)} of {money(d.sales)} sales</div></div>
             <div className={`${u.stat} ${u.miniTile}`}><div className={u.statNum}>{money(d.posted)}</div><div className={u.statLabel}>Posted in Ostendo so far</div></div>
-            <div className={`${u.stat} ${u.miniTile}`}><div className={u.statNum} style={{ color: longEnough && Math.abs(d.toClaim) >= 500 ? "var(--down)" : undefined }}>{money(Math.abs(d.toClaim))}</div><div className={u.statLabel}>{d.toClaim >= 0 ? "Earned, not yet posted" : "Posted, more than earned"}</div></div>
+            <div className={`${u.stat} ${u.miniTile}`}><div className={u.statNum} style={{ }}>{money(d.toClaim)}</div><div className={u.statLabel}>Earned to {upTo}, less posted</div></div>
             <div className={`${u.stat} ${u.miniTile}`}><div className={u.statNum} style={{ color: flagged.length + offRate.length ? "var(--down)" : undefined }}>{flagged.length + offRate.length}</div><div className={u.statLabel}>Things to check</div></div>
           </div>
 
           <Mini icon="building">Who gets rebates</Mini>
           <div className={u.tableWrap} style={{ marginBottom: 22 }}>
             <table className={u.table}>
-              <thead><tr><th scope="col">Customer</th><th scope="col" className={u.num}>Agreed rate</th><th scope="col" className={u.num}>Sales</th><th scope="col" className={u.num}>Earned</th><th scope="col" className={u.num}>Posted</th><th scope="col" className={u.num}>Posted as % of sales</th><th scope="col" className={u.num}>Not yet posted</th><th scope="col">Last posted</th></tr></thead>
+              <thead><tr><th scope="col">Customer</th><th scope="col" className={u.num}>Agreed rate</th><th scope="col" className={u.num}>Sales</th><th scope="col" className={u.num}>Earned</th><th scope="col" className={u.num}>Posted</th><th scope="col" className={u.num}>Earned to {upTo}</th><th scope="col" className={u.num}>Earned less posted</th><th scope="col">Last posted</th></tr></thead>
               <tbody>
                 {d.customers.map((c) => {
-                  const off = longEnough && c.ratePct != null && c.postedPct != null && Math.abs(c.postedPct - c.ratePct) >= 0.5;
+                  const off = isOff(c);
                   return (
                     <tr key={c.name}>
                       <td>{c.name}{c.ratePct == null && <div className={u.was}>One-off, no agreed rate</div>}</td>
@@ -69,13 +72,13 @@ function RebatesInner({ month, fy, range = null, defaultMode = "month" }) {
                       <td className={u.num}>{money(c.sales)}</td>
                       <td className={u.num}>{money(c.accrued)}</td>
                       <td className={u.num}>{money(c.posted)}</td>
-                      <td className={u.num} style={{ color: off ? "var(--orange-ink)" : undefined }}>{c.ratePct == null ? "-" : pctTxt(c.postedPct)}</td>
+                      <td className={u.num}>{c.ratePct == null ? "-" : money(c.earnedClosed)}</td>
                       <td className={u.num} style={{ color: off ? "var(--orange-ink)" : undefined }}>{c.ratePct == null ? "-" : money(c.toClaim)}</td>
                       <td>{c.lastClaim ? dShort(c.lastClaim) : "-"}</td>
                     </tr>
                   );
                 })}
-                <tr><td><strong>Total</strong></td><td /><td className={u.num}><strong>{money(d.sales)}</strong></td><td className={u.num}><strong>{money(d.accrued)}</strong></td><td className={u.num}><strong>{money(d.posted)}</strong></td><td /><td className={u.num}><strong>{money(d.toClaim)}</strong></td><td /></tr>
+                <tr><td><strong>Total</strong></td><td /><td className={u.num}><strong>{money(d.sales)}</strong></td><td className={u.num}><strong>{money(d.accrued)}</strong></td><td className={u.num}><strong>{money(d.posted)}</strong></td><td className={u.num}><strong>{money(d.earnedClosed)}</strong></td><td className={u.num}><strong>{money(d.toClaim)}</strong></td><td /></tr>
               </tbody>
             </table>
           </div>
@@ -109,8 +112,8 @@ function RebatesInner({ month, fy, range = null, defaultMode = "month" }) {
             {offRate.length > 0 && (
               <div className={u.tableWrap} style={{ marginBottom: 14 }}>
                 <table className={u.table}>
-                  <thead><tr><th scope="col">Customer off the agreed rate</th><th scope="col" className={u.num}>Agreed</th><th scope="col" className={u.num}>Posted</th><th scope="col" className={u.num}>Difference</th></tr></thead>
-                  <tbody>{offRate.map((c) => <tr key={c.name}><td>{c.name}</td><td className={u.num}>{c.ratePct}%</td><td className={u.num}>{pctTxt(c.postedPct)}</td><td className={u.num} style={{ color: "var(--orange-ink)" }}>{money(c.toClaim)}</td></tr>)}</tbody>
+                  <thead><tr><th scope="col">Customer off the agreed rate</th><th scope="col" className={u.num}>Agreed</th><th scope="col" className={u.num}>Earned to {upTo}</th><th scope="col" className={u.num}>Posted</th><th scope="col" className={u.num}>Earned less posted</th></tr></thead>
+                  <tbody>{offRate.map((c) => <tr key={c.name}><td>{c.name}</td><td className={u.num}>{c.ratePct}%</td><td className={u.num}>{money(c.earnedClosed)}</td><td className={u.num}>{money(c.posted)}</td><td className={u.num} style={{ color: "var(--orange-ink)" }}>{money(c.toClaim)}</td></tr>)}</tbody>
                 </table>
               </div>
             )}
