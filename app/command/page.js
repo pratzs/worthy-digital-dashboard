@@ -828,6 +828,36 @@ function GoogleSearch({ data, site, items, onEdit, onAdd }) {
         <div className={s.kpi}><div className={s.kpiTop}><div className={s.kpiNum}>{data ? n0(T("pageOne", 0)) : "-"}</div><div className={s.chip}><Icon n="trophy" size={15} /></div></div><div className={s.kpiLabel}>Terms on page 1 <Delta now={T("pageOne", 0)} before={T("pageOne", 1)} /></div></div>
         <div className={s.kpi}><div className={s.kpiTop}><div className={s.kpiNum}>{data ? n1(wpos(0)) : "-"}</div><div className={s.chip}><Icon n="target" size={15} /></div></div><div className={s.kpiLabel}>Average position <Delta now={wpos(0)} before={wpos(1)} invert /></div></div>
       </section>
+      <section className={s.card} style={{ marginTop: 14 }}>
+        <div className={s.cardHead}>
+          <Title icon="target">Terms we track</Title>
+          {range && <Range>{`${dShort(range.start)} to ${dShort(range.end)}`}</Range>}
+        </div>
+        <div className={`${s.tableWrap} ${s.trackWrap}`}>
+          <table className={s.table}>
+            <caption className="sr-only">Search terms from the keyword map, now and in the period before</caption>
+            <thead><tr><th>Search term</th>{site === "all" && <th className={s.hideSm}>Site</th>}<th className={s.num}>Position</th><th className={s.num}>Before</th><th className={s.num}>Move</th><th className={s.num}>Clicks</th><th className={s.num}>Shown</th><th className={s.hideSm}>Ranking page</th></tr></thead>
+            <tbody>
+              {!data && [0, 1, 2].map((i) => <tr key={i}><td colSpan={8}><div className={s.skeleton} style={{ height: 16 }} /></td></tr>)}
+              {tracked.map((r) => {
+                const mv = r.position !== null && r.prevPosition !== null ? r.prevPosition - r.position : null;
+                return (
+                  <tr key={`${r.site}-${r.query}`}>
+                    <td style={{ overflowWrap: "anywhere" }}>{r.query}</td>
+                    {site === "all" && <td className={s.hideSm}><span className={s.siteTag}>{siteName(r.site)}</span></td>}
+                    <td className={s.num}>{r.position === null ? <span className={`${s.pill} ${s.pillSoft}`}>Not shown</span> : <span className={`${s.posBadge} ${posClass(r.position)}`}>{n1(r.position)}</span>}</td>
+                    <td className={s.num}>{r.prevPosition === null ? "-" : n1(r.prevPosition)}</td>
+                    <td className={s.num}>{r.position === null ? "-" : <span className={`${s.move} ${mv === null ? s.moveFlat : mv > 0.05 ? s.moveUp : mv < -0.05 ? s.moveDown : s.moveFlat}`}>{mv === null ? "New" : Math.abs(mv) < 0.05 ? "Same" : <><Icon n={mv > 0 ? "tri-up" : "tri-down"} size={8} />{n1(Math.abs(mv))}</>}</span>}</td>
+                    <td className={s.num}>{n0(r.clicks)}</td>
+                    <td className={s.num}>{n0(r.impressions)}</td>
+                    <td className={s.hideSm} style={{ overflowWrap: "anywhere" }}>{r.page ? <a href={r.page} target="_blank" rel="noreferrer" className={s.pageLink}>{pagePath(r.page)}</a> : "-"}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </section>
       <div className={s.grid}>
         <section className={s.card}>
           <div className={s.cardHead}>
@@ -936,36 +966,6 @@ function GoogleSearch({ data, site, items, onEdit, onAdd }) {
           </section>
         </div>
       </div>
-      <section className={s.card} style={{ marginTop: 14 }}>
-        <div className={s.cardHead}>
-          <Title icon="target">Terms we track</Title>
-          {range && <Range>{`${dShort(range.start)} to ${dShort(range.end)}`}</Range>}
-        </div>
-        <div className={s.tableWrap}>
-          <table className={s.table}>
-            <caption className="sr-only">Search terms from the keyword map, now and in the period before</caption>
-            <thead><tr><th>Search term</th>{site === "all" && <th className={s.hideSm}>Site</th>}<th className={s.num}>Position</th><th className={s.num}>Before</th><th className={s.num}>Move</th><th className={s.num}>Clicks</th><th className={s.num}>Shown</th><th className={s.hideSm}>Ranking page</th></tr></thead>
-            <tbody>
-              {!data && [0, 1, 2].map((i) => <tr key={i}><td colSpan={8}><div className={s.skeleton} style={{ height: 16 }} /></td></tr>)}
-              {tracked.map((r) => {
-                const mv = r.position !== null && r.prevPosition !== null ? r.prevPosition - r.position : null;
-                return (
-                  <tr key={`${r.site}-${r.query}`}>
-                    <td style={{ overflowWrap: "anywhere" }}>{r.query}</td>
-                    {site === "all" && <td className={s.hideSm}><span className={s.siteTag}>{siteName(r.site)}</span></td>}
-                    <td className={s.num}>{r.position === null ? <span className={`${s.pill} ${s.pillSoft}`}>Not shown</span> : <span className={`${s.posBadge} ${posClass(r.position)}`}>{n1(r.position)}</span>}</td>
-                    <td className={s.num}>{r.prevPosition === null ? "-" : n1(r.prevPosition)}</td>
-                    <td className={s.num}>{r.position === null ? "-" : <span className={`${s.move} ${mv === null ? s.moveFlat : mv > 0.05 ? s.moveUp : mv < -0.05 ? s.moveDown : s.moveFlat}`}>{mv === null ? "New" : Math.abs(mv) < 0.05 ? "Same" : <><Icon n={mv > 0 ? "tri-up" : "tri-down"} size={8} />{n1(Math.abs(mv))}</>}</span>}</td>
-                    <td className={s.num}>{n0(r.clicks)}</td>
-                    <td className={s.num}>{n0(r.impressions)}</td>
-                    <td className={s.hideSm} style={{ overflowWrap: "anywhere" }}>{r.page ? <a href={r.page} target="_blank" rel="noreferrer" className={s.pageLink}>{pagePath(r.page)}</a> : "-"}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </section>
     </div>
   );
 }
