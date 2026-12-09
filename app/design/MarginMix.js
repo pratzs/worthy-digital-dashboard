@@ -65,7 +65,7 @@ function MarginMixInner({ month, fy, company = 4, range = null, defaultMode = "m
         <>
           {/* headline: same sales and cost as the top of the page */}
           <div className={u.miniTiles} style={{ marginBottom: 22 }}>
-            <div className={`${u.stat} ${u.miniTile} ${u.miniTileLead}`}><div className={u.statNum}>{pctTxt(d.marginPct)}</div><div className={u.statLabel}>Company margin{d.marginBeforeRebates != null ? " after rebates" : ""} · {money(d.grossProfit)} on {money(d.revenue)}{d.marginBeforeRebates != null ? ` · ${pctTxt(d.marginBeforeRebates)} before rebates` : ""}</div></div>
+            <div className={`${u.stat} ${u.miniTile} ${u.miniTileLead}`}><div className={u.statNum}>{pctTxt(d.marginPct)}</div><div className={u.statLabel}>Company margin{d.marginBeforeRebates != null ? " after rebates" : ""} · {money(d.grossProfit)} on {money(d.revenue)}{d.marginBeforeRebates != null ? ` · ${pctTxt(d.marginBeforeRebates)} before rebates` : ""}{d.sisters !== 0 ? " · own customers only, without sister companies" : ""}</div></div>
             <div className={`${u.stat} ${u.miniTile}`}><div className={u.statNum}>{money(d.discount)}</div><div className={u.statLabel}>Discount given on invoice lines</div></div>
             {worst[0] && <div className={`${u.stat} ${u.miniTile}`}><div className={u.statNum} style={{ color: "var(--down)" }}>{pts(worst[0].pullPts)}</div><div className={u.statLabel}>Biggest pull: {worst[0].label.toLowerCase()}</div></div>}
             {d.sisters !== 0 && <div className={`${u.stat} ${u.miniTile}`}><div className={u.statNum}>{money(d.sisters)}</div><div className={u.statLabel}>Sold to our sister companies, not in these figures</div></div>}
