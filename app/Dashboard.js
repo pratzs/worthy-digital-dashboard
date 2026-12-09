@@ -2698,6 +2698,7 @@ export default function EcommerceDashboard({ section = "overview" }) {
     hasCostData:    w.cost != null && w.cost !== 0 && !w.marginWithheld,
     marginableRevenue: w.marginRevenue,
     marginCost:     w.marginCost,
+    rebates:        w.rebates,
     totalDiscounts: 0,
     newCustomers:   0,
   }));
@@ -3189,6 +3190,19 @@ export default function EcommerceDashboard({ section = "overview" }) {
   const kpiOrdGrowth = customOn ? (() => { const t = fyPayload(selectedYear)?.totals; return t?.priorComparable !== false && t?.prior?.invoices > 0 ? calcGrowth(t.invoices, t.prior.invoices) : null; })()
                      : view === "weekly" ? null : view === "monthly" ? (prevLoaded ? calcGrowth(kpiOrd, prevLatestOrd) : null) : ordG;
   const kpiAovGrowth = view === "weekly" ? null : view === "monthly" ? null : aovG;
+
+  // Dutch Rusk: rebates for the period shown (negative lines, not in sales or margin) and the margin once they are taken off
+  const rebatesNow = activeStore.id !== "luxe" ? null
+    : view === "weekly" ? weeklyDataCtx.reduce((a, w) => a + (w.rebates || 0), 0)
+    : view === "monthly" ? (latestMonth?.rebates ?? null)
+    : curr.reduce((a, m) => a + (m.rebates || 0), 0);
+  const marginAfterRebates = (() => {
+    if (rebatesNow == null || kpiGP == null) return null;
+    const base = partCost ? partCost.rev : view === "yoy" ? (fyPayload(selectedYear)?.totals?.marginRevenue ?? null) : null;
+    const profit = partCost ? partCost.rev - partCost.cost : view === "yoy" ? (gp ?? null) : null;
+    if (base == null || profit == null || base + rebatesNow <= 0) return null;
+    return marginPct1(profit + rebatesNow, base + rebatesNow);
+  })();
 
   // Period-aware footer metrics
   const kpiNewC = view === "weekly"  ? null   // a week is too short to call a customer new
@@ -4489,11 +4503,8 @@ export default function EcommerceDashboard({ section = "overview" }) {
           <div className={st.footer}>
             <div className={st.footStats}>
               {[
-                ...(isMgmt && activeStore.id === "luxe" ? [["Rebates (not in sales or margin)", (() => {
-                  const r = view === "monthly" ? (latestMonth?.rebates ?? null)
-                          : curr.reduce((a, m) => a + (m.rebates || 0), 0);
-                  return r ? fmtExact(r, activeStore.currency) : "-";
-                })(), "percent"]] : []),
+                ...(isMgmt && activeStore.id === "luxe" ? [["Rebates (not in sales or margin)", rebatesNow ? fmtExact(rebatesNow, activeStore.currency) : "-", "percent"],
+                  ["Margin after rebates", marginAfterRebates != null ? `${marginAfterRebates}%` : "-", "percent"]] : []),
                 ["New Customers",   kpiNewC != null ? kpiNewC.toLocaleString() : "-", "user"],
                 ...(isMgmt ? [["Total Discounts", kpiDisc != null && kpiDisc !== 0
                                       ? (exactAmounts ? fmtExact(kpiDisc, activeStore.currency) : fmtK(kpiDisc, activeStore.currency))

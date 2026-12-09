@@ -191,3 +191,4 @@ Still to do:
 ## 9 Dec 2026: What sets the margin for Dutch Rusk
 - `lib/southMix.js` + `/api/margin-mix?company=south`: same card as North, from Ostendo stock lines on the Customer Margin basis (groups: credit notes, given free, below cost, discount 20%+, under 20%, none, no cost). No clearance or short-dated groups (Ostendo does not record them). Rebates are not on lines, so not in these figures; June 2026 shows Ostendo's own lines, not finance's.
 - Footer label on the Dutch Rusk page changed from "Rebates (already deducted)" to "Rebates (not in sales or margin)": sales are before rebates (docs/SALES-BASIS.md). Independent check: margin ~20% before rebates; after rebates 30 Nov-8 Dec 17.9%, FY to date about 15%.
+- Dutch Rusk footer also shows 'Margin after rebates' (week, month, year): (margin-base profit + rebates) / (margin-base sales + rebates).
