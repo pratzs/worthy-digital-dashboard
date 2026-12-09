@@ -3196,15 +3196,13 @@ export default function EcommerceDashboard({ section = "overview" }) {
     : view === "weekly" ? weeklyDataCtx.reduce((a, w) => a + (w.rebates || 0), 0)
     : view === "monthly" ? (latestMonth?.rebates ?? null)
     : curr.reduce((a, m) => a + (m.rebates || 0), 0);
-  const marginAfterRebates = (() => {
-    if (rebatesNow == null || kpiGP == null) return null;
-    const base = partCost ? partCost.rev : view === "yoy" ? (fyPayload(selectedYear)?.totals?.marginRevenue ?? null) : null;
-    const profit = partCost ? partCost.rev - partCost.cost : view === "yoy" ? (gp ?? null) : null;
-    if (base == null || profit == null || base + rebatesNow <= 0) return null;
-    return marginPct1(profit + rebatesNow, base + rebatesNow);
-  })();
-
-  const afterOn = activeStore.id === "luxe" && marginAfterRebates != null && !!rebatesNow;   // Dutch Rusk: the real company margin is after rebates
+  // The payload's margin is already after rebates (lib/ostendoFy.js applyRebatesToMargin), so the figures just read as they are;
+  // the before-rebates margin is worked back from them
+  const marginAfterRebates = rebatesNow && kpiGPMargin != null ? kpiGPMargin : null;
+  const baseNow = partCost ? partCost.rev : view === "yoy" ? (fyPayload(selectedYear)?.totals?.marginRevenue ?? null) : null;
+  const marginBeforeRebates = marginAfterRebates != null && baseNow != null && kpiGP != null && baseNow - rebatesNow > 0
+    ? marginPct1(kpiGP - rebatesNow, baseNow - rebatesNow) : null;
+  const afterOn = activeStore.id === "luxe" && marginAfterRebates != null;   // Dutch Rusk: the real company margin is after rebates
 
   // Period-aware footer metrics
   const kpiNewC = view === "weekly"  ? null   // a week is too short to call a customer new
@@ -3713,7 +3711,7 @@ export default function EcommerceDashboard({ section = "overview" }) {
                 <section className={`${ui.kpis} ${isMgmt ? "" : st.kpis2}`}>
           <KPICard label={sisHead ? "Total Revenue (incl. sister companies)" : "Total Revenue"}  value={curLoading && !kpiRevAll ? null : kpiRevAll} growth={kpiRevAllGrowth}    icon="dollar"  sub="currency" animated={animated} currency={activeStore.currency} exact={exactAmounts} compareText={cmpRevAll} range={kpiRange()} spark={sparkAll("rev")} breakdown={sisHead ? (sisHead.clr ? [["Route Trade", sisHead.clr.cleanSales], ["Clearance (Kishan Patel)", sisHead.clr.sales], ["Sister companies", sisHead.sales], ["Total", kpiRevAll, true]] : [["Own customers", kpiRev], ["Sister companies", sisHead.sales], ["Total", kpiRevAll, true]]) : null} />
           <KPICard label="Total Orders"   value={curLoading && !kpiOrd ? null : kpiOrd} growth={kpiOrdGrowth} icon="bag"     sub="count"    animated={animated} currency={activeStore.currency} compareText={cmpOrd} range={kpiRange()} spark={sparkOf("orders")} />
-          {isMgmt && <KPICard label={sisHead ? "Gross Margin % (incl. sister companies)" : afterOn ? "Gross Margin % (after rebates)" : "Gross Margin %"} value={sisHead ? sisHead.allMargin : afterOn ? marginAfterRebates : kpiGPMargin} growth={afterOn ? null : kpiMarginAllGrowth} growthUnit=" pts" icon="percent" sub="pct" animated={animated} currency={activeStore.currency} compareText={afterOn ? `${kpiGPMargin}% before rebates · ${fmtExact(Math.abs(rebatesNow), activeStore.currency).replace(/\.\d\d$/, "")} of rebates` : cmpMgnAll} range={kpiRange()} spark={sparkAll("mgn")} />}
+          {isMgmt && <KPICard label={sisHead ? "Gross Margin % (incl. sister companies)" : afterOn ? "Gross Margin % (after rebates)" : "Gross Margin %"} value={sisHead ? sisHead.allMargin : kpiGPMargin} growth={kpiMarginAllGrowth} growthUnit=" pts" icon="percent" sub="pct" animated={animated} currency={activeStore.currency} compareText={afterOn ? [cmpMgnAll, marginBeforeRebates != null ? `${marginBeforeRebates}% before rebates · ${fmtExact(Math.abs(rebatesNow), activeStore.currency).replace(/\.\d\d$/, "")} of rebates` : null].filter(Boolean).join(" · ") : cmpMgnAll} range={kpiRange()} spark={sparkAll("mgn")} />}
           {isMgmt && (sisHead ? (
             <div className={ui.kpi}>
               <div className={ui.kpiHead}><span className={ui.kpiName}>Margins</span></div>
@@ -3736,7 +3734,7 @@ export default function EcommerceDashboard({ section = "overview" }) {
               <div className={ui.kpiRange}><Icon n="calendar" size={11} />{kpiRange()}</div>
             </div>
           ) : (
-            <KPICard label={afterOn ? `Gross Profit after rebates · ${marginAfterRebates}% margin` : (kpiHasCost || partCost) && kpiGPMargin !== null ? `Gross Profit · ${kpiGPMargin}% margin` : "Gross Profit"} value={afterOn ? kpiGP + rebatesNow : (kpiHasCost || partCost) ? kpiGP : null} growth={afterOn ? null : kpiGPGrowth} icon="wallet" sub="currency" animated={animated} currency={activeStore.currency} exact={exactAmounts} compareText={afterOn ? `${fmtExact(kpiGP, activeStore.currency).replace(/\.\d\d$/, "")} before rebates` : cmpGP} range={kpiRange()} spark={sparkOf("grossProfit")} />
+            <KPICard label={afterOn ? `Gross Profit after rebates · ${marginAfterRebates}% margin` : (kpiHasCost || partCost) && kpiGPMargin !== null ? `Gross Profit · ${kpiGPMargin}% margin` : "Gross Profit"} value={(kpiHasCost || partCost) ? kpiGP : null} growth={kpiGPGrowth} icon="wallet" sub="currency" animated={animated} currency={activeStore.currency} exact={exactAmounts} compareText={afterOn ? [cmpGP, `${fmtExact(Math.round(kpiGP - rebatesNow), activeStore.currency).replace(/\.\d\d$/, "")} before rebates`].filter(Boolean).join(" · ") : cmpGP} range={kpiRange()} spark={sparkOf("grossProfit")} />
           ))}
         </section>
 
