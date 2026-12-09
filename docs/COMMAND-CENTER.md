@@ -53,6 +53,13 @@ Without a token that card shows "not connected" and the rest of the page still w
 
 ## Search tab: Google, AI search, Google Shopping
 
+- **Google** (lib/command.js searchSite, added to 9 Dec 2026):
+  - Headline figures: impressions, non-branded clicks, all clicks (branded included), terms on page 1, average position, each against the period before of the same length.
+  - **Terms we track**: the keyword-map terms in lib/seoTracked.js, read from Search Console with a regex filter, so a term Google never showed still appears as "Not shown". Change the list when a keyword map in OneDrive changes. Sits under the headline figures and scrolls inside its card (520px).
+  - Page bands (top 3, rest of page 1, page 2, page 3, beyond) come from the full counts, with "was N" for the period before.
+  - Biggest climbers and Biggest drops (terms shown 10+ times in both periods); New searches by page (searches shown only in this period, by the page Google showed).
+  - Up to 5,000 searches a period are read and 2,000 sent to the page (worthyproducts.nz is close to 5,000).
+  - dutchrusk.co.nz has no Search Console data before about 10 Nov 2026 (the move to the online store), so a period before then reads 0.
 - **AI search** (lib/aiVisibility.js):
   - One card per assistant: Google AI, Claude, ChatGPT, Gemini, Perplexity, Copilot.
   - Visits from each assistant come from GA4, with "converted" meaning visits with a key event.
