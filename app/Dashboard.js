@@ -3204,6 +3204,8 @@ export default function EcommerceDashboard({ section = "overview" }) {
     return marginPct1(profit + rebatesNow, base + rebatesNow);
   })();
 
+  const afterOn = activeStore.id === "luxe" && marginAfterRebates != null && !!rebatesNow;   // Dutch Rusk: the real company margin is after rebates
+
   // Period-aware footer metrics
   const kpiNewC = view === "weekly"  ? null   // a week is too short to call a customer new
                 : view === "monthly" ? (latestMonth?.newCustomers ?? null)
@@ -3711,7 +3713,7 @@ export default function EcommerceDashboard({ section = "overview" }) {
                 <section className={`${ui.kpis} ${isMgmt ? "" : st.kpis2}`}>
           <KPICard label={sisHead ? "Total Revenue (incl. sister companies)" : "Total Revenue"}  value={curLoading && !kpiRevAll ? null : kpiRevAll} growth={kpiRevAllGrowth}    icon="dollar"  sub="currency" animated={animated} currency={activeStore.currency} exact={exactAmounts} compareText={cmpRevAll} range={kpiRange()} spark={sparkAll("rev")} breakdown={sisHead ? (sisHead.clr ? [["Route Trade", sisHead.clr.cleanSales], ["Clearance (Kishan Patel)", sisHead.clr.sales], ["Sister companies", sisHead.sales], ["Total", kpiRevAll, true]] : [["Own customers", kpiRev], ["Sister companies", sisHead.sales], ["Total", kpiRevAll, true]]) : null} />
           <KPICard label="Total Orders"   value={curLoading && !kpiOrd ? null : kpiOrd} growth={kpiOrdGrowth} icon="bag"     sub="count"    animated={animated} currency={activeStore.currency} compareText={cmpOrd} range={kpiRange()} spark={sparkOf("orders")} />
-          {isMgmt && <KPICard label={sisHead ? "Gross Margin % (incl. sister companies)" : "Gross Margin %"} value={sisHead ? sisHead.allMargin : kpiGPMargin} growth={kpiMarginAllGrowth} growthUnit=" pts" icon="percent" sub="pct" animated={animated} currency={activeStore.currency} compareText={[cmpMgnAll, marginAfterRebates != null && rebatesNow ? `${marginAfterRebates}% after ${fmtExact(Math.abs(rebatesNow), activeStore.currency).replace(/\.\d\d$/, "")} of rebates` : null].filter(Boolean).join(" · ") || null} range={kpiRange()} spark={sparkAll("mgn")} />}
+          {isMgmt && <KPICard label={sisHead ? "Gross Margin % (incl. sister companies)" : afterOn ? "Gross Margin % (after rebates)" : "Gross Margin %"} value={sisHead ? sisHead.allMargin : afterOn ? marginAfterRebates : kpiGPMargin} growth={afterOn ? null : kpiMarginAllGrowth} growthUnit=" pts" icon="percent" sub="pct" animated={animated} currency={activeStore.currency} compareText={afterOn ? `${kpiGPMargin}% before rebates · ${fmtExact(Math.abs(rebatesNow), activeStore.currency).replace(/\.\d\d$/, "")} of rebates` : cmpMgnAll} range={kpiRange()} spark={sparkAll("mgn")} />}
           {isMgmt && (sisHead ? (
             <div className={ui.kpi}>
               <div className={ui.kpiHead}><span className={ui.kpiName}>Margins</span></div>
@@ -3734,7 +3736,7 @@ export default function EcommerceDashboard({ section = "overview" }) {
               <div className={ui.kpiRange}><Icon n="calendar" size={11} />{kpiRange()}</div>
             </div>
           ) : (
-            <KPICard label={(kpiHasCost || partCost) && kpiGPMargin !== null ? `Gross Profit · ${kpiGPMargin}% margin` : "Gross Profit"} value={(kpiHasCost || partCost) ? kpiGP : null} growth={kpiGPGrowth} icon="wallet" sub="currency" animated={animated} currency={activeStore.currency} exact={exactAmounts} compareText={cmpGP} range={kpiRange()} spark={sparkOf("grossProfit")} />
+            <KPICard label={afterOn ? `Gross Profit after rebates · ${marginAfterRebates}% margin` : (kpiHasCost || partCost) && kpiGPMargin !== null ? `Gross Profit · ${kpiGPMargin}% margin` : "Gross Profit"} value={afterOn ? kpiGP + rebatesNow : (kpiHasCost || partCost) ? kpiGP : null} growth={afterOn ? null : kpiGPGrowth} icon="wallet" sub="currency" animated={animated} currency={activeStore.currency} exact={exactAmounts} compareText={afterOn ? `${fmtExact(kpiGP, activeStore.currency).replace(/\.\d\d$/, "")} before rebates` : cmpGP} range={kpiRange()} spark={sparkOf("grossProfit")} />
           ))}
         </section>
 
@@ -4178,9 +4180,9 @@ export default function EcommerceDashboard({ section = "overview" }) {
         {/* MARGIN PAGE: what sets the margin and customer margin, management only */}
         {isMarginPage && isMgmt && (
           activeStore.id === "luxe"
-            ? <><MarginMix company="south" range={customOn ? period : null} fy={selectedYear} month={`${onFYView() ? (weeklyMonth >= 3 ? selectedYear : selectedYear + 1) : selectedYear}-${String(weeklyMonth + 1).padStart(2, "0")}`} /><CustomerMargin company="south" range={customOn ? period : null} fy={selectedYear} month={`${onFYView() ? (weeklyMonth >= 3 ? selectedYear : selectedYear + 1) : selectedYear}-${String(weeklyMonth + 1).padStart(2, "0")}`} /></>
+            ? <><MarginMix company="south" range={customOn ? period : (view === "weekly" && weeklyDataCtx[0]?.start ? { from: weeklyDataCtx[0].start, to: weeklyDataCtx[0].end } : null)} defaultMode={view === "yoy" ? "fy" : "month"} key={`mix-${view}`} fy={selectedYear} month={`${onFYView() ? (weeklyMonth >= 3 ? selectedYear : selectedYear + 1) : selectedYear}-${String(weeklyMonth + 1).padStart(2, "0")}`} /><CustomerMargin company="south" range={customOn ? period : null} fy={selectedYear} month={`${onFYView() ? (weeklyMonth >= 3 ? selectedYear : selectedYear + 1) : selectedYear}-${String(weeklyMonth + 1).padStart(2, "0")}`} /></>
             : ((activeStore.id === "worthy" && channelTab === "odoo") || activeStore.id === "nova") && (<>
-                <MarginMix company={activeStore.id === "nova" ? 1 : 4} range={customOn ? period : null} fy={selectedYear} month={`${onFYView() ? (weeklyMonth >= 3 ? selectedYear : selectedYear + 1) : selectedYear}-${String(weeklyMonth + 1).padStart(2, "0")}`} />
+                <MarginMix company={activeStore.id === "nova" ? 1 : 4} range={customOn ? period : (view === "weekly" && weeklyDataCtx[0]?.start ? { from: weeklyDataCtx[0].start, to: weeklyDataCtx[0].end } : null)} defaultMode={view === "yoy" ? "fy" : "month"} key={`mix-${view}`} fy={selectedYear} month={`${onFYView() ? (weeklyMonth >= 3 ? selectedYear : selectedYear + 1) : selectedYear}-${String(weeklyMonth + 1).padStart(2, "0")}`} />
                 <CustomerMargin company={activeStore.id === "nova" ? 1 : 4} range={customOn ? period : null} fy={selectedYear} month={`${onFYView() ? (weeklyMonth >= 3 ? selectedYear : selectedYear + 1) : selectedYear}-${String(weeklyMonth + 1).padStart(2, "0")}`} />
               </>)
         )}
@@ -4239,7 +4241,7 @@ export default function EcommerceDashboard({ section = "overview" }) {
                   exact={exactAmounts}
                 />
                 {(activeStore.id === "worthy" || activeStore.id === "nova") && (
-                  <><MarginMix company={activeStore.id === "nova" ? 1 : 4} range={customOn ? period : null} fy={selectedYear} month={`${onFYView() ? (weeklyMonth >= 3 ? selectedYear : selectedYear + 1) : selectedYear}-${String(weeklyMonth + 1).padStart(2, "0")}`} />
+                  <><MarginMix company={activeStore.id === "nova" ? 1 : 4} range={customOn ? period : (view === "weekly" && weeklyDataCtx[0]?.start ? { from: weeklyDataCtx[0].start, to: weeklyDataCtx[0].end } : null)} defaultMode={view === "yoy" ? "fy" : "month"} key={`mix-${view}`} fy={selectedYear} month={`${onFYView() ? (weeklyMonth >= 3 ? selectedYear : selectedYear + 1) : selectedYear}-${String(weeklyMonth + 1).padStart(2, "0")}`} />
 <CustomerMargin company={activeStore.id === "nova" ? 1 : 4} range={customOn ? period : null} fy={selectedYear} month={`${onFYView() ? (weeklyMonth >= 3 ? selectedYear : selectedYear + 1) : selectedYear}-${String(weeklyMonth + 1).padStart(2, "0")}`} /></>
                 )}
               </>
