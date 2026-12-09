@@ -2061,6 +2061,20 @@ const SalesRepBreakdownInner = ({ sisterSales = null, sisterMonths = null, siste
   );
 };
 
+/* Dutch Rusk, Margin page: the same payload with margin base, gross profit and margin taken after rebates (see fyPayload). Kept per payload so it is built once. */
+const AFTER_VIEW = new WeakMap();
+const afterRebatesView = (d) => {
+  if (!d || d.marginAfterRebates === undefined) return d;
+  if (AFTER_VIEW.has(d)) return AFTER_VIEW.get(d);
+  const swap = (r) => (r && r.grossProfitAfterRebates != null
+    ? { ...r, marginRevenueBeforeRebates: r.marginRevenue, grossProfitBeforeRebates: r.grossProfit, marginPctBeforeRebates: r.marginPct,
+        marginRevenue: r.marginRevenueAfterRebates, grossProfit: r.grossProfitAfterRebates, marginPct: r.marginPctAfterRebates, prior: r.prior ? swap(r.prior) : r.prior } : r);
+  const out = { ...d, marginAfterRebates: true, totals: swap(d.totals), months: (d.months || []).map(swap), weeks: (d.weeks || []).map(swap),
+    reps: (d.reps || []).map((r) => ({ ...swap(r), months: (r.months || []).map(swap) })) };
+  AFTER_VIEW.set(d, out);
+  return out;
+};
+
 export default function EcommerceDashboard({ section = "overview" }) {
   // Who is signed in and which pages their department may open.
   const [me, setMe] = useState(null);
@@ -2578,7 +2592,10 @@ export default function EcommerceDashboard({ section = "overview" }) {
    * each other.                                                               */
   const fyPayload = (year, storeId = activeStore.id) => {
     const d = cacheRef.current[fyKey(storeId, year)];
-    return d && !d.failed ? d : null;
+    if (!d || d.failed) return null;
+    /* Dutch Rusk: the payload's margin is BEFORE rebates, as the Overview and Sales show it (Pratham, 10 Dec 2026). The Margin
+       page has the whole calculation, so there the rows read the figures after rebates (lib/ostendoFy.js applyRebatesToMargin). */
+    return storeId === "luxe" && isMarginPage ? afterRebatesView(d) : d;
   };
   /* Every company is on a financial year now, so one rule decides whether a
      month has happened: the payload says so. */
@@ -3203,7 +3220,7 @@ export default function EcommerceDashboard({ section = "overview" }) {
   const baseNow = partCost ? partCost.rev : view === "yoy" ? (fyPayload(selectedYear)?.totals?.marginRevenue ?? null) : null;
   const marginBeforeRebates = marginAfterRebates != null && baseNow != null && kpiGP != null && baseNow - rebatesNow > 0
     ? marginPct1(kpiGP - rebatesNow, baseNow - rebatesNow) : null;
-  const afterOn = activeStore.id === "luxe" && marginAfterRebates != null;   // Dutch Rusk: the real company margin is after rebates
+  const afterOn = activeStore.id === "luxe" && isMarginPage && marginAfterRebates != null;   // Dutch Rusk: the real company margin is after rebates
 
   // Period-aware footer metrics
   const kpiNewC = view === "weekly"  ? null   // a week is too short to call a customer new
@@ -4504,7 +4521,7 @@ export default function EcommerceDashboard({ section = "overview" }) {
           <div className={st.footer}>
             <div className={st.footStats}>
               {[
-                ...(isMgmt && activeStore.id === "luxe" ? [["Rebates (not in sales or margin)", rebatesNow ? fmtExact(rebatesNow, activeStore.currency) : "-", "percent"],
+                ...(isMgmt && activeStore.id === "luxe" && isMarginPage ? [["Rebates (not in sales or margin)", rebatesNow ? fmtExact(rebatesNow, activeStore.currency) : "-", "percent"],
                   ["Margin after rebates", marginAfterRebates != null ? `${marginAfterRebates}%` : "-", "percent"]] : []),
                 ["New Customers",   kpiNewC != null ? kpiNewC.toLocaleString() : "-", "user"],
                 ...(isMgmt ? [["Total Discounts", kpiDisc != null && kpiDisc !== 0
